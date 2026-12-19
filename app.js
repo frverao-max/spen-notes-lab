@@ -4,9 +4,9 @@
  * + Sin "Tachar para borrar" + Copia HD Auto-Encuadre para IA
  */
 
-import { StylusPhysicsEngine } from "./mecanicas/01-spen-fisica/spen-physics-engine.mjs?v=13";
-import { InfiniteVectorCanvas } from "./mecanicas/02-hoja-infinita/infinite-canvas.mjs?v=13";
-import { DEFAULT_FAVORITE_PRESETS, SEMANTIC_COLORS, getPenProfile } from "./mecanicas/03-motor-lapices/pen-engine.mjs?v=13";
+import { StylusPhysicsEngine } from "./mecanicas/01-spen-fisica/spen-physics-engine.mjs?v=14";
+import { InfiniteVectorCanvas } from "./mecanicas/02-hoja-infinita/infinite-canvas.mjs?v=14";
+import { DEFAULT_FAVORITE_PRESETS, SEMANTIC_COLORS, getPenProfile } from "./mecanicas/03-motor-lapices/pen-engine.mjs?v=14";
 import {
   HandSafeQuickPopup,
   bindDropdownPanelEvents,
@@ -15,15 +15,15 @@ import {
   renderEraserIllustrationSvg,
   renderPenIllustrationSvg,
   syncLiveSliderReadouts,
-} from "./mecanicas/04-popup-rapido-spen/hand-safe-popup.mjs?v=13";
+} from "./mecanicas/04-popup-rapido-spen/hand-safe-popup.mjs?v=14";
 import {
   LabNotebookStore,
   analyzeInkForAI,
   copyDataUrlToClipboard,
   renderVectorCropToDataUrl,
-} from "./mecanicas/05-recorte-ia-export/ai-ink-bridge.mjs?v=13";
-import { SPenWritingSimulator } from "./mecanicas/06-simulador-spen/spen-writing-simulator.mjs?v=13";
-import { CaptureAnnotateStudio } from "./mecanicas/11-captura-anotacion-ia/capture-studio.mjs?v=13";
+} from "./mecanicas/05-recorte-ia-export/ai-ink-bridge.mjs?v=14";
+import { SPenWritingSimulator } from "./mecanicas/06-simulador-spen/spen-writing-simulator.mjs?v=14";
+import { CaptureAnnotateStudio } from "./mecanicas/11-captura-anotacion-ia/capture-studio.mjs?v=14";
 
 const RING_CIRC = 131.95;
 const LS_PROFILES_KEY = "spen_lab_pen_profiles_v2";
@@ -65,6 +65,9 @@ class SPenNotesLabApp {
       paperSpacing: 28,
       paperOpacity: 1.0,
       showMarginLine: false,
+      zoomLocked: false,
+      eraserSize: 14,
+      eraseHighlighterOnly: false,
       popupTriggerMode: "triple-tap",
       tripleTapPreset: "balanced",
       popupLayoutMode: "express",
@@ -78,7 +81,6 @@ class SPenNotesLabApp {
       const customUserFavs = this.favorites.filter((f) => String(f.id || "").startsWith("fav_"));
       const freshDefaults = DEFAULT_FAVORITE_PRESETS.map((f) => ({ ...f }));
       this.favorites = [...customUserFavs, ...freshDefaults].slice(0, 8);
-      // Si brush-ink o fineliner tenían los valores antiguos sin personalizar, refrescar con la calibración fina v13
       if (this.penProfiles["brush-ink"] && this.penProfiles["brush-ink"].size >= 3.0) {
         delete this.penProfiles["brush-ink"];
       }
@@ -143,6 +145,16 @@ class SPenNotesLabApp {
         }
         this.canvasEngine.setPenConfig({ toolMode: tool, shapeType: shape || this.canvasEngine.shapeType });
       },
+      onUpdateEraser: ({ eraserSize, eraseHighlighterOnly }, live = false) => {
+        if (typeof eraserSize === "number") this.sheetPrefs.eraserSize = Math.round(eraserSize);
+        if (typeof eraseHighlighterOnly === "boolean") {
+          this.sheetPrefs.eraseHighlighterOnly = eraseHighlighterOnly;
+          this.showToast(eraseHighlighterOnly ? "🖍️ Goma: solo borra destacador (tu letra protegida)" : "🧽 Goma: borra tinta y destacador");
+        }
+        if (!live) safeWriteJson(LS_SHEET_KEY, this.sheetPrefs);
+        this.canvasEngine.setPenConfig({ eraserSize, eraseHighlighterOnly, silent: live });
+        if (live) this.syncLiveSliders();
+      },
       onUpdatePenParams: (customParams, live = false) => {
         this.activeFavId = null;
         this._rememberActivePenPatch(customParams, !live);
@@ -159,6 +171,16 @@ class SPenNotesLabApp {
         this.sheetPrefs = { ...this.sheetPrefs, ...patch };
         safeWriteJson(LS_SHEET_KEY, this.sheetPrefs);
         this.canvasEngine.setPaperConfig(patch);
+        if (typeof patch.zoomLocked === "boolean") {
+          this.showToast(patch.zoomLocked ? "🔒 Zoom fijado (sigues moviendo la hoja con 2 dedos)" : "🔓 Zoom libre");
+        }
+      },
+      onSetZoomPreset: (z) => {
+        const wasLocked = this.canvasEngine.zoomLocked;
+        this.canvasEngine.zoomLocked = false;
+        this.canvasEngine.setZoom(z);
+        this.canvasEngine.zoomLocked = wasLocked;
+        this.syncMenusState();
       },
       onUpdateTrigger: ({ popupTriggerMode, handedness, tripleTapPreset, popupLayoutMode }) => {
         if (popupTriggerMode) {
@@ -248,6 +270,8 @@ class SPenNotesLabApp {
     this.canvasEngine.tripleTapPreset = this.sheetPrefs.tripleTapPreset || "balanced";
     this.canvasEngine.hoverPopupEnabled = this.canvasEngine.popupTriggerMode === "hover-2s";
     this.canvasEngine.hoverDwellMs = 2000;
+    this.canvasEngine.eraserSize = this.sheetPrefs.eraserSize ?? 14;
+    this.canvasEngine.eraseHighlighterOnly = Boolean(this.sheetPrefs.eraseHighlighterOnly);
 
     this.canvasEngine.onCropFinished = async (worldRect) => {
       await this.copyCaptureForAI(worldRect, "Recorte libre");
@@ -276,6 +300,7 @@ class SPenNotesLabApp {
       paperSpacing: this.sheetPrefs.paperSpacing || 28,
       paperOpacity: this.sheetPrefs.paperOpacity || 1.0,
       showMarginLine: Boolean(this.sheetPrefs.showMarginLine),
+      zoomLocked: Boolean(this.sheetPrefs.zoomLocked),
     });
     this.selectPenById(this.sheetPrefs.lastPenId || "graphite-mid");
     this.renderTopDropdownBar();
@@ -295,6 +320,7 @@ class SPenNotesLabApp {
       taper: typeof saved.taper === "number" ? saved.taper : (base.taperEnd ?? 0.4),
       velocityThinning: typeof saved.velocityThinning === "number" ? saved.velocityThinning : base.velocityThinning,
       grain: typeof saved.grain === "number" ? saved.grain : base.grain,
+      straightLock: typeof saved.straightLock === "boolean" ? saved.straightLock : Boolean(base.straightLock),
     };
   }
 
@@ -372,6 +398,8 @@ class SPenNotesLabApp {
       penId: this.canvasEngine.penId,
       color: this.canvasEngine.color,
       size: this.canvasEngine.size,
+      eraserSize: this.canvasEngine.eraserSize,
+      eraseHighlighterOnly: this.canvasEngine.eraseHighlighterOnly,
       toolMode: this.canvasEngine.toolMode,
       shapeType: this.canvasEngine.shapeType,
       rulerActive: this.canvasEngine.ruler.active,
@@ -379,11 +407,13 @@ class SPenNotesLabApp {
       paperSpacing: this.canvasEngine.paperSpacing,
       paperOpacity: this.canvasEngine.paperOpacity,
       showMarginLine: this.canvasEngine.showMarginLine,
+      zoomLocked: this.canvasEngine.zoomLocked,
       pressureInfluence: this.canvasEngine.customParams.pressureInfluence ?? prof.pressureInfluence,
       smoothing: this.canvasEngine.customParams.smoothing ?? prof.smoothing,
       taper: this.canvasEngine.customParams.taper ?? prof.taperEnd ?? 0.4,
       grain: this.canvasEngine.customParams.grain ?? prof.grain ?? 0,
       opacity: this.canvasEngine.customParams.opacity ?? prof.opacity ?? 0.98,
+      straightLock: Boolean(this.canvasEngine.customParams.straightLock),
       popupTriggerMode: this.canvasEngine.popupTriggerMode,
       tripleTapPreset: this.canvasEngine.tripleTapPreset || "balanced",
       popupLayoutMode: this.sheetPrefs.popupLayoutMode || "express",
@@ -437,10 +467,10 @@ class SPenNotesLabApp {
 
     barEl.innerHTML = `
       <button type="button" class="qp2-tab ${isDraw ? "is-tool-active" : ""} ${this.topOpenTab === "pens" ? "is-open" : ""}" data-top-tab="pens" title="${isDraw ? "Abrir ajustes de lápices" : "Volver a escribir con el lápiz en 1 toque"}">
-        ${renderPenIllustrationSvg(st.penId, st.penId === "highlighter" ? "#fde047" : st.color, 22)}
+        ${renderPenIllustrationSvg(st.penId, st.penId === "highlighter" ? (st.color || "#fde047") : st.color, 22)}
         <span>Lápices</span><em class="qp2-caret" data-top-caret="pens">▾</em>
       </button>
-      <button type="button" class="qp2-tab ${isEraser ? "is-tool-active" : ""} ${this.topOpenTab === "eraser" ? "is-open" : ""}" data-top-tab="eraser" title="${isEraser ? "Cambiar tipo de goma (Trazo / Precisión)" : "Cambiar a goma en 1 toque"}">
+      <button type="button" class="qp2-tab ${isEraser ? "is-tool-active" : ""} ${this.topOpenTab === "eraser" ? "is-open" : ""}" data-top-tab="eraser" title="${isEraser ? "Ajustar tamaño y modo de goma" : "Cambiar a goma en 1 toque"}">
         ${renderEraserIllustrationSvg(19)}
         <span>Goma</span><em class="qp2-caret" data-top-caret="eraser">▾</em>
       </button>
@@ -462,7 +492,7 @@ class SPenNotesLabApp {
       <span class="top-dd-sep"></span>
       <button type="button" class="mini-icon-btn" data-top-act="undo" ${st.canUndo ? "" : "disabled"} title="Deshacer (2 dedos / Ctrl+Z)">↶</button>
       <button type="button" class="mini-icon-btn" data-top-act="redo" ${st.canRedo ? "" : "disabled"} title="Rehacer (3 dedos / Ctrl+Y)">↷</button>
-      <button type="button" class="mini-zoom-btn ${st.atOrigin ? "" : "is-away"}" data-top-act="zoom-reset" title="Volver al inicio (arriba-izquierda) · 100%">${st.atOrigin ? "" : "↖ "}${Math.round(st.zoom * 100)}%</button>
+      <button type="button" class="mini-zoom-btn ${st.atOrigin ? "" : "is-away"}" data-top-act="zoom-reset" title="Volver al inicio (arriba-izquierda) · 100%">${st.zoomLocked ? "🔒 " : st.atOrigin ? "" : "↖ "}${Math.round(st.zoom * 100)}%</button>
       <button type="button" class="mini-ai-btn" data-top-act="copy-ai" title="Copiar hoja HD al portapapeles para la IA">📋 Copiar IA</button>
       <button type="button" class="mini-cap-btn" data-top-act="capture-annotate" title="Capturar, recortar y señalar Bueno / Error / Idea para la IA">📸 Anotar</button>
     `;
@@ -538,6 +568,7 @@ class SPenNotesLabApp {
         smoothing: cfg.smoothing,
         taper: cfg.taper,
         velocityThinning: cfg.velocityThinning,
+        straightLock: cfg.straightLock,
       },
     });
   }
@@ -627,7 +658,7 @@ class SPenNotesLabApp {
     hud.hidden = false;
     hud.innerHTML = `
       <div class="sim-3tap-head">
-        <strong>🔬 Diagnóstico 3x (v13 · ${this.canvasEngine.toolMode})</strong>
+        <strong>🔬 Diagnóstico 3x (v14 · ${this.canvasEngine.toolMode})</strong>
         <div class="qp2-head-actions">
           <button type="button" class="qp2-mini-pill is-save" id="btn-copy-tap-log">📋 Copiar log</button>
           <button type="button" class="mini-icon-btn" id="btn-close-tap-hud">✕</button>
@@ -637,7 +668,7 @@ class SPenNotesLabApp {
         ${this.tapDebugLog.length === 0 ? "<span>Toca 3 veces la pantalla en Goma o Formas para ver cada evento en vivo...</span>" : this.tapDebugLog.map((l) => `<div>${l}</div>`).join("")}
       </div>`;
     hud.querySelector("#btn-copy-tap-log")?.addEventListener("click", async () => {
-      const txt = `S-Pen Lab v13 | tool=${this.canvasEngine.toolMode} | preset=${this.canvasEngine.tripleTapPreset}\n` + this.tapDebugLog.join("\n");
+      const txt = `S-Pen Lab v14 | tool=${this.canvasEngine.toolMode} | preset=${this.canvasEngine.tripleTapPreset}\n` + this.tapDebugLog.join("\n");
       try {
         await navigator.clipboard.writeText(txt);
         this.showToast("📋 Log de toques copiado — pégalo en el chat");

@@ -2057,6 +2057,58 @@ body {
   background: var(--teal-soft);
 }
 
+.qp2-er-tune {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.qp2-er-sz-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.qp2-er-sz-row input[type="range"] {
+  flex: 1;
+  accent-color: #e11d48;
+}
+
+.qp2-hl-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 5px 8px;
+  border-radius: 9px;
+  background: #fefce8;
+  border: 1px solid rgba(202, 138, 4, 0.25);
+}
+
+.qp2-hl-swatches {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.qp2-hl-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.2);
+  cursor: pointer;
+}
+
+.qp2-hl-dot.is-selected {
+  box-shadow: 0 0 0 2px var(--teal);
+  transform: scale(1.1);
+}
+
 .qp2-er-prec-icon {
   width: 28px;
   height: 28px;

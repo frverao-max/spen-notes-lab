@@ -7,7 +7,7 @@
  * - Modo Hover 2s opcional desde Hoja ▾
  */
 
-import { CORE_PEN_IDS, PEN_CATALOG, SEMANTIC_COLORS, getPenProfile } from "../03-motor-lapices/pen-engine.mjs?v=13";
+import { CORE_PEN_IDS, PEN_CATALOG, SEMANTIC_COLORS, getPenProfile } from "../03-motor-lapices/pen-engine.mjs?v=14";
 
 const VISUAL_META = {
   "graphite-fine": { kind: "pencil", body: "#d6b27c", tip: "#8b929e", tag: "2H" },
@@ -135,6 +135,7 @@ export function syncLiveSliderReadouts(container, st) {
   setTxt('[data-val="taper"]', `${Math.round((st.taper ?? 0.5) * 100)}%`);
   setTxt('[data-val="grain"]', `${Math.round((st.grain ?? 0) * 100)}%`);
   setTxt('[data-val="opacity"]', `${Math.round((st.opacity ?? 0.98) * 100)}%`);
+  if (st.eraserSize != null) setTxt('[data-val="eraser-sz"]', `${Math.round(st.eraserSize)} px`);
 
   container.querySelectorAll('[data-preview-path]').forEach((path) => {
     path.setAttribute("stroke", st.color);
@@ -162,6 +163,13 @@ export function buildDropdownPanelHtml(tab, st) {
       ? PEN_CATALOG
       : CORE_PEN_IDS.map((id) => PEN_CATALOG.find((p) => p.id === id)).filter(Boolean);
     const svgH = showAll ? 42 : 48;
+    const isHl = activeProf.family === "highlighter";
+    const hlColors = [
+      { hex: "#fde047", title: "Amarillo" },
+      { hex: "#6ee7b7", title: "Menta" },
+      { hex: "#fda4af", title: "Coral" },
+      { hex: "#93c5fd", title: "Celeste" },
+    ];
 
     return `
       <div class="qp2-dropdown qp2-dropdown-pens">
@@ -195,7 +203,7 @@ export function buildDropdownPanelHtml(tab, st) {
           ${visiblePens.map((p) => {
             const sel = st.toolMode === "draw" && st.penId === p.id;
             const mem = st.penProfiles?.[p.id];
-            const penColor = p.family === "highlighter" ? "#fde047" : (mem?.color || st.color);
+            const penColor = p.family === "highlighter" ? (mem?.color || "#fde047") : (mem?.color || st.color);
             const penSize = mem?.size ?? p.baseSize;
             return `<button type="button" class="qp2-pen-item ${sel ? "is-selected" : ""}" data-pick-pen="${p.id}" title="${p.label} (${penSize.toFixed(1)} px)">
               ${renderPenIllustrationSvg(p.id, penColor, svgH)}
@@ -204,6 +212,21 @@ export function buildDropdownPanelHtml(tab, st) {
             </button>`;
           }).join("")}
         </div>
+
+        ${
+          isHl
+            ? `<div class="qp2-hl-strip">
+                <label class="qp2-inline-chk"><input data-chk="hl-straight" type="checkbox" ${st.straightLock ? "checked" : ""} /> 📏 Línea recta automática</label>
+                <div class="qp2-hl-swatches">
+                  ${hlColors
+                    .map(
+                      (c) => `<button type="button" class="qp2-hl-dot ${st.color.toLowerCase() === c.hex ? "is-selected" : ""}" data-pick-hl-col="${c.hex}" style="background:${c.hex};" title="${c.title}"></button>`
+                    )
+                    .join("")}
+                </div>
+              </div>`
+            : ""
+        }
 
         <div class="qp2-preview-strip qp2-preview-compact">
           <svg width="280" height="22" viewBox="0 0 280 22">
@@ -214,7 +237,7 @@ export function buildDropdownPanelHtml(tab, st) {
         <div class="qp2-tune-grid">
           <label>
             <span>Grosor <b data-val="size">${st.size.toFixed(1)} px</b></span>
-            <input data-sl="size" type="range" min="${activeProf.minSize || 0.2}" max="${Math.min(24, activeProf.maxSize || 12)}" step="0.1" value="${st.size}" />
+            <input data-sl="size" type="range" min="${activeProf.minSize || 0.2}" max="${Math.min(32, activeProf.maxSize || 12)}" step="0.1" value="${st.size}" />
           </label>
           <label>
             <span>Fluidez <b data-val="smooth">${smoothPct}%</b></span>
@@ -243,11 +266,13 @@ export function buildDropdownPanelHtml(tab, st) {
   if (tab === "eraser") {
     const isStroke = st.toolMode === "eraser-stroke";
     const isArea = st.toolMode === "eraser-area";
+    const erSz = Math.round(st.eraserSize ?? 14);
+    const erPresets = [6, 12, 20, 32];
     return `
       <div class="qp2-dropdown">
         <div class="qp2-dd-head">
-          <strong>Goma de borrar</strong>
-          <span>Manual · sin tachar para borrar</span>
+          <strong>Goma quirúrgica</strong>
+          <span class="qp2-mono" data-val="eraser-sz">${erSz} px</span>
         </div>
         <div class="qp2-eraser-grid">
           <button type="button" class="qp2-er-card ${isStroke ? "is-selected" : ""}" data-er-mode="eraser-stroke">
@@ -256,8 +281,25 @@ export function buildDropdownPanelHtml(tab, st) {
           </button>
           <button type="button" class="qp2-er-card ${isArea ? "is-selected" : ""}" data-er-mode="eraser-area">
             <span class="qp2-er-prec-icon"><span></span></span>
-            <div><strong>Goma Precisión</strong><small>Borra solo la zona tocada</small></div>
+            <div><strong>Goma Precisión</strong><small>Recorta solo la zona exacta</small></div>
           </button>
+        </div>
+        <div class="qp2-er-tune">
+          <div class="qp2-er-sz-row">
+            <span class="qp2-trigger-lbl">Tamaño:</span>
+            <div class="qp2-seg">
+              ${erPresets
+                .map((v) => `<button type="button" class="${Math.abs(erSz - v) <= 2 ? "is-selected" : ""}" data-er-sz="${v}">${v}</button>`)
+                .join("")}
+            </div>
+            <input data-sl="eraser-sz" type="range" min="5" max="44" step="1" value="${erSz}" />
+          </div>
+          <div class="qp2-hover-row">
+            <label class="qp2-inline-chk" title="Borra solo resaltador amarillo/color sin tocar jamás tu texto escrito debajo">
+              <input data-chk="erase-hl-only" type="checkbox" ${st.eraseHighlighterOnly ? "checked" : ""} /> 🖍️ Solo borra destacador (protege tu letra)
+            </label>
+            <button type="button" class="qp2-mini-pill is-done" data-act="close-dd">✓ Listo</button>
+          </div>
         </div>
       </div>`;
   }
@@ -338,6 +380,7 @@ export function buildDropdownPanelHtml(tab, st) {
     const mode = st.popupTriggerMode || "triple-tap";
     const sp = st.paperSpacing || 28;
     const op = st.paperOpacity || 1.0;
+    const zPct = Math.round((st.zoom || 1) * 100);
     const spacings = [
       { v: 20, l: "20" },
       { v: 28, l: "28" },
@@ -349,11 +392,17 @@ export function buildDropdownPanelHtml(tab, st) {
       { v: 1.0, l: "Normal" },
       { v: 1.65, l: "Nítida" },
     ];
+    const zoomPresets = [
+      { z: 1.0, l: "100%" },
+      { z: 1.5, l: "150%" },
+      { z: 2.0, l: "200%" },
+      { z: 3.0, l: "300%" },
+    ];
 
     return `
       <div class="qp2-dropdown qp2-dropdown-sheet">
         <div class="qp2-dd-head">
-          <strong>Hoja Infinita (→ ∞ · ↓ ∞) <small class="qp2-ver-tag">v13</small></strong>
+          <strong>Hoja Infinita (→ ∞ · ↓ ∞) <small class="qp2-ver-tag">v14</small></strong>
           <label class="qp2-inline-chk"><input data-chk="tap-debug" type="checkbox" ${st.tapDebugEnabled ? "checked" : ""} /> 🔬 Ver toques</label>
         </div>
         <div class="qp2-paper-grid qp2-paper-grid-7">
@@ -373,11 +422,14 @@ export function buildDropdownPanelHtml(tab, st) {
             <div class="qp2-seg">
               ${intensities.map((it) => `<button type="button" class="${Math.abs(op - it.v) < 0.15 ? "is-selected" : ""}" data-paper-op="${it.v}">${it.l}</button>`).join("")}
             </div>
+            <button type="button" class="qp2-mini-pill" data-act="zoom-origin" title="Volver al inicio arriba-izquierda (100%)">↖ Inicio</button>
+          </div>
+          <div class="qp2-hover-row">
+            <span class="qp2-trigger-lbl">Zoom:</span>
             <div class="qp2-seg">
-              <button type="button" data-act="zoom-out" title="Alejar">−</button>
-              <button type="button" data-act="zoom-origin" title="Volver a Inicio 100%">↖ 100%</button>
-              <button type="button" data-act="zoom-in" title="Acercar">+</button>
+              ${zoomPresets.map((zp) => `<button type="button" class="${Math.abs(zPct - zp.z * 100) < 12 ? "is-selected" : ""}" data-zoom-preset="${zp.z}">${zp.l}</button>`).join("")}
             </div>
+            <label class="qp2-inline-chk" title="Bloquea el zoom accidental por pellizco (sigues pudiendo mover la hoja con 2 dedos)"><input data-chk="zoom-lock" type="checkbox" ${st.zoomLocked ? "checked" : ""} /> 🔒 Fijar</label>
           </div>
         </div>
 
@@ -430,6 +482,20 @@ export function bindDropdownPanelEvents(container, cb = {}, onAutoClose = null, 
     });
   });
 
+  container.querySelectorAll("[data-pick-hl-col]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (cb.onSelectColor) cb.onSelectColor(btn.dataset.pickHlCol);
+    });
+  });
+
+  const hlStraightChk = container.querySelector('[data-chk="hl-straight"]');
+  if (hlStraightChk) {
+    hlStraightChk.addEventListener("change", (e) => {
+      if (cb.onUpdatePenParams) cb.onUpdatePenParams({ straightLock: Boolean(e.target.checked) }, false);
+    });
+  }
+
   container.querySelectorAll("[data-load-fav]").forEach((btn) => {
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -477,6 +543,23 @@ export function bindDropdownPanelEvents(container, cb = {}, onAutoClose = null, 
   bindRange('[data-sl="opacity"]', (val, live) => {
     if (cb.onUpdatePenParams) cb.onUpdatePenParams({ opacity: val / 100 }, live);
   });
+  bindRange('[data-sl="eraser-sz"]', (val, live) => {
+    if (cb.onUpdateEraser) cb.onUpdateEraser({ eraserSize: val }, live);
+  });
+
+  container.querySelectorAll("[data-er-sz]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (cb.onUpdateEraser) cb.onUpdateEraser({ eraserSize: Number(btn.dataset.erSz) }, false);
+    });
+  });
+
+  const eraseHlChk = container.querySelector('[data-chk="erase-hl-only"]');
+  if (eraseHlChk) {
+    eraseHlChk.addEventListener("change", (e) => {
+      if (cb.onUpdateEraser) cb.onUpdateEraser({ eraseHighlighterOnly: Boolean(e.target.checked) }, false);
+    });
+  }
 
   container.querySelectorAll("[data-sz-step]").forEach((btn) => {
     btn.addEventListener("click", (e) => {
@@ -489,7 +572,6 @@ export function bindDropdownPanelEvents(container, cb = {}, onAutoClose = null, 
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
       if (cb.onSelectTool) cb.onSelectTool(btn.dataset.erMode, null);
-      if (onAutoClose) onAutoClose();
     });
   });
 
@@ -534,6 +616,20 @@ export function bindDropdownPanelEvents(container, cb = {}, onAutoClose = null, 
       if (cb.onUpdatePaperConfig) cb.onUpdatePaperConfig({ showMarginLine: e.target.checked });
     });
   }
+
+  const zoomLockChk = container.querySelector('[data-chk="zoom-lock"]');
+  if (zoomLockChk) {
+    zoomLockChk.addEventListener("change", (e) => {
+      if (cb.onUpdatePaperConfig) cb.onUpdatePaperConfig({ zoomLocked: e.target.checked });
+    });
+  }
+
+  container.querySelectorAll("[data-zoom-preset]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (cb.onSetZoomPreset) cb.onSetZoomPreset(Number(btn.dataset.zoomPreset));
+    });
+  });
 
   const tapDbgChk = container.querySelector('[data-chk="tap-debug"]');
   if (tapDbgChk) {

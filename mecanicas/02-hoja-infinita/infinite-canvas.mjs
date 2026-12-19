@@ -21,10 +21,10 @@ import {
   getSemanticRoleForColor,
   renderVectorStroke,
   smoothWorldPoints,
-} from "../03-motor-lapices/pen-engine.mjs?v=13";
-import { isStylusBarrelPressed } from "../01-spen-fisica/spen-physics-engine.mjs?v=13";
-import { StudyTapeManager, LaserPointerManager } from "../08-cinta-estudio-y-laser/study-tools.mjs?v=13";
-import { PrecisionRuler } from "../09-regla-y-precision-concepts/precision-ruler.mjs?v=13";
+} from "../03-motor-lapices/pen-engine.mjs?v=14";
+import { isStylusBarrelPressed } from "../01-spen-fisica/spen-physics-engine.mjs?v=14";
+import { StudyTapeManager, LaserPointerManager } from "../08-cinta-estudio-y-laser/study-tools.mjs?v=14";
+import { PrecisionRuler } from "../09-regla-y-precision-concepts/precision-ruler.mjs?v=14";
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 
@@ -94,6 +94,7 @@ export class InfiniteVectorCanvas {
     this.camera = { x: 0, y: 0, zoom: 1.0 };
     this.minZoom = 0.18;
     this.maxZoom = 8.0;
+    this.zoomLocked = false;
 
     // Paper & Document State — Hoja en blanco infinita con personalización de plantilla
     this.paperId = "paper-blank";
@@ -108,9 +109,11 @@ export class InfiniteVectorCanvas {
     // Active Tool State
     this.toolMode = "draw"; // "draw" | "eraser-stroke" | "eraser-area" | "shape" | "lasso" | "pan" | "crop" | "tape" | "laser"
     this.shapeType = "line"; // "line" | "arrow" | "rect" | "ellipse"
-    this.penId = "fountain";
-    this.color = "#14181f";
-    this.size = 1.8;
+    this.penId = "graphite-mid";
+    this.color = "#333942";
+    this.size = 0.6;
+    this.eraserSize = 14; // Radio en px de pantalla (constante visualmente a 100% o 300% zoom!)
+    this.eraseHighlighterOnly = false; // Modo pro: borra solo resaltador sin tocar letra escrita debajo
     this.customParams = {
       opacity: null,
       pressureInfluence: null,
@@ -154,6 +157,8 @@ export class InfiniteVectorCanvas {
     this.cropDragStart = null;
     this.onCropFinished = null;
     this.eraserCursor = null;
+    this.penHoverCursor = null;
+    this._lastErasePos = null;
 
     // Hold-to-snap timer
     this._holdTimer = null;
@@ -268,7 +273,7 @@ export class InfiniteVectorCanvas {
     return { sx, sy, clientX: rect.left + sx, clientY: rect.top + sy };
   }
 
-  setPenConfig({ penId, color, size, toolMode, shapeType, customParams, silent = false } = {}) {
+  setPenConfig({ penId, color, size, toolMode, shapeType, customParams, eraserSize, eraseHighlighterOnly, silent = false } = {}) {
     if (penId) {
       this.penId = penId;
       const prof = getPenProfile(penId);
@@ -276,7 +281,18 @@ export class InfiniteVectorCanvas {
     }
     if (color) this.color = color;
     if (typeof size === "number") this.size = clamp(size, 0.2, 48);
-    if (toolMode) this.toolMode = toolMode;
+    if (typeof eraserSize === "number" && Number.isFinite(eraserSize)) {
+      this.eraserSize = clamp(Math.round(eraserSize), 5, 48);
+    }
+    if (typeof eraseHighlighterOnly === "boolean") {
+      this.eraseHighlighterOnly = eraseHighlighterOnly;
+    }
+    if (toolMode) {
+      this.toolMode = toolMode;
+      this.eraserCursor = null;
+      this.penHoverCursor = null;
+      this._lastErasePos = null;
+    }
     if (shapeType) this.shapeType = shapeType;
     if (customParams) this.customParams = { ...this.customParams, ...customParams };
     if (!silent) this._emitState();
@@ -292,7 +308,7 @@ export class InfiniteVectorCanvas {
     }
   }
 
-  setPaperConfig({ paperId, paperSpacing, paperOpacity, showMarginLine } = {}) {
+  setPaperConfig({ paperId, paperSpacing, paperOpacity, showMarginLine, zoomLocked } = {}) {
     let invalidatePattern = false;
     if (paperId && PAPER_BACKGROUNDS.some((p) => p.id === paperId)) {
       this.paperId = paperId;
@@ -307,6 +323,9 @@ export class InfiniteVectorCanvas {
     }
     if (typeof showMarginLine === "boolean") {
       this.showMarginLine = showMarginLine;
+    }
+    if (typeof zoomLocked === "boolean") {
+      this.zoomLocked = zoomLocked;
     }
     if (invalidatePattern) this._paperPatternCache.clear();
     this._staticDirty = true;
@@ -497,8 +516,8 @@ export class InfiniteVectorCanvas {
     const pts = this.activeStroke.points;
     const last = pts[pts.length - 1];
     const dist = Math.hypot(wx - last.x, wy - last.y);
-    // Fine adaptive world-unit spacing for crisp cursive micro-loops without point pileups
-    const minDist = Math.max(0.3, 0.7 / this.camera.zoom);
+    // Fine adaptive world-unit spacing for crisp cursive micro-loops at 100%-400% zoom
+    const minDist = Math.max(0.18, 0.6 / this.camera.zoom);
     if (dist < minDist) return;
 
     const now = typeof timeStamp === "number" && timeStamp > 0 ? timeStamp : performance.now();
@@ -585,19 +604,46 @@ export class InfiniteVectorCanvas {
     }
   }
 
+  _getEraserWorldRadius() {
+    // Tamaño constante en píxeles de pantalla: a 300% zoom sigue siendo quirúrgico sin borrar letras vecinas!
+    const basePx = clamp(this.eraserSize || 14, 5, 48);
+    const screenPx = this.toolMode === "eraser-stroke" ? Math.min(basePx, 24) : basePx;
+    return screenPx / Math.max(0.18, this.camera.zoom);
+  }
+
   eraseAtWorld(wx, wy) {
-    const radius = (this.toolMode === "eraser-area" ? Math.max(10, this.size * 2.2) : Math.max(8, 12 / this.camera.zoom));
-    this.eraserCursor = { x: wx, y: wy, r: radius };
+    const radius = this._getEraserWorldRadius();
+    this.eraserCursor = { x: wx, y: wy, r: radius, hovering: false };
+
+    // Barrido continuo desde la posición anterior (nunca salta trazos finos 0.4–0.6 px al mover rápido el S-Pen!)
+    const prev = this._lastErasePos || { x: wx, y: wy };
+    const sweepDist = Math.hypot(wx - prev.x, wy - prev.y);
+    const subSteps = Math.min(18, Math.max(1, Math.ceil(sweepDist / Math.max(0.8, radius * 0.55))));
+    const probePts = [];
+    for (let k = 1; k <= subSteps; k++) {
+      const t = k / subSteps;
+      probePts.push({ x: prev.x + (wx - prev.x) * t, y: prev.y + (wy - prev.y) * t });
+    }
+    this._lastErasePos = { x: wx, y: wy };
+
     let changed = false;
 
     if (this.toolMode === "eraser-stroke") {
       const remaining = [];
       for (const s of this.strokes) {
-        if (this._pointHitsStroke(wx, wy, s, radius)) {
-          changed = true;
-        } else {
+        if (this.eraseHighlighterOnly && s.family !== "highlighter") {
           remaining.push(s);
+          continue;
         }
+        let hit = false;
+        for (let k = 0; k < probePts.length; k++) {
+          if (this._pointHitsStroke(probePts[k].x, probePts[k].y, s, radius)) {
+            hit = true;
+            break;
+          }
+        }
+        if (hit) changed = true;
+        else remaining.push(s);
       }
       if (changed) {
         if (!this._erasingPushedUndo) {
@@ -609,23 +655,60 @@ export class InfiniteVectorCanvas {
         this._emitState();
       }
     } else {
-      // Partial area eraser: splits strokes around erased points so you can trim part of a letter!
+      // Goma Precisión mejorada: recorta tanto por puntos como por segmentos rectos largos sin dejar restos!
       const nextStrokes = [];
       for (const s of this.strokes) {
-        if (s.shapeType) {
-          if (this._pointHitsStroke(wx, wy, s, radius)) {
-            changed = true;
-          } else {
-            nextStrokes.push(s);
-          }
+        if (this.eraseHighlighterOnly && s.family !== "highlighter") {
+          nextStrokes.push(s);
           continue;
         }
+        if (s.shapeType) {
+          let hit = false;
+          for (let k = 0; k < probePts.length; k++) {
+            if (this._pointHitsStroke(probePts[k].x, probePts[k].y, s, radius)) {
+              hit = true;
+              break;
+            }
+          }
+          if (hit) changed = true;
+          else nextStrokes.push(s);
+          continue;
+        }
+
+        const b = s.bounds || computeStrokeBounds(s);
+        const minPX = Math.min(prev.x, wx) - radius - s.size;
+        const maxPX = Math.max(prev.x, wx) + radius + s.size;
+        const minPY = Math.min(prev.y, wy) - radius - s.size;
+        const maxPY = Math.max(prev.y, wy) + radius + s.size;
+        if (b.maxX < minPX || b.minX > maxPX || b.maxY < minPY || b.minY > maxPY) {
+          nextStrokes.push(s);
+          continue;
+        }
+
+        const eraseR = radius + s.size * 0.35;
         let segments = [[]];
         let hitAny = false;
-        for (const p of s.points) {
-          if (Math.hypot(p.x - wx, p.y - wy) <= radius) {
+        const pts = s.points;
+        for (let i = 0; i < pts.length; i++) {
+          const p = pts[i];
+          const pHit = distToSegment(p.x, p.y, prev.x, prev.y, wx, wy) <= eraseR;
+          let segCrossed = false;
+          if (!pHit && i > 0) {
+            const pPrev = pts[i - 1];
+            for (let k = 0; k < probePts.length; k++) {
+              if (distToSegment(probePts[k].x, probePts[k].y, pPrev.x, pPrev.y, p.x, p.y) <= eraseR) {
+                segCrossed = true;
+                break;
+              }
+            }
+          }
+          if (pHit) {
             hitAny = true;
             if (segments[segments.length - 1].length > 0) segments.push([]);
+          } else if (segCrossed) {
+            hitAny = true;
+            if (segments[segments.length - 1].length > 0) segments.push([]);
+            segments[segments.length - 1].push(p);
           } else {
             segments[segments.length - 1].push(p);
           }
@@ -718,7 +801,9 @@ export class InfiniteVectorCanvas {
         if (this._tapGestureCandidate) this._tapGestureCandidate.moved = true;
       }
       const scale = dist / Math.max(12, this._pinchStart.dist);
-      const nextZoom = clamp(this._pinchStart.zoom * scale, this.minZoom, this.maxZoom);
+      const nextZoom = this.zoomLocked
+        ? this._pinchStart.zoom
+        : clamp(this._pinchStart.zoom * scale, this.minZoom, this.maxZoom);
       const rect = this.canvas.getBoundingClientRect();
       const sx = midX - rect.left;
       const sy = midY - rect.top;
@@ -749,6 +834,7 @@ export class InfiniteVectorCanvas {
       this._panStart = null;
       this._tapeDown = null;
       this._rulerPointerId = null;
+      this._lastErasePos = null;
       this._tapDownByPointer.clear();
       this._tapHistory = [];
     };
@@ -823,6 +909,16 @@ export class InfiniteVectorCanvas {
       "wheel",
       (e) => {
         e.preventDefault();
+        if (this.zoomLocked) {
+          // Con zoom bloqueado, la rueda desplaza vertical/horizontal suavemente
+          this.camera.x += e.deltaX / this.camera.zoom;
+          this.camera.y += e.deltaY / this.camera.zoom;
+          this._clampCamera();
+          this._staticDirty = true;
+          this._emitState();
+          this.requestRender();
+          return;
+        }
         if (e.ctrlKey || Math.abs(e.deltaY) > 0) {
           const sens = e.ctrlKey ? 0.0085 : 0.0016;
           const factor = Math.exp(-e.deltaY * sens);
@@ -878,7 +974,14 @@ export class InfiniteVectorCanvas {
     };
 
     this.cancelHoverDwell = cancelHoverDwell;
-    this.canvas.addEventListener("pointerleave", cancelHoverDwell);
+    this.canvas.addEventListener("pointerleave", () => {
+      cancelHoverDwell();
+      if (this.eraserCursor?.hovering || this.penHoverCursor) {
+        if (this.eraserCursor?.hovering) this.eraserCursor = null;
+        this.penHoverCursor = null;
+        this.requestRender();
+      }
+    });
 
     const resetUniversalTap = () => {
       this._tapDownByPointer.clear();
@@ -1196,6 +1299,8 @@ export class InfiniteVectorCanvas {
       if (barrelEraserActive || this.toolMode === "eraser-stroke" || this.toolMode === "eraser-area") {
         activeDrawPointerId = e.pointerId;
         this._erasingPushedUndo = false;
+        this._lastErasePos = null;
+        this.penHoverCursor = null;
         const w = this.screenToWorld(e.clientX, e.clientY);
         this.eraseAtWorld(w.x, w.y);
         safeCapture(e);
@@ -1209,6 +1314,7 @@ export class InfiniteVectorCanvas {
       if (wProbe.x < -2 || wProbe.y < -2) return;
 
       activeDrawPointerId = e.pointerId;
+      this.penHoverCursor = null;
       safeCapture(e);
 
       let cx = e.clientX;
@@ -1258,18 +1364,38 @@ export class InfiniteVectorCanvas {
         );
       }
 
-      // Hover Air View 2s (SOLO si el usuario lo activa explícitamente en Hoja ▾; apagado por defecto para 0 aperturas fantasma)
-      if (
-        this.popupTriggerMode === "hover-2s" &&
-        this.hoverPopupEnabled &&
+      // Previsualización Air View S-Pen / Mouse (círculo exacto de Goma o micro-aro del Lápiz antes de apoyar!)
+      const isHovering =
         e.pointerType !== "touch" &&
         (!e.buttons || e.buttons === 0) &&
         (e.pointerType !== "pen" || (e.pressure || 0) <= 0.01) &&
         activeDrawPointerId === null &&
         !this._panStart &&
         !this._rulerPointerId &&
-        !this.isPopupOpen()
-      ) {
+        !this.isPopupOpen();
+
+      if (isHovering) {
+        const hw = this.screenToWorld(e.clientX, e.clientY);
+        if (this.toolMode === "eraser-stroke" || this.toolMode === "eraser-area") {
+          this.eraserCursor = { x: hw.x, y: hw.y, r: this._getEraserWorldRadius(), hovering: true };
+          this.penHoverCursor = null;
+          this.requestRender();
+        } else if (this.toolMode === "draw" && hw.x >= 0 && hw.y >= 0) {
+          this.penHoverCursor = { x: hw.x, y: hw.y, r: Math.max(1.8 / this.camera.zoom, this.size * 0.5) };
+          if (this.eraserCursor?.hovering) this.eraserCursor = null;
+          this.requestRender();
+        } else if (this.eraserCursor?.hovering || this.penHoverCursor) {
+          if (this.eraserCursor?.hovering) this.eraserCursor = null;
+          this.penHoverCursor = null;
+          this.requestRender();
+        }
+      } else if (this.eraserCursor?.hovering || this.penHoverCursor) {
+        if (this.eraserCursor?.hovering) this.eraserCursor = null;
+        this.penHoverCursor = null;
+      }
+
+      // Hover Air View 2s (SOLO si el usuario lo activa explícitamente en Hoja ▾; apagado por defecto para 0 aperturas fantasma)
+      if (this.popupTriggerMode === "hover-2s" && this.hoverPopupEnabled && isHovering) {
         if (this._hoverCooldownOrigin) {
           if (Math.hypot(e.clientX - this._hoverCooldownOrigin.x, e.clientY - this._hoverCooldownOrigin.y) >= 24) {
             this._hoverCooldownOrigin = null;
@@ -1545,6 +1671,7 @@ export class InfiniteVectorCanvas {
       if (barrelEraserActive || this.toolMode === "eraser-stroke" || this.toolMode === "eraser-area") {
         barrelEraserActive = false;
         this.eraserCursor = null;
+        this._lastErasePos = null;
         this._erasingPushedUndo = false;
         this.requestRender();
         evaluateUniversalTripleTap(e, null);
@@ -1893,15 +2020,33 @@ export class InfiniteVectorCanvas {
       ctx.restore();
     }
 
-    // 6. Eraser cursor ring
+    // 6. Eraser cursor ring (en vivo con Air View y al borrar; punteado en Precisión, ámbar en Solo Destacador)
     if (this.eraserCursor) {
       ctx.save();
-      ctx.strokeStyle = "#c82829";
-      ctx.fillStyle = "rgba(200, 40, 41, 0.08)";
-      ctx.lineWidth = 1.5 / zoom;
+      const isHlOnly = this.eraseHighlighterOnly;
+      const isArea = this.toolMode === "eraser-area";
+      const isHover = Boolean(this.eraserCursor.hovering);
+      ctx.strokeStyle = isHlOnly ? "#d97706" : "#e11d48";
+      ctx.fillStyle = isHlOnly
+        ? (isHover ? "rgba(250, 204, 21, 0.12)" : "rgba(250, 204, 21, 0.24)")
+        : (isHover ? "rgba(225, 29, 72, 0.06)" : "rgba(225, 29, 72, 0.14)");
+      ctx.lineWidth = (isHover ? 1.25 : 1.7) / zoom;
+      if (isArea) ctx.setLineDash([4 / zoom, 3 / zoom]);
       ctx.beginPath();
       ctx.arc(this.eraserCursor.x, this.eraserCursor.y, this.eraserCursor.r, 0, Math.PI * 2);
       ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 7. Pen Air View micro-dot preview (ubica con precisión quirúrgica dónde cae la punta 0.4-0.6 px)
+    if (this.penHoverCursor && !this.activeStroke) {
+      ctx.save();
+      ctx.strokeStyle = this.color;
+      ctx.globalAlpha = 0.55;
+      ctx.lineWidth = 1.1 / zoom;
+      ctx.beginPath();
+      ctx.arc(this.penHoverCursor.x, this.penHoverCursor.y, this.penHoverCursor.r, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     }
@@ -1924,7 +2069,7 @@ export class InfiniteVectorCanvas {
 
     const repZoom = [0.35, 0.6, 1.0, 2.2, 4.0][zoomBucket];
     const step = zoomBucket === 0 ? baseStep * 4 : zoomBucket === 1 ? baseStep * 2 : baseStep;
-    const tileScale = 2;
+    const tileScale = zoomBucket >= 3 ? 4 : 2;
 
     const tile = document.createElement("canvas");
     const tctx = tile.getContext("2d");
@@ -1940,7 +2085,7 @@ export class InfiniteVectorCanvas {
     if (paper.id === "dotted") {
       tile.width = step * tileScale;
       tile.height = step * tileScale;
-      const r = Math.max(0.85 / repZoom, 1.1) * tileScale;
+      const r = Math.max(0.85 / repZoom, 0.85) * tileScale;
       tctx.fillStyle = scaledLineColor;
       tctx.beginPath();
       tctx.arc(tile.width * 0.5, tile.height * 0.5, r, 0, Math.PI * 2);
@@ -1952,7 +2097,7 @@ export class InfiniteVectorCanvas {
       tile.width = 16 * tileScale;
       tile.height = lineStep * tileScale;
       tctx.strokeStyle = scaledLineColor;
-      tctx.lineWidth = Math.max(0.6, (1 / repZoom) * tileScale);
+      tctx.lineWidth = Math.max(0.65, (1 / repZoom) * tileScale);
       const y = tile.height * 0.5;
       tctx.beginPath();
       tctx.moveTo(0, y);
@@ -1963,7 +2108,7 @@ export class InfiniteVectorCanvas {
       tile.width = step * tileScale;
       tile.height = step * tileScale;
       tctx.strokeStyle = scaledLineColor;
-      tctx.lineWidth = Math.max(0.6, (1 / repZoom) * tileScale);
+      tctx.lineWidth = Math.max(0.65, (1 / repZoom) * tileScale);
       tctx.beginPath();
       tctx.moveTo(0.5, 0);
       tctx.lineTo(0.5, tile.height);
@@ -2013,7 +2158,7 @@ export class InfiniteVectorCanvas {
 
   _drawInfinitePaperPattern(ctx, paper, minX, maxX, minY, maxY, zoom) {
     if (paper.id !== "paper-blank" && paper.id !== "paper-warm") {
-      // 1 single GPU fillRect call using a cached 2× retina repeating CanvasPattern!
+      // 1 single GPU fillRect call using a cached 2×/4× retina repeating CanvasPattern!
       const pattern = this._getPaperPattern(ctx, paper, zoom);
       if (pattern) {
         ctx.save();
@@ -2040,6 +2185,7 @@ export class InfiniteVectorCanvas {
     if (!this.onStateChange) return;
     this.onStateChange({
       zoom: this.camera.zoom,
+      zoomLocked: this.zoomLocked,
       cameraX: Math.round(this.camera.x),
       cameraY: Math.round(this.camera.y),
       strokeCount: this.strokes.length,
@@ -2051,6 +2197,8 @@ export class InfiniteVectorCanvas {
       penId: this.penId,
       color: this.color,
       size: this.size,
+      eraserSize: this.eraserSize,
+      eraseHighlighterOnly: this.eraseHighlighterOnly,
       paperId: this.paperId,
       paperSpacing: this.paperSpacing,
       paperOpacity: this.paperOpacity,

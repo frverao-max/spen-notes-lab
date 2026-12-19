@@ -2066,6 +2066,58 @@ body {
   background: var(--teal-soft);
 }
 
+.qp2-er-tune {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.qp2-er-sz-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.qp2-er-sz-row input[type="range"] {
+  flex: 1;
+  accent-color: #e11d48;
+}
+
+.qp2-hl-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 5px 8px;
+  border-radius: 9px;
+  background: #fefce8;
+  border: 1px solid rgba(202, 138, 4, 0.25);
+}
+
+.qp2-hl-swatches {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.qp2-hl-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.2);
+  cursor: pointer;
+}
+
+.qp2-hl-dot.is-selected {
+  box-shadow: 0 0 0 2px var(--teal);
+  transform: scale(1.1);
+}
+
 .qp2-er-prec-icon {
   width: 28px;
   height: 28px;
@@ -5500,6 +5552,7 @@ class InfiniteVectorCanvas {
     this.camera = { x: 0, y: 0, zoom: 1.0 };
     this.minZoom = 0.18;
     this.maxZoom = 8.0;
+    this.zoomLocked = false;
 
     // Paper & Document State — Hoja en blanco infinita con personalización de plantilla
     this.paperId = "paper-blank";
@@ -5514,9 +5567,11 @@ class InfiniteVectorCanvas {
     // Active Tool State
     this.toolMode = "draw"; // "draw" | "eraser-stroke" | "eraser-area" | "shape" | "lasso" | "pan" | "crop" | "tape" | "laser"
     this.shapeType = "line"; // "line" | "arrow" | "rect" | "ellipse"
-    this.penId = "fountain";
-    this.color = "#14181f";
-    this.size = 1.8;
+    this.penId = "graphite-mid";
+    this.color = "#333942";
+    this.size = 0.6;
+    this.eraserSize = 14; // Radio en px de pantalla (constante visualmente a 100% o 300% zoom!)
+    this.eraseHighlighterOnly = false; // Modo pro: borra solo resaltador sin tocar letra escrita debajo
     this.customParams = {
       opacity: null,
       pressureInfluence: null,
@@ -5560,6 +5615,8 @@ class InfiniteVectorCanvas {
     this.cropDragStart = null;
     this.onCropFinished = null;
     this.eraserCursor = null;
+    this.penHoverCursor = null;
+    this._lastErasePos = null;
 
     // Hold-to-snap timer
     this._holdTimer = null;
@@ -5674,7 +5731,7 @@ class InfiniteVectorCanvas {
     return { sx, sy, clientX: rect.left + sx, clientY: rect.top + sy };
   }
 
-  setPenConfig({ penId, color, size, toolMode, shapeType, customParams, silent = false } = {}) {
+  setPenConfig({ penId, color, size, toolMode, shapeType, customParams, eraserSize, eraseHighlighterOnly, silent = false } = {}) {
     if (penId) {
       this.penId = penId;
       const prof = getPenProfile(penId);
@@ -5682,7 +5739,18 @@ class InfiniteVectorCanvas {
     }
     if (color) this.color = color;
     if (typeof size === "number") this.size = clamp(size, 0.2, 48);
-    if (toolMode) this.toolMode = toolMode;
+    if (typeof eraserSize === "number" && Number.isFinite(eraserSize)) {
+      this.eraserSize = clamp(Math.round(eraserSize), 5, 48);
+    }
+    if (typeof eraseHighlighterOnly === "boolean") {
+      this.eraseHighlighterOnly = eraseHighlighterOnly;
+    }
+    if (toolMode) {
+      this.toolMode = toolMode;
+      this.eraserCursor = null;
+      this.penHoverCursor = null;
+      this._lastErasePos = null;
+    }
     if (shapeType) this.shapeType = shapeType;
     if (customParams) this.customParams = { ...this.customParams, ...customParams };
     if (!silent) this._emitState();
@@ -5698,7 +5766,7 @@ class InfiniteVectorCanvas {
     }
   }
 
-  setPaperConfig({ paperId, paperSpacing, paperOpacity, showMarginLine } = {}) {
+  setPaperConfig({ paperId, paperSpacing, paperOpacity, showMarginLine, zoomLocked } = {}) {
     let invalidatePattern = false;
     if (paperId && PAPER_BACKGROUNDS.some((p) => p.id === paperId)) {
       this.paperId = paperId;
@@ -5713,6 +5781,9 @@ class InfiniteVectorCanvas {
     }
     if (typeof showMarginLine === "boolean") {
       this.showMarginLine = showMarginLine;
+    }
+    if (typeof zoomLocked === "boolean") {
+      this.zoomLocked = zoomLocked;
     }
     if (invalidatePattern) this._paperPatternCache.clear();
     this._staticDirty = true;
@@ -5903,8 +5974,8 @@ class InfiniteVectorCanvas {
     const pts = this.activeStroke.points;
     const last = pts[pts.length - 1];
     const dist = Math.hypot(wx - last.x, wy - last.y);
-    // Fine adaptive world-unit spacing for crisp cursive micro-loops without point pileups
-    const minDist = Math.max(0.3, 0.7 / this.camera.zoom);
+    // Fine adaptive world-unit spacing for crisp cursive micro-loops at 100%-400% zoom
+    const minDist = Math.max(0.18, 0.6 / this.camera.zoom);
     if (dist < minDist) return;
 
     const now = typeof timeStamp === "number" && timeStamp > 0 ? timeStamp : performance.now();
@@ -5991,19 +6062,46 @@ class InfiniteVectorCanvas {
     }
   }
 
+  _getEraserWorldRadius() {
+    // Tamaño constante en píxeles de pantalla: a 300% zoom sigue siendo quirúrgico sin borrar letras vecinas!
+    const basePx = clamp(this.eraserSize || 14, 5, 48);
+    const screenPx = this.toolMode === "eraser-stroke" ? Math.min(basePx, 24) : basePx;
+    return screenPx / Math.max(0.18, this.camera.zoom);
+  }
+
   eraseAtWorld(wx, wy) {
-    const radius = (this.toolMode === "eraser-area" ? Math.max(10, this.size * 2.2) : Math.max(8, 12 / this.camera.zoom));
-    this.eraserCursor = { x: wx, y: wy, r: radius };
+    const radius = this._getEraserWorldRadius();
+    this.eraserCursor = { x: wx, y: wy, r: radius, hovering: false };
+
+    // Barrido continuo desde la posición anterior (nunca salta trazos finos 0.4–0.6 px al mover rápido el S-Pen!)
+    const prev = this._lastErasePos || { x: wx, y: wy };
+    const sweepDist = Math.hypot(wx - prev.x, wy - prev.y);
+    const subSteps = Math.min(18, Math.max(1, Math.ceil(sweepDist / Math.max(0.8, radius * 0.55))));
+    const probePts = [];
+    for (let k = 1; k <= subSteps; k++) {
+      const t = k / subSteps;
+      probePts.push({ x: prev.x + (wx - prev.x) * t, y: prev.y + (wy - prev.y) * t });
+    }
+    this._lastErasePos = { x: wx, y: wy };
+
     let changed = false;
 
     if (this.toolMode === "eraser-stroke") {
       const remaining = [];
       for (const s of this.strokes) {
-        if (this._pointHitsStroke(wx, wy, s, radius)) {
-          changed = true;
-        } else {
+        if (this.eraseHighlighterOnly && s.family !== "highlighter") {
           remaining.push(s);
+          continue;
         }
+        let hit = false;
+        for (let k = 0; k < probePts.length; k++) {
+          if (this._pointHitsStroke(probePts[k].x, probePts[k].y, s, radius)) {
+            hit = true;
+            break;
+          }
+        }
+        if (hit) changed = true;
+        else remaining.push(s);
       }
       if (changed) {
         if (!this._erasingPushedUndo) {
@@ -6015,23 +6113,60 @@ class InfiniteVectorCanvas {
         this._emitState();
       }
     } else {
-      // Partial area eraser: splits strokes around erased points so you can trim part of a letter!
+      // Goma Precisión mejorada: recorta tanto por puntos como por segmentos rectos largos sin dejar restos!
       const nextStrokes = [];
       for (const s of this.strokes) {
-        if (s.shapeType) {
-          if (this._pointHitsStroke(wx, wy, s, radius)) {
-            changed = true;
-          } else {
-            nextStrokes.push(s);
-          }
+        if (this.eraseHighlighterOnly && s.family !== "highlighter") {
+          nextStrokes.push(s);
           continue;
         }
+        if (s.shapeType) {
+          let hit = false;
+          for (let k = 0; k < probePts.length; k++) {
+            if (this._pointHitsStroke(probePts[k].x, probePts[k].y, s, radius)) {
+              hit = true;
+              break;
+            }
+          }
+          if (hit) changed = true;
+          else nextStrokes.push(s);
+          continue;
+        }
+
+        const b = s.bounds || computeStrokeBounds(s);
+        const minPX = Math.min(prev.x, wx) - radius - s.size;
+        const maxPX = Math.max(prev.x, wx) + radius + s.size;
+        const minPY = Math.min(prev.y, wy) - radius - s.size;
+        const maxPY = Math.max(prev.y, wy) + radius + s.size;
+        if (b.maxX < minPX || b.minX > maxPX || b.maxY < minPY || b.minY > maxPY) {
+          nextStrokes.push(s);
+          continue;
+        }
+
+        const eraseR = radius + s.size * 0.35;
         let segments = [[]];
         let hitAny = false;
-        for (const p of s.points) {
-          if (Math.hypot(p.x - wx, p.y - wy) <= radius) {
+        const pts = s.points;
+        for (let i = 0; i < pts.length; i++) {
+          const p = pts[i];
+          const pHit = distToSegment(p.x, p.y, prev.x, prev.y, wx, wy) <= eraseR;
+          let segCrossed = false;
+          if (!pHit && i > 0) {
+            const pPrev = pts[i - 1];
+            for (let k = 0; k < probePts.length; k++) {
+              if (distToSegment(probePts[k].x, probePts[k].y, pPrev.x, pPrev.y, p.x, p.y) <= eraseR) {
+                segCrossed = true;
+                break;
+              }
+            }
+          }
+          if (pHit) {
             hitAny = true;
             if (segments[segments.length - 1].length > 0) segments.push([]);
+          } else if (segCrossed) {
+            hitAny = true;
+            if (segments[segments.length - 1].length > 0) segments.push([]);
+            segments[segments.length - 1].push(p);
           } else {
             segments[segments.length - 1].push(p);
           }
@@ -6124,7 +6259,9 @@ class InfiniteVectorCanvas {
         if (this._tapGestureCandidate) this._tapGestureCandidate.moved = true;
       }
       const scale = dist / Math.max(12, this._pinchStart.dist);
-      const nextZoom = clamp(this._pinchStart.zoom * scale, this.minZoom, this.maxZoom);
+      const nextZoom = this.zoomLocked
+        ? this._pinchStart.zoom
+        : clamp(this._pinchStart.zoom * scale, this.minZoom, this.maxZoom);
       const rect = this.canvas.getBoundingClientRect();
       const sx = midX - rect.left;
       const sy = midY - rect.top;
@@ -6155,6 +6292,7 @@ class InfiniteVectorCanvas {
       this._panStart = null;
       this._tapeDown = null;
       this._rulerPointerId = null;
+      this._lastErasePos = null;
       this._tapDownByPointer.clear();
       this._tapHistory = [];
     };
@@ -6229,6 +6367,16 @@ class InfiniteVectorCanvas {
       "wheel",
       (e) => {
         e.preventDefault();
+        if (this.zoomLocked) {
+          // Con zoom bloqueado, la rueda desplaza vertical/horizontal suavemente
+          this.camera.x += e.deltaX / this.camera.zoom;
+          this.camera.y += e.deltaY / this.camera.zoom;
+          this._clampCamera();
+          this._staticDirty = true;
+          this._emitState();
+          this.requestRender();
+          return;
+        }
         if (e.ctrlKey || Math.abs(e.deltaY) > 0) {
           const sens = e.ctrlKey ? 0.0085 : 0.0016;
           const factor = Math.exp(-e.deltaY * sens);
@@ -6284,7 +6432,14 @@ class InfiniteVectorCanvas {
     };
 
     this.cancelHoverDwell = cancelHoverDwell;
-    this.canvas.addEventListener("pointerleave", cancelHoverDwell);
+    this.canvas.addEventListener("pointerleave", () => {
+      cancelHoverDwell();
+      if (this.eraserCursor?.hovering || this.penHoverCursor) {
+        if (this.eraserCursor?.hovering) this.eraserCursor = null;
+        this.penHoverCursor = null;
+        this.requestRender();
+      }
+    });
 
     const resetUniversalTap = () => {
       this._tapDownByPointer.clear();
@@ -6602,6 +6757,8 @@ class InfiniteVectorCanvas {
       if (barrelEraserActive || this.toolMode === "eraser-stroke" || this.toolMode === "eraser-area") {
         activeDrawPointerId = e.pointerId;
         this._erasingPushedUndo = false;
+        this._lastErasePos = null;
+        this.penHoverCursor = null;
         const w = this.screenToWorld(e.clientX, e.clientY);
         this.eraseAtWorld(w.x, w.y);
         safeCapture(e);
@@ -6615,6 +6772,7 @@ class InfiniteVectorCanvas {
       if (wProbe.x < -2 || wProbe.y < -2) return;
 
       activeDrawPointerId = e.pointerId;
+      this.penHoverCursor = null;
       safeCapture(e);
 
       let cx = e.clientX;
@@ -6664,18 +6822,38 @@ class InfiniteVectorCanvas {
         );
       }
 
-      // Hover Air View 2s (SOLO si el usuario lo activa explícitamente en Hoja ▾; apagado por defecto para 0 aperturas fantasma)
-      if (
-        this.popupTriggerMode === "hover-2s" &&
-        this.hoverPopupEnabled &&
+      // Previsualización Air View S-Pen / Mouse (círculo exacto de Goma o micro-aro del Lápiz antes de apoyar!)
+      const isHovering =
         e.pointerType !== "touch" &&
         (!e.buttons || e.buttons === 0) &&
         (e.pointerType !== "pen" || (e.pressure || 0) <= 0.01) &&
         activeDrawPointerId === null &&
         !this._panStart &&
         !this._rulerPointerId &&
-        !this.isPopupOpen()
-      ) {
+        !this.isPopupOpen();
+
+      if (isHovering) {
+        const hw = this.screenToWorld(e.clientX, e.clientY);
+        if (this.toolMode === "eraser-stroke" || this.toolMode === "eraser-area") {
+          this.eraserCursor = { x: hw.x, y: hw.y, r: this._getEraserWorldRadius(), hovering: true };
+          this.penHoverCursor = null;
+          this.requestRender();
+        } else if (this.toolMode === "draw" && hw.x >= 0 && hw.y >= 0) {
+          this.penHoverCursor = { x: hw.x, y: hw.y, r: Math.max(1.8 / this.camera.zoom, this.size * 0.5) };
+          if (this.eraserCursor?.hovering) this.eraserCursor = null;
+          this.requestRender();
+        } else if (this.eraserCursor?.hovering || this.penHoverCursor) {
+          if (this.eraserCursor?.hovering) this.eraserCursor = null;
+          this.penHoverCursor = null;
+          this.requestRender();
+        }
+      } else if (this.eraserCursor?.hovering || this.penHoverCursor) {
+        if (this.eraserCursor?.hovering) this.eraserCursor = null;
+        this.penHoverCursor = null;
+      }
+
+      // Hover Air View 2s (SOLO si el usuario lo activa explícitamente en Hoja ▾; apagado por defecto para 0 aperturas fantasma)
+      if (this.popupTriggerMode === "hover-2s" && this.hoverPopupEnabled && isHovering) {
         if (this._hoverCooldownOrigin) {
           if (Math.hypot(e.clientX - this._hoverCooldownOrigin.x, e.clientY - this._hoverCooldownOrigin.y) >= 24) {
             this._hoverCooldownOrigin = null;
@@ -6951,6 +7129,7 @@ class InfiniteVectorCanvas {
       if (barrelEraserActive || this.toolMode === "eraser-stroke" || this.toolMode === "eraser-area") {
         barrelEraserActive = false;
         this.eraserCursor = null;
+        this._lastErasePos = null;
         this._erasingPushedUndo = false;
         this.requestRender();
         evaluateUniversalTripleTap(e, null);
@@ -7299,15 +7478,33 @@ class InfiniteVectorCanvas {
       ctx.restore();
     }
 
-    // 6. Eraser cursor ring
+    // 6. Eraser cursor ring (en vivo con Air View y al borrar; punteado en Precisión, ámbar en Solo Destacador)
     if (this.eraserCursor) {
       ctx.save();
-      ctx.strokeStyle = "#c82829";
-      ctx.fillStyle = "rgba(200, 40, 41, 0.08)";
-      ctx.lineWidth = 1.5 / zoom;
+      const isHlOnly = this.eraseHighlighterOnly;
+      const isArea = this.toolMode === "eraser-area";
+      const isHover = Boolean(this.eraserCursor.hovering);
+      ctx.strokeStyle = isHlOnly ? "#d97706" : "#e11d48";
+      ctx.fillStyle = isHlOnly
+        ? (isHover ? "rgba(250, 204, 21, 0.12)" : "rgba(250, 204, 21, 0.24)")
+        : (isHover ? "rgba(225, 29, 72, 0.06)" : "rgba(225, 29, 72, 0.14)");
+      ctx.lineWidth = (isHover ? 1.25 : 1.7) / zoom;
+      if (isArea) ctx.setLineDash([4 / zoom, 3 / zoom]);
       ctx.beginPath();
       ctx.arc(this.eraserCursor.x, this.eraserCursor.y, this.eraserCursor.r, 0, Math.PI * 2);
       ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 7. Pen Air View micro-dot preview (ubica con precisión quirúrgica dónde cae la punta 0.4-0.6 px)
+    if (this.penHoverCursor && !this.activeStroke) {
+      ctx.save();
+      ctx.strokeStyle = this.color;
+      ctx.globalAlpha = 0.55;
+      ctx.lineWidth = 1.1 / zoom;
+      ctx.beginPath();
+      ctx.arc(this.penHoverCursor.x, this.penHoverCursor.y, this.penHoverCursor.r, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     }
@@ -7330,7 +7527,7 @@ class InfiniteVectorCanvas {
 
     const repZoom = [0.35, 0.6, 1.0, 2.2, 4.0][zoomBucket];
     const step = zoomBucket === 0 ? baseStep * 4 : zoomBucket === 1 ? baseStep * 2 : baseStep;
-    const tileScale = 2;
+    const tileScale = zoomBucket >= 3 ? 4 : 2;
 
     const tile = document.createElement("canvas");
     const tctx = tile.getContext("2d");
@@ -7346,7 +7543,7 @@ class InfiniteVectorCanvas {
     if (paper.id === "dotted") {
       tile.width = step * tileScale;
       tile.height = step * tileScale;
-      const r = Math.max(0.85 / repZoom, 1.1) * tileScale;
+      const r = Math.max(0.85 / repZoom, 0.85) * tileScale;
       tctx.fillStyle = scaledLineColor;
       tctx.beginPath();
       tctx.arc(tile.width * 0.5, tile.height * 0.5, r, 0, Math.PI * 2);
@@ -7358,7 +7555,7 @@ class InfiniteVectorCanvas {
       tile.width = 16 * tileScale;
       tile.height = lineStep * tileScale;
       tctx.strokeStyle = scaledLineColor;
-      tctx.lineWidth = Math.max(0.6, (1 / repZoom) * tileScale);
+      tctx.lineWidth = Math.max(0.65, (1 / repZoom) * tileScale);
       const y = tile.height * 0.5;
       tctx.beginPath();
       tctx.moveTo(0, y);
@@ -7369,7 +7566,7 @@ class InfiniteVectorCanvas {
       tile.width = step * tileScale;
       tile.height = step * tileScale;
       tctx.strokeStyle = scaledLineColor;
-      tctx.lineWidth = Math.max(0.6, (1 / repZoom) * tileScale);
+      tctx.lineWidth = Math.max(0.65, (1 / repZoom) * tileScale);
       tctx.beginPath();
       tctx.moveTo(0.5, 0);
       tctx.lineTo(0.5, tile.height);
@@ -7419,7 +7616,7 @@ class InfiniteVectorCanvas {
 
   _drawInfinitePaperPattern(ctx, paper, minX, maxX, minY, maxY, zoom) {
     if (paper.id !== "paper-blank" && paper.id !== "paper-warm") {
-      // 1 single GPU fillRect call using a cached 2× retina repeating CanvasPattern!
+      // 1 single GPU fillRect call using a cached 2×/4× retina repeating CanvasPattern!
       const pattern = this._getPaperPattern(ctx, paper, zoom);
       if (pattern) {
         ctx.save();
@@ -7446,6 +7643,7 @@ class InfiniteVectorCanvas {
     if (!this.onStateChange) return;
     this.onStateChange({
       zoom: this.camera.zoom,
+      zoomLocked: this.zoomLocked,
       cameraX: Math.round(this.camera.x),
       cameraY: Math.round(this.camera.y),
       strokeCount: this.strokes.length,
@@ -7457,6 +7655,8 @@ class InfiniteVectorCanvas {
       penId: this.penId,
       color: this.color,
       size: this.size,
+      eraserSize: this.eraserSize,
+      eraseHighlighterOnly: this.eraseHighlighterOnly,
       paperId: this.paperId,
       paperSpacing: this.paperSpacing,
       paperOpacity: this.paperOpacity,
@@ -7619,6 +7819,7 @@ function syncLiveSliderReadouts(container, st) {
   setTxt('[data-val="taper"]', `${Math.round((st.taper ?? 0.5) * 100)}%`);
   setTxt('[data-val="grain"]', `${Math.round((st.grain ?? 0) * 100)}%`);
   setTxt('[data-val="opacity"]', `${Math.round((st.opacity ?? 0.98) * 100)}%`);
+  if (st.eraserSize != null) setTxt('[data-val="eraser-sz"]', `${Math.round(st.eraserSize)} px`);
 
   container.querySelectorAll('[data-preview-path]').forEach((path) => {
     path.setAttribute("stroke", st.color);
@@ -7646,6 +7847,13 @@ function buildDropdownPanelHtml(tab, st) {
       ? PEN_CATALOG
       : CORE_PEN_IDS.map((id) => PEN_CATALOG.find((p) => p.id === id)).filter(Boolean);
     const svgH = showAll ? 42 : 48;
+    const isHl = activeProf.family === "highlighter";
+    const hlColors = [
+      { hex: "#fde047", title: "Amarillo" },
+      { hex: "#6ee7b7", title: "Menta" },
+      { hex: "#fda4af", title: "Coral" },
+      { hex: "#93c5fd", title: "Celeste" },
+    ];
 
     return `
       <div class="qp2-dropdown qp2-dropdown-pens">
@@ -7679,7 +7887,7 @@ function buildDropdownPanelHtml(tab, st) {
           ${visiblePens.map((p) => {
             const sel = st.toolMode === "draw" && st.penId === p.id;
             const mem = st.penProfiles?.[p.id];
-            const penColor = p.family === "highlighter" ? "#fde047" : (mem?.color || st.color);
+            const penColor = p.family === "highlighter" ? (mem?.color || "#fde047") : (mem?.color || st.color);
             const penSize = mem?.size ?? p.baseSize;
             return `<button type="button" class="qp2-pen-item ${sel ? "is-selected" : ""}" data-pick-pen="${p.id}" title="${p.label} (${penSize.toFixed(1)} px)">
               ${renderPenIllustrationSvg(p.id, penColor, svgH)}
@@ -7688,6 +7896,21 @@ function buildDropdownPanelHtml(tab, st) {
             </button>`;
           }).join("")}
         </div>
+
+        ${
+          isHl
+            ? `<div class="qp2-hl-strip">
+                <label class="qp2-inline-chk"><input data-chk="hl-straight" type="checkbox" ${st.straightLock ? "checked" : ""} /> 📏 Línea recta automática</label>
+                <div class="qp2-hl-swatches">
+                  ${hlColors
+                    .map(
+                      (c) => `<button type="button" class="qp2-hl-dot ${st.color.toLowerCase() === c.hex ? "is-selected" : ""}" data-pick-hl-col="${c.hex}" style="background:${c.hex};" title="${c.title}"></button>`
+                    )
+                    .join("")}
+                </div>
+              </div>`
+            : ""
+        }
 
         <div class="qp2-preview-strip qp2-preview-compact">
           <svg width="280" height="22" viewBox="0 0 280 22">
@@ -7698,7 +7921,7 @@ function buildDropdownPanelHtml(tab, st) {
         <div class="qp2-tune-grid">
           <label>
             <span>Grosor <b data-val="size">${st.size.toFixed(1)} px</b></span>
-            <input data-sl="size" type="range" min="${activeProf.minSize || 0.2}" max="${Math.min(24, activeProf.maxSize || 12)}" step="0.1" value="${st.size}" />
+            <input data-sl="size" type="range" min="${activeProf.minSize || 0.2}" max="${Math.min(32, activeProf.maxSize || 12)}" step="0.1" value="${st.size}" />
           </label>
           <label>
             <span>Fluidez <b data-val="smooth">${smoothPct}%</b></span>
@@ -7727,11 +7950,13 @@ function buildDropdownPanelHtml(tab, st) {
   if (tab === "eraser") {
     const isStroke = st.toolMode === "eraser-stroke";
     const isArea = st.toolMode === "eraser-area";
+    const erSz = Math.round(st.eraserSize ?? 14);
+    const erPresets = [6, 12, 20, 32];
     return `
       <div class="qp2-dropdown">
         <div class="qp2-dd-head">
-          <strong>Goma de borrar</strong>
-          <span>Manual · sin tachar para borrar</span>
+          <strong>Goma quirúrgica</strong>
+          <span class="qp2-mono" data-val="eraser-sz">${erSz} px</span>
         </div>
         <div class="qp2-eraser-grid">
           <button type="button" class="qp2-er-card ${isStroke ? "is-selected" : ""}" data-er-mode="eraser-stroke">
@@ -7740,8 +7965,25 @@ function buildDropdownPanelHtml(tab, st) {
           </button>
           <button type="button" class="qp2-er-card ${isArea ? "is-selected" : ""}" data-er-mode="eraser-area">
             <span class="qp2-er-prec-icon"><span></span></span>
-            <div><strong>Goma Precisión</strong><small>Borra solo la zona tocada</small></div>
+            <div><strong>Goma Precisión</strong><small>Recorta solo la zona exacta</small></div>
           </button>
+        </div>
+        <div class="qp2-er-tune">
+          <div class="qp2-er-sz-row">
+            <span class="qp2-trigger-lbl">Tamaño:</span>
+            <div class="qp2-seg">
+              ${erPresets
+                .map((v) => `<button type="button" class="${Math.abs(erSz - v) <= 2 ? "is-selected" : ""}" data-er-sz="${v}">${v}</button>`)
+                .join("")}
+            </div>
+            <input data-sl="eraser-sz" type="range" min="5" max="44" step="1" value="${erSz}" />
+          </div>
+          <div class="qp2-hover-row">
+            <label class="qp2-inline-chk" title="Borra solo resaltador amarillo/color sin tocar jamás tu texto escrito debajo">
+              <input data-chk="erase-hl-only" type="checkbox" ${st.eraseHighlighterOnly ? "checked" : ""} /> 🖍️ Solo borra destacador (protege tu letra)
+            </label>
+            <button type="button" class="qp2-mini-pill is-done" data-act="close-dd">✓ Listo</button>
+          </div>
         </div>
       </div>`;
   }
@@ -7822,6 +8064,7 @@ function buildDropdownPanelHtml(tab, st) {
     const mode = st.popupTriggerMode || "triple-tap";
     const sp = st.paperSpacing || 28;
     const op = st.paperOpacity || 1.0;
+    const zPct = Math.round((st.zoom || 1) * 100);
     const spacings = [
       { v: 20, l: "20" },
       { v: 28, l: "28" },
@@ -7833,11 +8076,17 @@ function buildDropdownPanelHtml(tab, st) {
       { v: 1.0, l: "Normal" },
       { v: 1.65, l: "Nítida" },
     ];
+    const zoomPresets = [
+      { z: 1.0, l: "100%" },
+      { z: 1.5, l: "150%" },
+      { z: 2.0, l: "200%" },
+      { z: 3.0, l: "300%" },
+    ];
 
     return `
       <div class="qp2-dropdown qp2-dropdown-sheet">
         <div class="qp2-dd-head">
-          <strong>Hoja Infinita (→ ∞ · ↓ ∞) <small class="qp2-ver-tag">v13</small></strong>
+          <strong>Hoja Infinita (→ ∞ · ↓ ∞) <small class="qp2-ver-tag">v14</small></strong>
           <label class="qp2-inline-chk"><input data-chk="tap-debug" type="checkbox" ${st.tapDebugEnabled ? "checked" : ""} /> 🔬 Ver toques</label>
         </div>
         <div class="qp2-paper-grid qp2-paper-grid-7">
@@ -7857,11 +8106,14 @@ function buildDropdownPanelHtml(tab, st) {
             <div class="qp2-seg">
               ${intensities.map((it) => `<button type="button" class="${Math.abs(op - it.v) < 0.15 ? "is-selected" : ""}" data-paper-op="${it.v}">${it.l}</button>`).join("")}
             </div>
+            <button type="button" class="qp2-mini-pill" data-act="zoom-origin" title="Volver al inicio arriba-izquierda (100%)">↖ Inicio</button>
+          </div>
+          <div class="qp2-hover-row">
+            <span class="qp2-trigger-lbl">Zoom:</span>
             <div class="qp2-seg">
-              <button type="button" data-act="zoom-out" title="Alejar">−</button>
-              <button type="button" data-act="zoom-origin" title="Volver a Inicio 100%">↖ 100%</button>
-              <button type="button" data-act="zoom-in" title="Acercar">+</button>
+              ${zoomPresets.map((zp) => `<button type="button" class="${Math.abs(zPct - zp.z * 100) < 12 ? "is-selected" : ""}" data-zoom-preset="${zp.z}">${zp.l}</button>`).join("")}
             </div>
+            <label class="qp2-inline-chk" title="Bloquea el zoom accidental por pellizco (sigues pudiendo mover la hoja con 2 dedos)"><input data-chk="zoom-lock" type="checkbox" ${st.zoomLocked ? "checked" : ""} /> 🔒 Fijar</label>
           </div>
         </div>
 
@@ -7913,6 +8165,20 @@ function bindDropdownPanelEvents(container, cb = {}, onAutoClose = null, { autoC
     });
   });
 
+  container.querySelectorAll("[data-pick-hl-col]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (cb.onSelectColor) cb.onSelectColor(btn.dataset.pickHlCol);
+    });
+  });
+
+  const hlStraightChk = container.querySelector('[data-chk="hl-straight"]');
+  if (hlStraightChk) {
+    hlStraightChk.addEventListener("change", (e) => {
+      if (cb.onUpdatePenParams) cb.onUpdatePenParams({ straightLock: Boolean(e.target.checked) }, false);
+    });
+  }
+
   container.querySelectorAll("[data-load-fav]").forEach((btn) => {
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -7960,6 +8226,23 @@ function bindDropdownPanelEvents(container, cb = {}, onAutoClose = null, { autoC
   bindRange('[data-sl="opacity"]', (val, live) => {
     if (cb.onUpdatePenParams) cb.onUpdatePenParams({ opacity: val / 100 }, live);
   });
+  bindRange('[data-sl="eraser-sz"]', (val, live) => {
+    if (cb.onUpdateEraser) cb.onUpdateEraser({ eraserSize: val }, live);
+  });
+
+  container.querySelectorAll("[data-er-sz]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (cb.onUpdateEraser) cb.onUpdateEraser({ eraserSize: Number(btn.dataset.erSz) }, false);
+    });
+  });
+
+  const eraseHlChk = container.querySelector('[data-chk="erase-hl-only"]');
+  if (eraseHlChk) {
+    eraseHlChk.addEventListener("change", (e) => {
+      if (cb.onUpdateEraser) cb.onUpdateEraser({ eraseHighlighterOnly: Boolean(e.target.checked) }, false);
+    });
+  }
 
   container.querySelectorAll("[data-sz-step]").forEach((btn) => {
     btn.addEventListener("click", (e) => {
@@ -7972,7 +8255,6 @@ function bindDropdownPanelEvents(container, cb = {}, onAutoClose = null, { autoC
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
       if (cb.onSelectTool) cb.onSelectTool(btn.dataset.erMode, null);
-      if (onAutoClose) onAutoClose();
     });
   });
 
@@ -8017,6 +8299,20 @@ function bindDropdownPanelEvents(container, cb = {}, onAutoClose = null, { autoC
       if (cb.onUpdatePaperConfig) cb.onUpdatePaperConfig({ showMarginLine: e.target.checked });
     });
   }
+
+  const zoomLockChk = container.querySelector('[data-chk="zoom-lock"]');
+  if (zoomLockChk) {
+    zoomLockChk.addEventListener("change", (e) => {
+      if (cb.onUpdatePaperConfig) cb.onUpdatePaperConfig({ zoomLocked: e.target.checked });
+    });
+  }
+
+  container.querySelectorAll("[data-zoom-preset]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (cb.onSetZoomPreset) cb.onSetZoomPreset(Number(btn.dataset.zoomPreset));
+    });
+  });
 
   const tapDbgChk = container.querySelector('[data-chk="tap-debug"]');
   if (tapDbgChk) {
@@ -10966,6 +11262,9 @@ class SPenNotesLabApp {
       paperSpacing: 28,
       paperOpacity: 1.0,
       showMarginLine: false,
+      zoomLocked: false,
+      eraserSize: 14,
+      eraseHighlighterOnly: false,
       popupTriggerMode: "triple-tap",
       tripleTapPreset: "balanced",
       popupLayoutMode: "express",
@@ -10979,7 +11278,6 @@ class SPenNotesLabApp {
       const customUserFavs = this.favorites.filter((f) => String(f.id || "").startsWith("fav_"));
       const freshDefaults = DEFAULT_FAVORITE_PRESETS.map((f) => ({ ...f }));
       this.favorites = [...customUserFavs, ...freshDefaults].slice(0, 8);
-      // Si brush-ink o fineliner tenían los valores antiguos sin personalizar, refrescar con la calibración fina v13
       if (this.penProfiles["brush-ink"] && this.penProfiles["brush-ink"].size >= 3.0) {
         delete this.penProfiles["brush-ink"];
       }
@@ -11044,6 +11342,16 @@ class SPenNotesLabApp {
         }
         this.canvasEngine.setPenConfig({ toolMode: tool, shapeType: shape || this.canvasEngine.shapeType });
       },
+      onUpdateEraser: ({ eraserSize, eraseHighlighterOnly }, live = false) => {
+        if (typeof eraserSize === "number") this.sheetPrefs.eraserSize = Math.round(eraserSize);
+        if (typeof eraseHighlighterOnly === "boolean") {
+          this.sheetPrefs.eraseHighlighterOnly = eraseHighlighterOnly;
+          this.showToast(eraseHighlighterOnly ? "🖍️ Goma: solo borra destacador (tu letra protegida)" : "🧽 Goma: borra tinta y destacador");
+        }
+        if (!live) safeWriteJson(LS_SHEET_KEY, this.sheetPrefs);
+        this.canvasEngine.setPenConfig({ eraserSize, eraseHighlighterOnly, silent: live });
+        if (live) this.syncLiveSliders();
+      },
       onUpdatePenParams: (customParams, live = false) => {
         this.activeFavId = null;
         this._rememberActivePenPatch(customParams, !live);
@@ -11060,6 +11368,16 @@ class SPenNotesLabApp {
         this.sheetPrefs = { ...this.sheetPrefs, ...patch };
         safeWriteJson(LS_SHEET_KEY, this.sheetPrefs);
         this.canvasEngine.setPaperConfig(patch);
+        if (typeof patch.zoomLocked === "boolean") {
+          this.showToast(patch.zoomLocked ? "🔒 Zoom fijado (sigues moviendo la hoja con 2 dedos)" : "🔓 Zoom libre");
+        }
+      },
+      onSetZoomPreset: (z) => {
+        const wasLocked = this.canvasEngine.zoomLocked;
+        this.canvasEngine.zoomLocked = false;
+        this.canvasEngine.setZoom(z);
+        this.canvasEngine.zoomLocked = wasLocked;
+        this.syncMenusState();
       },
       onUpdateTrigger: ({ popupTriggerMode, handedness, tripleTapPreset, popupLayoutMode }) => {
         if (popupTriggerMode) {
@@ -11149,6 +11467,8 @@ class SPenNotesLabApp {
     this.canvasEngine.tripleTapPreset = this.sheetPrefs.tripleTapPreset || "balanced";
     this.canvasEngine.hoverPopupEnabled = this.canvasEngine.popupTriggerMode === "hover-2s";
     this.canvasEngine.hoverDwellMs = 2000;
+    this.canvasEngine.eraserSize = this.sheetPrefs.eraserSize ?? 14;
+    this.canvasEngine.eraseHighlighterOnly = Boolean(this.sheetPrefs.eraseHighlighterOnly);
 
     this.canvasEngine.onCropFinished = async (worldRect) => {
       await this.copyCaptureForAI(worldRect, "Recorte libre");
@@ -11177,6 +11497,7 @@ class SPenNotesLabApp {
       paperSpacing: this.sheetPrefs.paperSpacing || 28,
       paperOpacity: this.sheetPrefs.paperOpacity || 1.0,
       showMarginLine: Boolean(this.sheetPrefs.showMarginLine),
+      zoomLocked: Boolean(this.sheetPrefs.zoomLocked),
     });
     this.selectPenById(this.sheetPrefs.lastPenId || "graphite-mid");
     this.renderTopDropdownBar();
@@ -11196,6 +11517,7 @@ class SPenNotesLabApp {
       taper: typeof saved.taper === "number" ? saved.taper : (base.taperEnd ?? 0.4),
       velocityThinning: typeof saved.velocityThinning === "number" ? saved.velocityThinning : base.velocityThinning,
       grain: typeof saved.grain === "number" ? saved.grain : base.grain,
+      straightLock: typeof saved.straightLock === "boolean" ? saved.straightLock : Boolean(base.straightLock),
     };
   }
 
@@ -11273,6 +11595,8 @@ class SPenNotesLabApp {
       penId: this.canvasEngine.penId,
       color: this.canvasEngine.color,
       size: this.canvasEngine.size,
+      eraserSize: this.canvasEngine.eraserSize,
+      eraseHighlighterOnly: this.canvasEngine.eraseHighlighterOnly,
       toolMode: this.canvasEngine.toolMode,
       shapeType: this.canvasEngine.shapeType,
       rulerActive: this.canvasEngine.ruler.active,
@@ -11280,11 +11604,13 @@ class SPenNotesLabApp {
       paperSpacing: this.canvasEngine.paperSpacing,
       paperOpacity: this.canvasEngine.paperOpacity,
       showMarginLine: this.canvasEngine.showMarginLine,
+      zoomLocked: this.canvasEngine.zoomLocked,
       pressureInfluence: this.canvasEngine.customParams.pressureInfluence ?? prof.pressureInfluence,
       smoothing: this.canvasEngine.customParams.smoothing ?? prof.smoothing,
       taper: this.canvasEngine.customParams.taper ?? prof.taperEnd ?? 0.4,
       grain: this.canvasEngine.customParams.grain ?? prof.grain ?? 0,
       opacity: this.canvasEngine.customParams.opacity ?? prof.opacity ?? 0.98,
+      straightLock: Boolean(this.canvasEngine.customParams.straightLock),
       popupTriggerMode: this.canvasEngine.popupTriggerMode,
       tripleTapPreset: this.canvasEngine.tripleTapPreset || "balanced",
       popupLayoutMode: this.sheetPrefs.popupLayoutMode || "express",
@@ -11338,10 +11664,10 @@ class SPenNotesLabApp {
 
     barEl.innerHTML = `
       <button type="button" class="qp2-tab ${isDraw ? "is-tool-active" : ""} ${this.topOpenTab === "pens" ? "is-open" : ""}" data-top-tab="pens" title="${isDraw ? "Abrir ajustes de lápices" : "Volver a escribir con el lápiz en 1 toque"}">
-        ${renderPenIllustrationSvg(st.penId, st.penId === "highlighter" ? "#fde047" : st.color, 22)}
+        ${renderPenIllustrationSvg(st.penId, st.penId === "highlighter" ? (st.color || "#fde047") : st.color, 22)}
         <span>Lápices</span><em class="qp2-caret" data-top-caret="pens">▾</em>
       </button>
-      <button type="button" class="qp2-tab ${isEraser ? "is-tool-active" : ""} ${this.topOpenTab === "eraser" ? "is-open" : ""}" data-top-tab="eraser" title="${isEraser ? "Cambiar tipo de goma (Trazo / Precisión)" : "Cambiar a goma en 1 toque"}">
+      <button type="button" class="qp2-tab ${isEraser ? "is-tool-active" : ""} ${this.topOpenTab === "eraser" ? "is-open" : ""}" data-top-tab="eraser" title="${isEraser ? "Ajustar tamaño y modo de goma" : "Cambiar a goma en 1 toque"}">
         ${renderEraserIllustrationSvg(19)}
         <span>Goma</span><em class="qp2-caret" data-top-caret="eraser">▾</em>
       </button>
@@ -11363,7 +11689,7 @@ class SPenNotesLabApp {
       <span class="top-dd-sep"></span>
       <button type="button" class="mini-icon-btn" data-top-act="undo" ${st.canUndo ? "" : "disabled"} title="Deshacer (2 dedos / Ctrl+Z)">↶</button>
       <button type="button" class="mini-icon-btn" data-top-act="redo" ${st.canRedo ? "" : "disabled"} title="Rehacer (3 dedos / Ctrl+Y)">↷</button>
-      <button type="button" class="mini-zoom-btn ${st.atOrigin ? "" : "is-away"}" data-top-act="zoom-reset" title="Volver al inicio (arriba-izquierda) · 100%">${st.atOrigin ? "" : "↖ "}${Math.round(st.zoom * 100)}%</button>
+      <button type="button" class="mini-zoom-btn ${st.atOrigin ? "" : "is-away"}" data-top-act="zoom-reset" title="Volver al inicio (arriba-izquierda) · 100%">${st.zoomLocked ? "🔒 " : st.atOrigin ? "" : "↖ "}${Math.round(st.zoom * 100)}%</button>
       <button type="button" class="mini-ai-btn" data-top-act="copy-ai" title="Copiar hoja HD al portapapeles para la IA">📋 Copiar IA</button>
       <button type="button" class="mini-cap-btn" data-top-act="capture-annotate" title="Capturar, recortar y señalar Bueno / Error / Idea para la IA">📸 Anotar</button>
     `;
@@ -11439,6 +11765,7 @@ class SPenNotesLabApp {
         smoothing: cfg.smoothing,
         taper: cfg.taper,
         velocityThinning: cfg.velocityThinning,
+        straightLock: cfg.straightLock,
       },
     });
   }
@@ -11528,7 +11855,7 @@ class SPenNotesLabApp {
     hud.hidden = false;
     hud.innerHTML = `
       <div class="sim-3tap-head">
-        <strong>🔬 Diagnóstico 3x (v13 · ${this.canvasEngine.toolMode})</strong>
+        <strong>🔬 Diagnóstico 3x (v14 · ${this.canvasEngine.toolMode})</strong>
         <div class="qp2-head-actions">
           <button type="button" class="qp2-mini-pill is-save" id="btn-copy-tap-log">📋 Copiar log</button>
           <button type="button" class="mini-icon-btn" id="btn-close-tap-hud">✕</button>
@@ -11538,7 +11865,7 @@ class SPenNotesLabApp {
         ${this.tapDebugLog.length === 0 ? "<span>Toca 3 veces la pantalla en Goma o Formas para ver cada evento en vivo...</span>" : this.tapDebugLog.map((l) => `<div>${l}</div>`).join("")}
       </div>`;
     hud.querySelector("#btn-copy-tap-log")?.addEventListener("click", async () => {
-      const txt = `S-Pen Lab v13 | tool=${this.canvasEngine.toolMode} | preset=${this.canvasEngine.tripleTapPreset}\n` + this.tapDebugLog.join("\n");
+      const txt = `S-Pen Lab v14 | tool=${this.canvasEngine.toolMode} | preset=${this.canvasEngine.tripleTapPreset}\n` + this.tapDebugLog.join("\n");
       try {
         await navigator.clipboard.writeText(txt);
         this.showToast("📋 Log de toques copiado — pégalo en el chat");

@@ -16,7 +16,7 @@
  *    - Descargar PNG / MD / JSON
  */
 
-import { computeStrokeBounds, renderVectorStroke } from "../03-motor-lapices/pen-engine.mjs?v=13";
+import { computeStrokeBounds, renderVectorStroke } from "../03-motor-lapices/pen-engine.mjs?v=14";
 
 const CROPS_DB_KEY = "spen_notes_lab_ai_crops_v1";
 const DOC_DB_NAME = "spen_notes_lab_db_v1";

@@ -2360,3 +2360,249 @@ body {
   font-weight: 600;
   color: var(--ink-muted);
 }
+
+/* ==========================================================================
+   V8 · Favoritos Guardados, Tuning Fluido 5-Sliders, Hoja Pro & Pulso 3-Toques
+   ========================================================================== */
+.qp2-dropdown-pens {
+  width: min(454px, calc(100vw - 24px));
+}
+
+.qp2-dropdown-sheet {
+  width: min(444px, calc(100vw - 24px));
+}
+
+.qp2-head-sub {
+  font-weight: 500;
+  color: var(--ink-muted);
+  font-size: 10.5px;
+}
+
+.qp2-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.qp2-mini-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.qp2-mini-pill.is-save {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: #fff;
+}
+
+.qp2-mini-pill:hover {
+  filter: brightness(0.95);
+}
+
+.qp2-fav-strip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 0 6px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.qp2-fav-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.qp2-fav-tag {
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.qp2-fav-chip {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-alt);
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.qp2-fav-chip.is-selected {
+  border-color: var(--teal);
+  background: var(--teal-soft);
+}
+
+.qp2-fav-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 7px 0 8px;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.qp2-fav-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+}
+
+.qp2-fav-del {
+  height: 24px;
+  padding: 0 6px 0 2px;
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.qp2-fav-del:hover {
+  color: var(--danger);
+}
+
+.qp2-pen-sz {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--ink-muted);
+  line-height: 1;
+}
+
+.qp2-preview-compact {
+  margin: 6px 0 4px;
+  padding: 3px 6px;
+}
+
+.qp2-tune-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px 12px;
+  margin-top: 6px;
+  padding-top: 7px;
+  border-top: 1px solid var(--border);
+}
+
+.qp2-tune-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 10.5px;
+  color: var(--ink-muted);
+}
+
+.qp2-tune-grid label > span {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.qp2-tune-grid b {
+  font-family: var(--font-mono);
+  color: var(--teal);
+  font-size: 10.5px;
+}
+
+.qp2-tune-grid input[type="range"] {
+  width: 100%;
+  accent-color: var(--teal);
+  cursor: pointer;
+}
+
+.qp2-tune-wide {
+  grid-column: 1 / -1;
+}
+
+.qp2-step-ctrl {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.qp2-step-btn {
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.qp2-step-btn:hover {
+  border-color: var(--teal);
+  color: var(--teal);
+  background: var(--teal-soft);
+}
+
+.qp2-paper-grid-7 {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.qp2-sheet-tune {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 7px 0;
+  padding: 7px 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.quick-popup-v2.is-below .qp2-dropdown {
+  margin-bottom: 0;
+  margin-top: 7px;
+}
+
+.tap-pulse-ring {
+  position: fixed;
+  z-index: 86;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid var(--teal);
+  background: rgba(240, 253, 250, 0.92);
+  color: var(--teal);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(15, 118, 110, 0.22);
+}
+
+.tap-pulse-ring.is-pop {
+  animation: tapPulsePop 0.35s ease-out;
+}
+
+@keyframes tapPulsePop {
+  0% { transform: translate(-50%, -50%) scale(0.72); opacity: 0.5; }
+  60% { transform: translate(-50%, -50%) scale(1.08); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+}

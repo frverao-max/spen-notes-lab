@@ -4,24 +4,44 @@
  * + Sin "Tachar para borrar" + Copia HD Auto-Encuadre para IA
  */
 
-import { StylusPhysicsEngine } from "./mecanicas/01-spen-fisica/spen-physics-engine.mjs?v=7";
-import { InfiniteVectorCanvas } from "./mecanicas/02-hoja-infinita/infinite-canvas.mjs?v=7";
-import { SEMANTIC_COLORS, getPenProfile } from "./mecanicas/03-motor-lapices/pen-engine.mjs?v=7";
+import { StylusPhysicsEngine } from "./mecanicas/01-spen-fisica/spen-physics-engine.mjs?v=8";
+import { InfiniteVectorCanvas } from "./mecanicas/02-hoja-infinita/infinite-canvas.mjs?v=8";
+import { DEFAULT_FAVORITE_PRESETS, SEMANTIC_COLORS, getPenProfile } from "./mecanicas/03-motor-lapices/pen-engine.mjs?v=8";
 import {
   HandSafeQuickPopup,
   bindDropdownPanelEvents,
   buildDropdownPanelHtml,
+  getPenShortTag,
   renderEraserIllustrationSvg,
   renderPenIllustrationSvg,
-} from "./mecanicas/04-popup-rapido-spen/hand-safe-popup.mjs?v=7";
+  syncLiveSliderReadouts,
+} from "./mecanicas/04-popup-rapido-spen/hand-safe-popup.mjs?v=8";
 import {
   LabNotebookStore,
   analyzeInkForAI,
   copyDataUrlToClipboard,
   renderVectorCropToDataUrl,
-} from "./mecanicas/05-recorte-ia-export/ai-ink-bridge.mjs?v=7";
+} from "./mecanicas/05-recorte-ia-export/ai-ink-bridge.mjs?v=8";
 
 const RING_CIRC = 131.95;
+const LS_PROFILES_KEY = "spen_lab_pen_profiles_v2";
+const LS_FAVS_KEY = "spen_lab_favorites_v2";
+const LS_SHEET_KEY = "spen_lab_sheet_prefs_v2";
+
+function safeReadJson(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function safeWriteJson(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {}
+}
 
 class SPenNotesLabApp {
   constructor() {
@@ -29,13 +49,28 @@ class SPenNotesLabApp {
     this.lastCursor = { x: window.innerWidth * 0.5, y: window.innerHeight * 0.5 };
     this._saveTimer = null;
     this.topOpenTab = null; // null | "pens" | "eraser" | "size" | "colors" | "shapes" | "sheet"
+    this.activeFavId = null;
+
+    // Memoria persistente por lápiz (jamás se resetea al cambiar entre lápices!) + Favoritos guardados + Hoja
+    this.penProfiles = safeReadJson(LS_PROFILES_KEY, {});
+    const storedFavs = safeReadJson(LS_FAVS_KEY, null);
+    this.favorites = Array.isArray(storedFavs) && storedFavs.length > 0 ? storedFavs : DEFAULT_FAVORITE_PRESETS.map((f) => ({ ...f }));
+    this.sheetPrefs = safeReadJson(LS_SHEET_KEY, {
+      paperId: "paper-blank",
+      paperSpacing: 28,
+      paperOpacity: 1.0,
+      showMarginLine: false,
+      popupTriggerMode: "triple-tap",
+      handedness: "right",
+      lastPenId: "fountain",
+    });
 
     // 1. Physics Engine (4096-Level Samsung EMR + Zero-Lag OneEuroFilter)
     this.spenEngine = new StylusPhysicsEngine({
       enabled: true,
       mode: "handwriting",
       pressurePreset: "samsung-natural",
-      handedness: "right",
+      handedness: this.sheetPrefs.handedness || "right",
       palmRejectionEnabled: true,
       stabilizerEnabled: true,
     });
@@ -43,31 +78,63 @@ class SPenNotesLabApp {
     // 2. Shared action callbacks for BOTH the Fixed Top Menu and the 3-Tap Floating Popup
     this.menuCallbacks = {
       spenEngine: this.spenEngine,
-      onSelectPen: (penId) => this.selectPenById(penId),
+      onSelectPen: (penId) => {
+        this.activeFavId = null;
+        this.selectPenById(penId);
+      },
+      onLoadFavorite: (favId) => this.loadFavoriteById(favId),
+      onDeleteFavorite: (favId) => this.deleteFavoriteById(favId),
       onSelectColor: (hex) => {
         if (this.canvasEngine.selectedIds.size > 0) {
           this.canvasEngine.recolorSelection(hex);
           this.showToast("Color de selección actualizado");
         } else {
+          this.activeFavId = null;
+          this._rememberActivePenPatch({ color: hex });
           this.canvasEngine.setPenConfig({
             color: hex,
             toolMode: this.canvasEngine.toolMode === "shape" ? "shape" : "draw",
           });
         }
       },
-      onSelectSize: (sz) => this.canvasEngine.setPenConfig({ size: sz }),
+      onSelectSize: (sz, live = false) => {
+        const clamped = Math.max(0.4, Math.min(36, Number(sz) || 1.6));
+        this.activeFavId = null;
+        this._rememberActivePenPatch({ size: clamped }, !live);
+        this.canvasEngine.setPenConfig({ size: clamped, silent: live });
+        if (live) this.syncLiveSliders();
+      },
+      onStepSize: (delta) => {
+        const next = Math.round(Math.max(0.4, Math.min(36, this.canvasEngine.size + delta)) * 10) / 10;
+        this.activeFavId = null;
+        this._rememberActivePenPatch({ size: next }, true);
+        this.canvasEngine.setPenConfig({ size: next });
+      },
       onSelectTool: (tool, shape) => {
         this.canvasEngine.setPenConfig({ toolMode: tool, shapeType: shape || this.canvasEngine.shapeType });
       },
-      onUpdatePenParams: (customParams) => this.canvasEngine.setPenConfig({ customParams }),
+      onUpdatePenParams: (customParams, live = false) => {
+        this.activeFavId = null;
+        this._rememberActivePenPatch(customParams, !live);
+        this.canvasEngine.setPenConfig({ customParams, silent: live });
+        if (live) this.syncLiveSliders();
+      },
       onSelectPaper: (paperId) => {
-        this.canvasEngine.setPaper(paperId);
+        this.sheetPrefs.paperId = paperId;
+        safeWriteJson(LS_SHEET_KEY, this.sheetPrefs);
+        this.canvasEngine.setPaperConfig({ paperId });
         this.scheduleAutosave();
+      },
+      onUpdatePaperConfig: (patch) => {
+        this.sheetPrefs = { ...this.sheetPrefs, ...patch };
+        safeWriteJson(LS_SHEET_KEY, this.sheetPrefs);
+        this.canvasEngine.setPaperConfig(patch);
       },
       onUpdateTrigger: ({ popupTriggerMode, handedness }) => {
         if (popupTriggerMode) {
           this.canvasEngine.popupTriggerMode = popupTriggerMode;
           this.canvasEngine.hoverPopupEnabled = popupTriggerMode === "hover-2s";
+          this.sheetPrefs.popupTriggerMode = popupTriggerMode;
           if (this.canvasEngine.cancelHoverDwell) this.canvasEngine.cancelHoverDwell();
           const labels = { "triple-tap": "3 toques rápidos con el lápiz", "hover-2s": "Hover 2s sin tocar", off: "Solo menú superior" };
           this.showToast(`Ventana emergente: ${labels[popupTriggerMode] || popupTriggerMode}`);
@@ -75,12 +142,19 @@ class SPenNotesLabApp {
         if (handedness) {
           this.spenEngine.setHandedness(handedness);
           this.spenEngine.telemetry.tiltX = handedness === "left" ? -28 : 28;
+          this.sheetPrefs.handedness = handedness;
           this.showToast(`Modo ${handedness === "left" ? "Zurdo" : "Diestro"}`);
         }
+        safeWriteJson(LS_SHEET_KEY, this.sheetPrefs);
         this.syncMenusState();
       },
       onAction: async (act, val) => {
         if (act === "undo") this.canvasEngine.undo();
+        else if (act === "save-fav") this.saveCurrentPenAsFavorite();
+        else if (act === "reset-pen") this.resetCurrentPenToDefault();
+        else if (act === "zoom-in") this.canvasEngine.setZoom(this.canvasEngine.camera.zoom * 1.25);
+        else if (act === "zoom-out") this.canvasEngine.setZoom(this.canvasEngine.camera.zoom / 1.25);
+        else if (act === "zoom-origin") this.canvasEngine.resetView();
         else if (act === "toggle-ruler") {
           const active = this.canvasEngine.ruler.toggle(this.canvasEngine.camera.x, this.canvasEngine.camera.y);
           this.canvasEngine.requestRender();
@@ -100,7 +174,7 @@ class SPenNotesLabApp {
       },
     };
 
-    // 3. Infinite Blank Vector Canvas (Triple-Tap popup by default, Hover OFF by default -> 0 ghost popups!)
+    // 3. Infinite Blank Vector Canvas (Fixed Left & Top Origin -> Infinite Right & Down)
     const canvasEl = document.getElementById("infinite-canvas");
     this.canvasEngine = new InfiniteVectorCanvas(canvasEl, {
       spenEngine: this.spenEngine,
@@ -111,13 +185,14 @@ class SPenNotesLabApp {
         this.quickPopup.openAt(cx, cy, src);
       },
       onHoverDwell: (d) => this.updateAirViewRing(d),
+      onTapProgress: (info) => this.showTapPulse(info),
       isPopupOpen: () => Boolean((this.quickPopup && this.quickPopup.visible) || this.topOpenTab !== null),
       onTelemetry: (t) => {
         if (t.palmRejected) this.showToast(`✋ Palma rechazada (${t.reason})`);
       },
     });
-    this.canvasEngine.popupTriggerMode = "triple-tap";
-    this.canvasEngine.hoverPopupEnabled = false;
+    this.canvasEngine.popupTriggerMode = this.sheetPrefs.popupTriggerMode || "triple-tap";
+    this.canvasEngine.hoverPopupEnabled = this.canvasEngine.popupTriggerMode === "hover-2s";
     this.canvasEngine.hoverDwellMs = 2000;
 
     this.canvasEngine.onCropFinished = async (worldRect) => {
@@ -128,10 +203,97 @@ class SPenNotesLabApp {
     this.quickPopup = new HandSafeQuickPopup(this.menuCallbacks);
 
     this._bindGlobalControls();
-    this.canvasEngine.setPaper("paper-blank");
-    this.selectPenById("fountain", "#14181f", 2.6);
+    this.canvasEngine.setPaperConfig({
+      paperId: this.sheetPrefs.paperId || "paper-blank",
+      paperSpacing: this.sheetPrefs.paperSpacing || 28,
+      paperOpacity: this.sheetPrefs.paperOpacity || 1.0,
+      showMarginLine: Boolean(this.sheetPrefs.showMarginLine),
+    });
+    this.selectPenById(this.sheetPrefs.lastPenId || "fountain");
     this.renderTopDropdownBar();
     window.__SPEN_LAB__ = this;
+  }
+
+  _getMergedPenProfile(penId) {
+    const base = getPenProfile(penId);
+    const saved = this.penProfiles[base.id] || {};
+    return {
+      penId: base.id,
+      size: typeof saved.size === "number" ? saved.size : base.baseSize,
+      color: saved.color || (base.family === "highlighter" ? "#fde047" : base.defaultColor || "#14181f"),
+      opacity: typeof saved.opacity === "number" ? saved.opacity : base.opacity,
+      pressureInfluence: typeof saved.pressureInfluence === "number" ? saved.pressureInfluence : base.pressureInfluence,
+      smoothing: typeof saved.smoothing === "number" ? saved.smoothing : base.smoothing,
+      taper: typeof saved.taper === "number" ? saved.taper : (base.taperEnd ?? 0.4),
+      velocityThinning: typeof saved.velocityThinning === "number" ? saved.velocityThinning : base.velocityThinning,
+      grain: typeof saved.grain === "number" ? saved.grain : base.grain,
+    };
+  }
+
+  _rememberActivePenPatch(patch, persist = true) {
+    const id = this.canvasEngine.penId;
+    const prev = this._getMergedPenProfile(id);
+    this.penProfiles[id] = { ...prev, ...patch };
+    if (persist) safeWriteJson(LS_PROFILES_KEY, this.penProfiles);
+  }
+
+  saveCurrentPenAsFavorite() {
+    const prof = getPenProfile(this.canvasEngine.penId);
+    const st = this.getMenuState();
+    const tag = getPenShortTag(prof.id);
+    const name = `${tag} ${st.size.toFixed(1)}`;
+    const item = {
+      id: `fav_${Date.now().toString(36)}`,
+      name,
+      penId: prof.id,
+      color: st.color,
+      size: Number(st.size.toFixed(1)),
+      pressureInfluence: st.pressureInfluence,
+      smoothing: st.smoothing,
+      taper: st.taper,
+      opacity: st.opacity,
+      velocityThinning: this.canvasEngine.customParams.velocityThinning ?? prof.velocityThinning,
+    };
+    this.favorites = [item, ...this.favorites.filter((f) => f.name !== name || f.color !== st.color)].slice(0, 8);
+    this.activeFavId = item.id;
+    safeWriteJson(LS_FAVS_KEY, this.favorites);
+    this.syncMenusState();
+    this.showToast(`⭐ Guardado: ${name}`);
+  }
+
+  loadFavoriteById(favId) {
+    const fav = this.favorites.find((f) => f.id === favId);
+    if (!fav) return;
+    this.activeFavId = fav.id;
+    this.penProfiles[fav.penId] = {
+      ...this._getMergedPenProfile(fav.penId),
+      size: fav.size,
+      color: fav.color,
+      pressureInfluence: fav.pressureInfluence,
+      smoothing: fav.smoothing,
+      taper: fav.taper,
+      opacity: fav.opacity,
+      velocityThinning: fav.velocityThinning,
+    };
+    safeWriteJson(LS_PROFILES_KEY, this.penProfiles);
+    this.selectPenById(fav.penId);
+    this.showToast(`⭐ ${fav.name} cargado`);
+  }
+
+  deleteFavoriteById(favId) {
+    this.favorites = this.favorites.filter((f) => f.id !== favId);
+    if (this.activeFavId === favId) this.activeFavId = null;
+    safeWriteJson(LS_FAVS_KEY, this.favorites);
+    this.syncMenusState();
+  }
+
+  resetCurrentPenToDefault() {
+    const id = this.canvasEngine.penId;
+    delete this.penProfiles[id];
+    safeWriteJson(LS_PROFILES_KEY, this.penProfiles);
+    this.activeFavId = null;
+    this.selectPenById(id);
+    this.showToast(`↺ ${getPenProfile(id).label} restaurado`);
   }
 
   getMenuState() {
@@ -144,8 +306,13 @@ class SPenNotesLabApp {
       shapeType: this.canvasEngine.shapeType,
       rulerActive: this.canvasEngine.ruler.active,
       paperId: this.canvasEngine.paperId,
+      paperSpacing: this.canvasEngine.paperSpacing,
+      paperOpacity: this.canvasEngine.paperOpacity,
+      showMarginLine: this.canvasEngine.showMarginLine,
       pressureInfluence: this.canvasEngine.customParams.pressureInfluence ?? prof.pressureInfluence,
       smoothing: this.canvasEngine.customParams.smoothing ?? prof.smoothing,
+      taper: this.canvasEngine.customParams.taper ?? prof.taperEnd ?? 0.4,
+      opacity: this.canvasEngine.customParams.opacity ?? prof.opacity ?? 0.98,
       popupTriggerMode: this.canvasEngine.popupTriggerMode,
       holdToSnap: this.canvasEngine.holdToSnap,
       handedness: this.spenEngine.handedness,
@@ -153,7 +320,27 @@ class SPenNotesLabApp {
       atOrigin: this.canvasEngine.isNearOrigin(),
       canUndo: this.canvasEngine.undoStack.length > 0,
       canRedo: this.canvasEngine.redoStack.length > 0,
+      favorites: this.favorites,
+      activeFavId: this.activeFavId,
+      penProfiles: this.penProfiles,
     };
+  }
+
+  syncLiveSliders() {
+    const st = this.getMenuState();
+    const panelEl = document.getElementById("top-dd-panel");
+    syncLiveSliderReadouts(panelEl, st);
+    const barDot = document.querySelector("#top-dd-bar .qp2-sz-dot");
+    if (barDot) {
+      const dotPx = Math.max(5, Math.min(15, Math.round(st.size * 2.1)));
+      barDot.style.width = `${dotPx}px`;
+      barDot.style.height = `${dotPx}px`;
+    }
+    const barSzLbl = document.querySelector('#top-dd-bar [data-top-tab="size"] > span:nth-of-type(2)');
+    if (barSzLbl) barSzLbl.textContent = st.size.toFixed(1);
+    const activePenSz = document.querySelector(`#top-dd-panel [data-pick-pen="${st.penId}"] .qp2-pen-sz`);
+    if (activePenSz) activePenSz.textContent = st.size.toFixed(1);
+    if (this.quickPopup) this.quickPopup.syncState(st, { liveSlider: true });
   }
 
   closeTopDropdown() {
@@ -183,7 +370,7 @@ class SPenNotesLabApp {
       </button>
       <button type="button" class="qp2-tab ${this.topOpenTab === "size" ? "is-open" : ""}" data-top-tab="size">
         <span class="qp2-sz-dot" style="width:${dotPx}px;height:${dotPx}px;background:${st.color};"></span>
-        <span>Grosor</span><em>▾</em>
+        <span>${st.size.toFixed(1)}</span><em>▾</em>
       </button>
       <button type="button" class="qp2-tab ${this.topOpenTab === "colors" ? "is-open" : ""}" data-top-tab="colors">
         <span class="qp2-col-dot" style="background:${st.color};"></span>
@@ -235,35 +422,63 @@ class SPenNotesLabApp {
     if (this.topOpenTab) {
       panelEl.hidden = false;
       panelEl.innerHTML = buildDropdownPanelHtml(this.topOpenTab, st);
-      bindDropdownPanelEvents(panelEl, this.menuCallbacks, () => this.closeTopDropdown());
+      bindDropdownPanelEvents(panelEl, this.menuCallbacks, () => this.closeTopDropdown(), { autoCloseOnPen: false });
     } else {
       panelEl.hidden = true;
       panelEl.innerHTML = "";
     }
   }
 
-  selectPenById(penId, colorOverride = null, sizeOverride = null) {
-    const prof = getPenProfile(penId);
+  selectPenById(penId) {
+    const cfg = this._getMergedPenProfile(penId);
+    this.sheetPrefs.lastPenId = cfg.penId;
+    safeWriteJson(LS_SHEET_KEY, this.sheetPrefs);
     this.canvasEngine.setPenConfig({
-      penId: prof.id,
-      size: sizeOverride != null ? sizeOverride : prof.baseSize,
-      color: colorOverride || (prof.family === "highlighter" ? "#fde047" : this.canvasEngine.color === "#fde047" ? "#14181f" : this.canvasEngine.color),
+      penId: cfg.penId,
+      size: cfg.size,
+      color: cfg.color,
       toolMode: "draw",
       customParams: {
-        opacity: prof.opacity,
-        pressureInfluence: prof.pressureInfluence,
-        grain: prof.grain,
-        smoothing: prof.smoothing,
+        opacity: cfg.opacity,
+        pressureInfluence: cfg.pressureInfluence,
+        grain: cfg.grain,
+        smoothing: cfg.smoothing,
+        taper: cfg.taper,
+        velocityThinning: cfg.velocityThinning,
       },
     });
   }
 
+  showTapPulse({ count, x, y } = {}) {
+    let el = document.getElementById("tap-pulse-ring");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "tap-pulse-ring";
+      el.className = "tap-pulse-ring";
+      document.body.appendChild(el);
+    }
+    if (count === 3) {
+      el.hidden = true;
+      return;
+    }
+    el.textContent = `${count}/3`;
+    el.style.left = `${Math.round(x)}px`;
+    el.style.top = `${Math.round(y)}px`;
+    el.hidden = false;
+    el.classList.remove("is-pop");
+    void el.offsetWidth;
+    el.classList.add("is-pop");
+    if (this._tapPulseTimer) clearTimeout(this._tapPulseTimer);
+    this._tapPulseTimer = setTimeout(() => {
+      el.hidden = true;
+    }, 520);
+  }
+
   resetBlankSheet() {
     this.canvasEngine.clearAll();
-    this.canvasEngine.setPaper("paper-blank");
     this.canvasEngine.resetView();
     this.scheduleAutosave();
-    this.showToast("📄 Hoja en blanco lista");
+    this.showToast("📄 Hoja limpia en Inicio (0,0)");
   }
 
   updateAirViewRing(d) {

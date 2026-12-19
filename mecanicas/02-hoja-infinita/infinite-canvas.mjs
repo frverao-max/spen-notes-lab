@@ -21,10 +21,10 @@ import {
   getSemanticRoleForColor,
   renderVectorStroke,
   smoothWorldPoints,
-} from "../03-motor-lapices/pen-engine.mjs?v=7";
-import { isStylusBarrelPressed } from "../01-spen-fisica/spen-physics-engine.mjs?v=7";
-import { StudyTapeManager, LaserPointerManager } from "../08-cinta-estudio-y-laser/study-tools.mjs?v=7";
-import { PrecisionRuler } from "../09-regla-y-precision-concepts/precision-ruler.mjs?v=7";
+} from "../03-motor-lapices/pen-engine.mjs?v=8";
+import { isStylusBarrelPressed } from "../01-spen-fisica/spen-physics-engine.mjs?v=8";
+import { StudyTapeManager, LaserPointerManager } from "../08-cinta-estudio-y-laser/study-tools.mjs?v=8";
+import { PrecisionRuler } from "../09-regla-y-precision-concepts/precision-ruler.mjs?v=8";
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 
@@ -41,7 +41,7 @@ export const PAPER_BACKGROUNDS = [
 export class InfiniteVectorCanvas {
   constructor(
     canvasEl,
-    { spenEngine, onStrokeAdded, onStateChange, onQuickPopupRequest, onTelemetry, onTapeToggled, onHoverDwell, isPopupOpen } = {}
+    { spenEngine, onStrokeAdded, onStateChange, onQuickPopupRequest, onTelemetry, onTapeToggled, onHoverDwell, onTapProgress, isPopupOpen } = {}
   ) {
     this.canvas = canvasEl;
     this.ctx = canvasEl.getContext("2d", { alpha: false, desynchronized: true });
@@ -52,6 +52,7 @@ export class InfiniteVectorCanvas {
     this.onTelemetry = onTelemetry || null;
     this.onTapeToggled = onTapeToggled || null;
     this.onHoverDwell = onHoverDwell || null;
+    this.onTapProgress = onTapProgress || null;
     this.isPopupOpen = isPopupOpen || (() => false);
 
     // Hoja con límite fijo en Izquierda (x = 0) y Superior (y = 0) -> Infinita hacia Derecha (+X) y Abajo (+Y)
@@ -63,8 +64,11 @@ export class InfiniteVectorCanvas {
     this.minZoom = 0.18;
     this.maxZoom = 8.0;
 
-    // Paper & Document State — Hoja en blanco infinita por defecto!
+    // Paper & Document State — Hoja en blanco infinita con personalización de plantilla
     this.paperId = "paper-blank";
+    this.paperSpacing = 28; // 20 | 28 | 38 | 50
+    this.paperOpacity = 1.0; // 0.55 | 1.0 | 1.65
+    this.showMarginLine = false;
     this.strokes = [];
     this.undoStack = [];
     this.redoStack = [];
@@ -75,12 +79,15 @@ export class InfiniteVectorCanvas {
     this.shapeType = "line"; // "line" | "arrow" | "rect" | "ellipse"
     this.penId = "fountain";
     this.color = "#14181f";
-    this.size = 2.6;
+    this.size = 1.8;
     this.customParams = {
       opacity: null,
       pressureInfluence: null,
       grain: null,
       smoothing: null,
+      taper: null,
+      velocityThinning: null,
+      nibAngleDeg: null,
       straightLock: false,
     };
     this.holdToSnap = true;
@@ -188,8 +195,15 @@ export class InfiniteVectorCanvas {
 
   _clampCamera() {
     if (!this.viewW || !this.viewH) return;
-    const minCamX = (this.viewW * 0.5 - this.originPadX) / this.camera.zoom;
-    const minCamY = (this.viewH * 0.5 - this.originPadY) / this.camera.zoom;
+    // Al 100% (o menos) fija el origen limpiamente en (34, 74) para nunca perderte.
+    // Al hacer zoom IN (>100%) permite centrar cómodamente la escritura de arriba-izquierda sin chocar contra el borde ni el menú!
+    const z = this.camera.zoom;
+    const extraPadX = z > 1.0 ? Math.min(this.viewW * 0.38, (z - 1.0) * 185) : 0;
+    const extraPadY = z > 1.0 ? Math.min(this.viewH * 0.34, (z - 1.0) * 145) : 0;
+    const maxPadX = this.originPadX + extraPadX;
+    const maxPadY = this.originPadY + extraPadY;
+    const minCamX = (this.viewW * 0.5 - maxPadX) / z;
+    const minCamY = (this.viewH * 0.5 - maxPadY) / z;
     if (this.camera.x < minCamX) this.camera.x = minCamX;
     if (this.camera.y < minCamY) this.camera.y = minCamY;
   }
@@ -222,7 +236,7 @@ export class InfiniteVectorCanvas {
     return { sx, sy, clientX: rect.left + sx, clientY: rect.top + sy };
   }
 
-  setPenConfig({ penId, color, size, toolMode, shapeType, customParams } = {}) {
+  setPenConfig({ penId, color, size, toolMode, shapeType, customParams, silent = false } = {}) {
     if (penId) {
       this.penId = penId;
       const prof = getPenProfile(penId);
@@ -233,7 +247,7 @@ export class InfiniteVectorCanvas {
     if (toolMode) this.toolMode = toolMode;
     if (shapeType) this.shapeType = shapeType;
     if (customParams) this.customParams = { ...this.customParams, ...customParams };
-    this._emitState();
+    if (!silent) this._emitState();
     this.requestRender();
   }
 
@@ -244,6 +258,28 @@ export class InfiniteVectorCanvas {
       this._emitState();
       this.requestRender();
     }
+  }
+
+  setPaperConfig({ paperId, paperSpacing, paperOpacity, showMarginLine } = {}) {
+    let invalidatePattern = false;
+    if (paperId && PAPER_BACKGROUNDS.some((p) => p.id === paperId)) {
+      this.paperId = paperId;
+    }
+    if (typeof paperSpacing === "number" && Number.isFinite(paperSpacing)) {
+      this.paperSpacing = clamp(Math.round(paperSpacing), 16, 72);
+      invalidatePattern = true;
+    }
+    if (typeof paperOpacity === "number" && Number.isFinite(paperOpacity)) {
+      this.paperOpacity = clamp(paperOpacity, 0.3, 2.2);
+      invalidatePattern = true;
+    }
+    if (typeof showMarginLine === "boolean") {
+      this.showMarginLine = showMarginLine;
+    }
+    if (invalidatePattern) this._paperPatternCache.clear();
+    this._staticDirty = true;
+    this._emitState();
+    this.requestRender();
   }
 
   setZoom(nextZoom, pivotClientX = null, pivotClientY = null) {
@@ -383,6 +419,7 @@ export class InfiniteVectorCanvas {
       this.ruler.releaseEdgeLock();
     }
     const ts = typeof timeStamp === "number" && timeStamp > 0 ? timeStamp : performance.now();
+    const customTaper = this.customParams.taper;
     const stroke = {
       id: `stk_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       penId: prof.id,
@@ -394,13 +431,13 @@ export class InfiniteVectorCanvas {
       pressureToOpacity: prof.pressureToOpacity ?? 0,
       minWidthRatio: prof.minWidthRatio ?? 0.3,
       maxWidthRatio: prof.maxWidthRatio ?? 1.5,
-      velocityThinning: prof.velocityThinning,
+      velocityThinning: this.customParams.velocityThinning ?? prof.velocityThinning,
       tiltSpread: prof.tiltSpread,
       grain: this.customParams.grain ?? prof.grain,
-      taperStart: prof.taperStart,
-      taperEnd: prof.taperEnd,
+      taperStart: customTaper != null ? customTaper * 0.85 : prof.taperStart,
+      taperEnd: customTaper != null ? customTaper : prof.taperEnd,
       smoothing: this.customParams.smoothing ?? prof.smoothing,
-      nibAngleDeg: prof.nibAngleDeg,
+      nibAngleDeg: this.customParams.nibAngleDeg ?? prof.nibAngleDeg,
       nibRatio: prof.nibRatio,
       straightLock: prof.family === "highlighter" && Boolean(this.customParams.straightLock),
       shapeType: mode === "shape" ? (shapeOverride || this.shapeType) : null,
@@ -437,8 +474,17 @@ export class InfiniteVectorCanvas {
       if (pts.length === 1) pts.push({ x: wx, y: wy, p: pressure, tx: tiltX, ty: tiltY, t: now });
       else pts[1] = { x: wx, y: wy, p: pressure, tx: tiltX, ty: tiltY, t: now };
     } else {
-      pts.push({ x: wx, y: wy, p: pressure, tx: tiltX, ty: tiltY, t: now });
-      if (this.ruler.lockedEdge === 0) this._scheduleHoldToSnap(wx, wy);
+      // Estabilizador en tiempo real según "Fluidez" del lápiz (sensación sedosa incluso mientras escribes)
+      const sm = this.activeStroke.smoothing ?? 0.45;
+      let sx = wx;
+      let sy = wy;
+      if (sm > 0.25 && pts.length >= 2 && this.ruler.lockedEdge === 0) {
+        const pull = clamp((sm - 0.22) * 0.36, 0, 0.24);
+        sx = wx * (1 - pull) + last.x * pull;
+        sy = wy * (1 - pull) + last.y * pull;
+      }
+      pts.push({ x: sx, y: sy, p: pressure, tx: tiltX, ty: tiltY, t: now });
+      if (this.ruler.lockedEdge === 0) this._scheduleHoldToSnap(sx, sy);
     }
     this.requestRender();
   }
@@ -1270,11 +1316,14 @@ export class InfiniteVectorCanvas {
       if (this.popupTriggerMode === "triple-tap" && finished && downInfo && !finished.shapeType) {
         const now = performance.now();
         const dur = now - downInfo.t;
-        if (dur <= 240 && downInfo.maxMove <= 10) {
+        if (dur <= 280 && downInfo.maxMove <= 14) {
           this._tapHistory = this._tapHistory.filter(
-            (tp) => now - tp.t <= 750 && Math.hypot(tp.x - downInfo.x, tp.y - downInfo.y) <= 34
+            (tp) => now - tp.t <= 850 && Math.hypot(tp.x - downInfo.x, tp.y - downInfo.y) <= 42
           );
           this._tapHistory.push({ x: downInfo.x, y: downInfo.y, t: now, strokeId: finished.id });
+          if (this._tapHistory.length === 2 && this.onTapProgress) {
+            this.onTapProgress({ count: 2, x: downInfo.x, y: downInfo.y });
+          }
           if (this._tapHistory.length >= 3) {
             const tapIds = new Set(this._tapHistory.map((tp) => tp.strokeId));
             this._tapHistory = [];
@@ -1283,6 +1332,7 @@ export class InfiniteVectorCanvas {
             this._staticDirty = true;
             this._emitState();
             this.requestRender();
+            if (this.onTapProgress) this.onTapProgress({ count: 3, x: downInfo.x, y: downInfo.y });
             if (this.onQuickPopupRequest) this.onQuickPopupRequest(downInfo.x, downInfo.y, "triple-tap");
           }
         } else {
@@ -1651,11 +1701,13 @@ export class InfiniteVectorCanvas {
   _getPaperPattern(ctx, paper, zoom) {
     if (typeof DOMMatrix === "undefined") return null;
     const zoomBucket = zoom < 0.45 ? 0 : zoom < 0.75 ? 1 : zoom < 1.5 ? 2 : zoom < 3.0 ? 3 : 4;
-    const key = `${paper.id}_${zoomBucket}`;
+    const baseStep = clamp(this.paperSpacing || 28, 16, 72);
+    const opScale = clamp(this.paperOpacity || 1.0, 0.3, 2.2);
+    const key = `${paper.id}_${zoomBucket}_${baseStep}_${Math.round(opScale * 100)}`;
     if (this._paperPatternCache.has(key)) return this._paperPatternCache.get(key);
 
     const repZoom = [0.35, 0.6, 1.0, 2.2, 4.0][zoomBucket];
-    const step = zoomBucket === 0 ? 112 : zoomBucket === 1 ? 56 : 28;
+    const step = zoomBucket === 0 ? baseStep * 4 : zoomBucket === 1 ? baseStep * 2 : baseStep;
     const tileScale = 2;
 
     const tile = document.createElement("canvas");
@@ -1663,11 +1715,17 @@ export class InfiniteVectorCanvas {
     let tx = 0;
     let ty = 0;
 
+    // Scale base rgba alpha cleanly according to user's paperOpacity preference
+    const scaledLineColor = paper.line.replace(/rgba\(([^,]+),([^,]+),([^,]+),([^)]+)\)/, (_, r, g, b, a) => {
+      const nextA = clamp(parseFloat(a) * opScale, 0.04, 0.72).toFixed(3);
+      return `rgba(${r},${g},${b},${nextA})`;
+    });
+
     if (paper.id === "dotted") {
       tile.width = step * tileScale;
       tile.height = step * tileScale;
-      const r = Math.max(0.8 / repZoom, 1.05) * tileScale;
-      tctx.fillStyle = paper.line;
+      const r = Math.max(0.85 / repZoom, 1.1) * tileScale;
+      tctx.fillStyle = scaledLineColor;
       tctx.beginPath();
       tctx.arc(tile.width * 0.5, tile.height * 0.5, r, 0, Math.PI * 2);
       tctx.fill();
@@ -1677,7 +1735,7 @@ export class InfiniteVectorCanvas {
       const lineStep = Math.round(step * 1.15);
       tile.width = 16 * tileScale;
       tile.height = lineStep * tileScale;
-      tctx.strokeStyle = paper.line;
+      tctx.strokeStyle = scaledLineColor;
       tctx.lineWidth = Math.max(0.6, (1 / repZoom) * tileScale);
       const y = tile.height * 0.5;
       tctx.beginPath();
@@ -1688,7 +1746,7 @@ export class InfiniteVectorCanvas {
     } else if (paper.id === "grid") {
       tile.width = step * tileScale;
       tile.height = step * tileScale;
-      tctx.strokeStyle = paper.line;
+      tctx.strokeStyle = scaledLineColor;
       tctx.lineWidth = Math.max(0.6, (1 / repZoom) * tileScale);
       tctx.beginPath();
       tctx.moveTo(0.5, 0);
@@ -1697,14 +1755,17 @@ export class InfiniteVectorCanvas {
       tctx.lineTo(tile.width, 0.5);
       tctx.stroke();
     } else if (paper.id === "ecg") {
-      const big = 40;
+      const big = Math.max(25, Math.round(baseStep * 1.45));
       tile.width = big * tileScale;
       tile.height = big * tileScale;
+      const minorA = clamp(0.1 * opScale, 0.03, 0.4).toFixed(3);
+      const majorA = clamp(0.25 * opScale, 0.08, 0.65).toFixed(3);
       if (repZoom >= 0.6) {
-        tctx.strokeStyle = "rgba(220, 38, 38, 0.10)";
+        tctx.strokeStyle = `rgba(220, 38, 38, ${minorA})`;
         tctx.lineWidth = Math.max(0.5, (0.7 / repZoom) * tileScale);
         tctx.beginPath();
-        for (let k = 8; k < big; k += 8) {
+        const sub = big / 5;
+        for (let k = sub; k < big - 0.5; k += sub) {
           const p = k * tileScale;
           tctx.moveTo(p, 0);
           tctx.lineTo(p, tile.height);
@@ -1713,7 +1774,7 @@ export class InfiniteVectorCanvas {
         }
         tctx.stroke();
       }
-      tctx.strokeStyle = "rgba(220, 38, 38, 0.25)";
+      tctx.strokeStyle = `rgba(220, 38, 38, ${majorA})`;
       tctx.lineWidth = Math.max(0.7, (1.1 / repZoom) * tileScale);
       tctx.beginPath();
       tctx.moveTo(0.5, 0);
@@ -1735,38 +1796,28 @@ export class InfiniteVectorCanvas {
   }
 
   _drawInfinitePaperPattern(ctx, paper, minX, maxX, minY, maxY, zoom) {
-    if (paper.id === "paper-blank" || paper.id === "paper-warm") return;
+    if (paper.id !== "paper-blank" && paper.id !== "paper-warm") {
+      // 1 single GPU fillRect call using a cached 2× retina repeating CanvasPattern!
+      const pattern = this._getPaperPattern(ctx, paper, zoom);
+      if (pattern) {
+        ctx.save();
+        ctx.fillStyle = pattern;
+        ctx.fillRect(minX, minY, maxX - minX, maxY - minY);
+        ctx.restore();
+      }
+    }
 
-    // 1 single GPU fillRect call using a cached 2× retina repeating CanvasPattern!
-    const pattern = this._getPaperPattern(ctx, paper, zoom);
-    if (pattern) {
+    // Margen vertical opcional de cuaderno (guía sutil a x = 76 que baja hasta el infinito)
+    if (this.showMarginLine && minX <= 78 && maxX >= 74) {
       ctx.save();
-      ctx.fillStyle = pattern;
-      ctx.fillRect(minX, minY, maxX - minX, maxY - minY);
+      ctx.strokeStyle = paper.dark ? "rgba(248, 113, 113, 0.28)" : "rgba(225, 29, 72, 0.22)";
+      ctx.lineWidth = Math.max(0.8, 1.15 / zoom);
+      ctx.beginPath();
+      ctx.moveTo(76, Math.max(0, minY));
+      ctx.lineTo(76, maxY);
+      ctx.stroke();
       ctx.restore();
-      return;
     }
-
-    // Fallback vector grid if DOMMatrix is unavailable
-    let step = 28;
-    if (zoom < 0.45) step = 112;
-    else if (zoom < 0.75) step = 56;
-    const startX = Math.floor(minX / step) * step;
-    const startY = Math.floor(minY / step) * step;
-    ctx.save();
-    ctx.strokeStyle = paper.line;
-    ctx.lineWidth = 1 / zoom;
-    ctx.beginPath();
-    for (let x = startX; x <= maxX; x += step) {
-      ctx.moveTo(x, minY);
-      ctx.lineTo(x, maxY);
-    }
-    for (let y = startY; y <= maxY; y += step) {
-      ctx.moveTo(minX, y);
-      ctx.lineTo(maxX, y);
-    }
-    ctx.stroke();
-    ctx.restore();
   }
 
   _emitState() {
@@ -1785,6 +1836,9 @@ export class InfiniteVectorCanvas {
       color: this.color,
       size: this.size,
       paperId: this.paperId,
+      paperSpacing: this.paperSpacing,
+      paperOpacity: this.paperOpacity,
+      showMarginLine: this.showMarginLine,
     });
   }
 }

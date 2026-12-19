@@ -2370,6 +2370,252 @@ body {
   color: var(--ink-muted);
 }
 
+/* ==========================================================================
+   V8 · Favoritos Guardados, Tuning Fluido 5-Sliders, Hoja Pro & Pulso 3-Toques
+   ========================================================================== */
+.qp2-dropdown-pens {
+  width: min(454px, calc(100vw - 24px));
+}
+
+.qp2-dropdown-sheet {
+  width: min(444px, calc(100vw - 24px));
+}
+
+.qp2-head-sub {
+  font-weight: 500;
+  color: var(--ink-muted);
+  font-size: 10.5px;
+}
+
+.qp2-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.qp2-mini-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.qp2-mini-pill.is-save {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: #fff;
+}
+
+.qp2-mini-pill:hover {
+  filter: brightness(0.95);
+}
+
+.qp2-fav-strip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 0 6px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.qp2-fav-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.qp2-fav-tag {
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.qp2-fav-chip {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-alt);
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.qp2-fav-chip.is-selected {
+  border-color: var(--teal);
+  background: var(--teal-soft);
+}
+
+.qp2-fav-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 7px 0 8px;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.qp2-fav-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+}
+
+.qp2-fav-del {
+  height: 24px;
+  padding: 0 6px 0 2px;
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.qp2-fav-del:hover {
+  color: var(--danger);
+}
+
+.qp2-pen-sz {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--ink-muted);
+  line-height: 1;
+}
+
+.qp2-preview-compact {
+  margin: 6px 0 4px;
+  padding: 3px 6px;
+}
+
+.qp2-tune-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px 12px;
+  margin-top: 6px;
+  padding-top: 7px;
+  border-top: 1px solid var(--border);
+}
+
+.qp2-tune-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 10.5px;
+  color: var(--ink-muted);
+}
+
+.qp2-tune-grid label > span {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.qp2-tune-grid b {
+  font-family: var(--font-mono);
+  color: var(--teal);
+  font-size: 10.5px;
+}
+
+.qp2-tune-grid input[type="range"] {
+  width: 100%;
+  accent-color: var(--teal);
+  cursor: pointer;
+}
+
+.qp2-tune-wide {
+  grid-column: 1 / -1;
+}
+
+.qp2-step-ctrl {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.qp2-step-btn {
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.qp2-step-btn:hover {
+  border-color: var(--teal);
+  color: var(--teal);
+  background: var(--teal-soft);
+}
+
+.qp2-paper-grid-7 {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.qp2-sheet-tune {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 7px 0;
+  padding: 7px 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.quick-popup-v2.is-below .qp2-dropdown {
+  margin-bottom: 0;
+  margin-top: 7px;
+}
+
+.tap-pulse-ring {
+  position: fixed;
+  z-index: 86;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid var(--teal);
+  background: rgba(240, 253, 250, 0.92);
+  color: var(--teal);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(15, 118, 110, 0.22);
+}
+
+.tap-pulse-ring.is-pop {
+  animation: tapPulsePop 0.35s ease-out;
+}
+
+@keyframes tapPulsePop {
+  0% { transform: translate(-50%, -50%) scale(0.72); opacity: 0.5; }
+  60% { transform: translate(-50%, -50%) scale(1.08); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+}
+
 </style>
 </head>
 <body>
@@ -3178,22 +3424,22 @@ const PEN_CATALOG = [
     shortLabel: "2H Fino",
     badge: "0.45",
     category: "Grafito",
-    baseSize: 1.5,
-    minSize: 0.6,
+    baseSize: 1.0,
+    minSize: 0.4,
     maxSize: 5,
     opacity: 0.88,
-    pressureInfluence: 0.72,
-    pressureToOpacity: 0.72,
-    minWidthRatio: 0.45,
-    maxWidthRatio: 1.35,
+    pressureInfluence: 0.68,
+    pressureToOpacity: 0.7,
+    minWidthRatio: 0.48,
+    maxWidthRatio: 1.3,
     velocityThinning: 0.12,
     tiltSpread: 0.9,
-    grain: 0.58,
+    grain: 0.56,
     taperStart: 0.35,
     taperEnd: 0.45,
-    smoothing: 0.32,
+    smoothing: 0.42,
     defaultColor: "#3d4450",
-    description: "Mina dura 2H: trazos finos y densidad sensible a presión (suave = plata clara, firme = grafito oscuro).",
+    description: "Mina dura 2H: trazos finos y densidad sensible a presión.",
   },
   {
     id: "graphite-mid",
@@ -3202,22 +3448,22 @@ const PEN_CATALOG = [
     shortLabel: "HB Medio",
     badge: "0.9",
     category: "Grafito",
-    baseSize: 2.6,
-    minSize: 1.0,
+    baseSize: 1.6,
+    minSize: 0.6,
     maxSize: 9,
     opacity: 0.92,
-    pressureInfluence: 0.82,
-    pressureToOpacity: 0.78,
-    minWidthRatio: 0.38,
-    maxWidthRatio: 1.55,
+    pressureInfluence: 0.78,
+    pressureToOpacity: 0.76,
+    minWidthRatio: 0.42,
+    maxWidthRatio: 1.48,
     velocityThinning: 0.12,
     tiltSpread: 1.85,
-    grain: 0.68,
+    grain: 0.65,
     taperStart: 0.3,
     taperEnd: 0.4,
-    smoothing: 0.35,
+    smoothing: 0.44,
     defaultColor: "#333942",
-    description: "Mina intermedia HB/2B estilo lápiz Samsung Notes: presión controla densidad y grosor + sombreado al inclinar.",
+    description: "Mina intermedia HB/2B estilo Samsung Notes: presión y sombreado al inclinar.",
   },
   {
     id: "graphite-thick",
@@ -3226,22 +3472,22 @@ const PEN_CATALOG = [
     shortLabel: "6B Grueso",
     badge: "2.6",
     category: "Grafito",
-    baseSize: 5.4,
-    minSize: 2.0,
+    baseSize: 3.4,
+    minSize: 1.2,
     maxSize: 18,
     opacity: 0.9,
-    pressureInfluence: 0.92,
-    pressureToOpacity: 0.84,
-    minWidthRatio: 0.32,
-    maxWidthRatio: 1.85,
+    pressureInfluence: 0.88,
+    pressureToOpacity: 0.82,
+    minWidthRatio: 0.36,
+    maxWidthRatio: 1.75,
     velocityThinning: 0.08,
-    tiltSpread: 3.2,
-    grain: 0.78,
-    taperStart: 0.2,
+    tiltSpread: 3.0,
+    grain: 0.76,
+    taperStart: 0.22,
     taperEnd: 0.35,
-    smoothing: 0.38,
+    smoothing: 0.46,
     defaultColor: "#262b33",
-    description: "Mina blanda 6B: degradado suave a intenso en un mismo trazo + sombreado lateral amplio por inclinación.",
+    description: "Mina blanda 6B: sombreado y degradado expresivo por inclinación.",
   },
   {
     id: "fineliner",
@@ -3250,22 +3496,22 @@ const PEN_CATALOG = [
     shortLabel: "Punta Fina",
     badge: "0.4",
     category: "Lápiz / Tinta",
-    baseSize: 1.7,
-    minSize: 0.6,
+    baseSize: 1.1,
+    minSize: 0.4,
     maxSize: 6,
     opacity: 0.98,
-    pressureInfluence: 0.18,
-    pressureToOpacity: 0.22,
-    minWidthRatio: 0.82,
-    maxWidthRatio: 1.18,
+    pressureInfluence: 0.16,
+    pressureToOpacity: 0.18,
+    minWidthRatio: 0.84,
+    maxWidthRatio: 1.16,
     velocityThinning: 0.04,
     tiltSpread: 0,
     grain: 0,
-    taperStart: 0.12,
-    taperEnd: 0.18,
-    smoothing: 0.42,
+    taperStart: 0.14,
+    taperEnd: 0.2,
+    smoothing: 0.52,
     defaultColor: "#14181f",
-    description: "Lápiz técnico / gel punta fina: trazo constante con micro-matiz de tinta para apuntes densos.",
+    description: "Punta fina técnica 0.4 mm: nítida, uniforme y fluida para apuntes densos.",
   },
   {
     id: "ballpoint",
@@ -3274,22 +3520,22 @@ const PEN_CATALOG = [
     shortLabel: "Bolígrafo",
     badge: "0.7",
     category: "Lápiz / Tinta",
-    baseSize: 2.3,
-    minSize: 0.8,
+    baseSize: 1.4,
+    minSize: 0.5,
     maxSize: 8,
-    opacity: 0.96,
+    opacity: 0.97,
     pressureInfluence: 0.42,
-    pressureToOpacity: 0.48,
-    minWidthRatio: 0.68,
-    maxWidthRatio: 1.28,
+    pressureToOpacity: 0.42,
+    minWidthRatio: 0.7,
+    maxWidthRatio: 1.26,
     velocityThinning: 0.16,
     tiltSpread: 0,
-    grain: 0.08,
-    taperStart: 0.25,
-    taperEnd: 0.32,
-    smoothing: 0.48,
+    grain: 0.05,
+    taperStart: 0.26,
+    taperEnd: 0.34,
+    smoothing: 0.56,
     defaultColor: "#155e8a",
-    description: "Bolígrafo calibrado tipo Samsung Notes: grosor limpio + densidad de tinta sensible a la presión.",
+    description: "Bolígrafo fluido calibrado: grosor limpio y respuesta natural a la presión.",
   },
   {
     id: "fountain",
@@ -3298,22 +3544,22 @@ const PEN_CATALOG = [
     shortLabel: "Pluma",
     badge: "F",
     category: "Tintas",
-    baseSize: 3.1,
-    minSize: 1.0,
+    baseSize: 1.8,
+    minSize: 0.6,
     maxSize: 14,
     opacity: 0.98,
-    pressureInfluence: 0.94,
-    pressureToOpacity: 0.18,
-    minWidthRatio: 0.2,
-    maxWidthRatio: 1.75,
-    velocityThinning: 0.34,
-    tiltSpread: 0.25,
+    pressureInfluence: 0.82,
+    pressureToOpacity: 0.16,
+    minWidthRatio: 0.32,
+    maxWidthRatio: 1.55,
+    velocityThinning: 0.28,
+    tiltSpread: 0.2,
     grain: 0,
     taperStart: 0.52,
     taperEnd: 0.68,
-    smoothing: 0.52,
+    smoothing: 0.6,
     defaultColor: "#14181f",
-    description: "Pluma fuente de alto rango dinámico (0.2× fino hasta 1.75× grueso) con presión 4096 niveles y remate afilado.",
+    description: "Pluma fuente calibrada para escritura diaria fluida, con modulación de presión y remate afilado.",
   },
   {
     id: "calligraphy",
@@ -3322,24 +3568,24 @@ const PEN_CATALOG = [
     shortLabel: "Caligrafía",
     badge: "C",
     category: "Tintas",
-    baseSize: 5.0,
-    minSize: 1.5,
+    baseSize: 3.2,
+    minSize: 1.0,
     maxSize: 20,
     opacity: 0.96,
-    pressureInfluence: 0.68,
+    pressureInfluence: 0.64,
     pressureToOpacity: 0.12,
-    minWidthRatio: 0.42,
-    maxWidthRatio: 1.58,
+    minWidthRatio: 0.44,
+    maxWidthRatio: 1.5,
     velocityThinning: 0.16,
-    tiltSpread: 0.6,
+    tiltSpread: 0.55,
     nibAngleDeg: 38,
     nibRatio: 0.26,
     grain: 0,
-    taperStart: 0.2,
-    taperEnd: 0.25,
-    smoothing: 0.55,
+    taperStart: 0.22,
+    taperEnd: 0.28,
+    smoothing: 0.62,
     defaultColor: "#0f766e",
-    description: "Plumilla plana biselada (38°): ascendentes finos, descendentes anchos con respuesta de presión real.",
+    description: "Plumilla plana biselada (38°): ascendentes finos y descendentes con carácter.",
   },
   {
     id: "brush-ink",
@@ -3348,22 +3594,22 @@ const PEN_CATALOG = [
     shortLabel: "Pincel",
     badge: "B",
     category: "Tintas",
-    baseSize: 6.4,
-    minSize: 2.0,
-    maxSize: 26,
+    baseSize: 3.8,
+    minSize: 1.2,
+    maxSize: 24,
     opacity: 0.95,
-    pressureInfluence: 1.0,
-    pressureToOpacity: 0.42,
-    minWidthRatio: 0.16,
-    maxWidthRatio: 2.25,
-    velocityThinning: 0.4,
-    tiltSpread: 0.9,
-    grain: 0.16,
-    taperStart: 0.65,
-    taperEnd: 0.78,
-    smoothing: 0.58,
+    pressureInfluence: 0.95,
+    pressureToOpacity: 0.38,
+    minWidthRatio: 0.2,
+    maxWidthRatio: 2.05,
+    velocityThinning: 0.36,
+    tiltSpread: 0.85,
+    grain: 0.14,
+    taperStart: 0.62,
+    taperEnd: 0.76,
+    smoothing: 0.64,
     defaultColor: "#14181f",
-    description: "Pincel de tinta expresivo (0.16× cabello hasta 2.25× cuerpo completo) con fluidez y saturación por presión.",
+    description: "Pincel expresivo de tinta con amplio contraste fino-grueso y fluidez sedosa.",
   },
   {
     id: "highlighter",
@@ -3372,9 +3618,9 @@ const PEN_CATALOG = [
     shortLabel: "Destacar",
     badge: "H",
     category: "Marcado",
-    baseSize: 15,
-    minSize: 6,
-    maxSize: 38,
+    baseSize: 13,
+    minSize: 5,
+    maxSize: 36,
     opacity: 0.42,
     pressureInfluence: 0.08,
     pressureToOpacity: 0.1,
@@ -3386,18 +3632,16 @@ const PEN_CATALOG = [
     straightLock: false,
     taperStart: 0,
     taperEnd: 0,
-    smoothing: 0.62,
+    smoothing: 0.68,
     defaultColor: "#fde047",
     description: "Resaltador con mezcla multiply: destaca sin tapar jamás la tinta negra debajo.",
   },
 ];
 const DEFAULT_FAVORITE_PRESETS = [
-  { id: "fav-1", name: "Punta Fina Negra", penId: "fineliner", color: "#14181f", size: 1.65, semanticRole: "idea_base" },
-  { id: "fav-2", name: "Pluma Azul", penId: "fountain", color: "#155e8a", size: 2.9, semanticRole: "dato_detalle" },
-  { id: "fav-3", name: "Grafito HB", penId: "graphite-mid", color: "#3d4450", size: 2.6, semanticRole: "borrador_esquema" },
-  { id: "fav-4", name: "Rojo Alerta", penId: "ballpoint", color: "#c82829", size: 2.2, semanticRole: "alerta_error" },
-  { id: "fav-5", name: "Verde Clave", penId: "fountain", color: "#0f766e", size: 2.8, semanticRole: "concepto_clave" },
-  { id: "fav-6", name: "Destacador", penId: "highlighter", color: "#fde047", size: 16, semanticRole: "prioridad_alta" },
+  { id: "fav-1", name: "Pluma 1.6", penId: "fountain", color: "#14181f", size: 1.6, pressureInfluence: 0.82, smoothing: 0.62, taper: 0.6, opacity: 0.98, velocityThinning: 0.28 },
+  { id: "fav-2", name: "Fina 1.0", penId: "fineliner", color: "#14181f", size: 1.0, pressureInfluence: 0.16, smoothing: 0.56, taper: 0.18, opacity: 0.98, velocityThinning: 0.04 },
+  { id: "fav-3", name: "Boli Azul", penId: "ballpoint", color: "#155e8a", size: 1.4, pressureInfluence: 0.42, smoothing: 0.58, taper: 0.3, opacity: 0.97, velocityThinning: 0.16 },
+  { id: "fav-4", name: "Rojo 1.4", penId: "ballpoint", color: "#c82829", size: 1.4, pressureInfluence: 0.42, smoothing: 0.58, taper: 0.3, opacity: 0.97, velocityThinning: 0.16 },
 ];
 function getPenProfile(penId) {
   return PEN_CATALOG.find((p) => p.id === penId) || PEN_CATALOG[3];
@@ -3468,25 +3712,31 @@ function getGraphitePattern(ctx, color, grainAmount = 0.65) {
 }
 
 /**
- * Smooth a polyline using gentle endpoint-preserving Laplacian averaging (zero shrinkage on small letters).
+ * Smooth a polyline using multi-pass endpoint-preserving Laplacian averaging
+ * (silky cursive flow without shrinking small letters).
  */
-function smoothWorldPoints(points, strength = 0.4) {
+function smoothWorldPoints(points, strength = 0.5) {
   if (!points || points.length < 3 || strength <= 0.02) return points;
-  const out = [points[0]];
-  const w = clamp(strength * 0.34, 0.04, 0.24);
-  for (let i = 1; i < points.length - 1; i++) {
-    const prev = points[i - 1];
-    const curr = points[i];
-    const next = points[i + 1];
-    out.push({
-      ...curr,
-      x: curr.x * (1 - 2 * w) + (prev.x + next.x) * w,
-      y: curr.y * (1 - 2 * w) + (prev.y + next.y) * w,
-      p: curr.p * 0.65 + (prev.p + next.p) * 0.175,
-    });
+  const passes = strength > 0.65 ? 3 : strength > 0.35 ? 2 : 1;
+  const w = clamp(strength * 0.28, 0.05, 0.22);
+  let cur = points;
+  for (let pass = 0; pass < passes; pass++) {
+    const out = [cur[0]];
+    for (let i = 1; i < cur.length - 1; i++) {
+      const prev = cur[i - 1];
+      const curr = cur[i];
+      const next = cur[i + 1];
+      out.push({
+        ...curr,
+        x: curr.x * (1 - 2 * w) + (prev.x + next.x) * w,
+        y: curr.y * (1 - 2 * w) + (prev.y + next.y) * w,
+        p: curr.p * 0.64 + (prev.p + next.p) * 0.18,
+      });
+    }
+    out.push(cur[cur.length - 1]);
+    cur = out;
   }
-  out.push(points[points.length - 1]);
-  return out;
+  return cur;
 }
 
 /**
@@ -4535,7 +4785,7 @@ const PAPER_BACKGROUNDS = [
 class InfiniteVectorCanvas {
   constructor(
     canvasEl,
-    { spenEngine, onStrokeAdded, onStateChange, onQuickPopupRequest, onTelemetry, onTapeToggled, onHoverDwell, isPopupOpen } = {}
+    { spenEngine, onStrokeAdded, onStateChange, onQuickPopupRequest, onTelemetry, onTapeToggled, onHoverDwell, onTapProgress, isPopupOpen } = {}
   ) {
     this.canvas = canvasEl;
     this.ctx = canvasEl.getContext("2d", { alpha: false, desynchronized: true });
@@ -4546,6 +4796,7 @@ class InfiniteVectorCanvas {
     this.onTelemetry = onTelemetry || null;
     this.onTapeToggled = onTapeToggled || null;
     this.onHoverDwell = onHoverDwell || null;
+    this.onTapProgress = onTapProgress || null;
     this.isPopupOpen = isPopupOpen || (() => false);
 
     // Hoja con límite fijo en Izquierda (x = 0) y Superior (y = 0) -> Infinita hacia Derecha (+X) y Abajo (+Y)
@@ -4557,8 +4808,11 @@ class InfiniteVectorCanvas {
     this.minZoom = 0.18;
     this.maxZoom = 8.0;
 
-    // Paper & Document State — Hoja en blanco infinita por defecto!
+    // Paper & Document State — Hoja en blanco infinita con personalización de plantilla
     this.paperId = "paper-blank";
+    this.paperSpacing = 28; // 20 | 28 | 38 | 50
+    this.paperOpacity = 1.0; // 0.55 | 1.0 | 1.65
+    this.showMarginLine = false;
     this.strokes = [];
     this.undoStack = [];
     this.redoStack = [];
@@ -4569,12 +4823,15 @@ class InfiniteVectorCanvas {
     this.shapeType = "line"; // "line" | "arrow" | "rect" | "ellipse"
     this.penId = "fountain";
     this.color = "#14181f";
-    this.size = 2.6;
+    this.size = 1.8;
     this.customParams = {
       opacity: null,
       pressureInfluence: null,
       grain: null,
       smoothing: null,
+      taper: null,
+      velocityThinning: null,
+      nibAngleDeg: null,
       straightLock: false,
     };
     this.holdToSnap = true;
@@ -4682,8 +4939,15 @@ class InfiniteVectorCanvas {
 
   _clampCamera() {
     if (!this.viewW || !this.viewH) return;
-    const minCamX = (this.viewW * 0.5 - this.originPadX) / this.camera.zoom;
-    const minCamY = (this.viewH * 0.5 - this.originPadY) / this.camera.zoom;
+    // Al 100% (o menos) fija el origen limpiamente en (34, 74) para nunca perderte.
+    // Al hacer zoom IN (>100%) permite centrar cómodamente la escritura de arriba-izquierda sin chocar contra el borde ni el menú!
+    const z = this.camera.zoom;
+    const extraPadX = z > 1.0 ? Math.min(this.viewW * 0.38, (z - 1.0) * 185) : 0;
+    const extraPadY = z > 1.0 ? Math.min(this.viewH * 0.34, (z - 1.0) * 145) : 0;
+    const maxPadX = this.originPadX + extraPadX;
+    const maxPadY = this.originPadY + extraPadY;
+    const minCamX = (this.viewW * 0.5 - maxPadX) / z;
+    const minCamY = (this.viewH * 0.5 - maxPadY) / z;
     if (this.camera.x < minCamX) this.camera.x = minCamX;
     if (this.camera.y < minCamY) this.camera.y = minCamY;
   }
@@ -4716,7 +4980,7 @@ class InfiniteVectorCanvas {
     return { sx, sy, clientX: rect.left + sx, clientY: rect.top + sy };
   }
 
-  setPenConfig({ penId, color, size, toolMode, shapeType, customParams } = {}) {
+  setPenConfig({ penId, color, size, toolMode, shapeType, customParams, silent = false } = {}) {
     if (penId) {
       this.penId = penId;
       const prof = getPenProfile(penId);
@@ -4727,7 +4991,7 @@ class InfiniteVectorCanvas {
     if (toolMode) this.toolMode = toolMode;
     if (shapeType) this.shapeType = shapeType;
     if (customParams) this.customParams = { ...this.customParams, ...customParams };
-    this._emitState();
+    if (!silent) this._emitState();
     this.requestRender();
   }
 
@@ -4738,6 +5002,28 @@ class InfiniteVectorCanvas {
       this._emitState();
       this.requestRender();
     }
+  }
+
+  setPaperConfig({ paperId, paperSpacing, paperOpacity, showMarginLine } = {}) {
+    let invalidatePattern = false;
+    if (paperId && PAPER_BACKGROUNDS.some((p) => p.id === paperId)) {
+      this.paperId = paperId;
+    }
+    if (typeof paperSpacing === "number" && Number.isFinite(paperSpacing)) {
+      this.paperSpacing = clamp(Math.round(paperSpacing), 16, 72);
+      invalidatePattern = true;
+    }
+    if (typeof paperOpacity === "number" && Number.isFinite(paperOpacity)) {
+      this.paperOpacity = clamp(paperOpacity, 0.3, 2.2);
+      invalidatePattern = true;
+    }
+    if (typeof showMarginLine === "boolean") {
+      this.showMarginLine = showMarginLine;
+    }
+    if (invalidatePattern) this._paperPatternCache.clear();
+    this._staticDirty = true;
+    this._emitState();
+    this.requestRender();
   }
 
   setZoom(nextZoom, pivotClientX = null, pivotClientY = null) {
@@ -4877,6 +5163,7 @@ class InfiniteVectorCanvas {
       this.ruler.releaseEdgeLock();
     }
     const ts = typeof timeStamp === "number" && timeStamp > 0 ? timeStamp : performance.now();
+    const customTaper = this.customParams.taper;
     const stroke = {
       id: `stk_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       penId: prof.id,
@@ -4888,13 +5175,13 @@ class InfiniteVectorCanvas {
       pressureToOpacity: prof.pressureToOpacity ?? 0,
       minWidthRatio: prof.minWidthRatio ?? 0.3,
       maxWidthRatio: prof.maxWidthRatio ?? 1.5,
-      velocityThinning: prof.velocityThinning,
+      velocityThinning: this.customParams.velocityThinning ?? prof.velocityThinning,
       tiltSpread: prof.tiltSpread,
       grain: this.customParams.grain ?? prof.grain,
-      taperStart: prof.taperStart,
-      taperEnd: prof.taperEnd,
+      taperStart: customTaper != null ? customTaper * 0.85 : prof.taperStart,
+      taperEnd: customTaper != null ? customTaper : prof.taperEnd,
       smoothing: this.customParams.smoothing ?? prof.smoothing,
-      nibAngleDeg: prof.nibAngleDeg,
+      nibAngleDeg: this.customParams.nibAngleDeg ?? prof.nibAngleDeg,
       nibRatio: prof.nibRatio,
       straightLock: prof.family === "highlighter" && Boolean(this.customParams.straightLock),
       shapeType: mode === "shape" ? (shapeOverride || this.shapeType) : null,
@@ -4931,8 +5218,17 @@ class InfiniteVectorCanvas {
       if (pts.length === 1) pts.push({ x: wx, y: wy, p: pressure, tx: tiltX, ty: tiltY, t: now });
       else pts[1] = { x: wx, y: wy, p: pressure, tx: tiltX, ty: tiltY, t: now };
     } else {
-      pts.push({ x: wx, y: wy, p: pressure, tx: tiltX, ty: tiltY, t: now });
-      if (this.ruler.lockedEdge === 0) this._scheduleHoldToSnap(wx, wy);
+      // Estabilizador en tiempo real según "Fluidez" del lápiz (sensación sedosa incluso mientras escribes)
+      const sm = this.activeStroke.smoothing ?? 0.45;
+      let sx = wx;
+      let sy = wy;
+      if (sm > 0.25 && pts.length >= 2 && this.ruler.lockedEdge === 0) {
+        const pull = clamp((sm - 0.22) * 0.36, 0, 0.24);
+        sx = wx * (1 - pull) + last.x * pull;
+        sy = wy * (1 - pull) + last.y * pull;
+      }
+      pts.push({ x: sx, y: sy, p: pressure, tx: tiltX, ty: tiltY, t: now });
+      if (this.ruler.lockedEdge === 0) this._scheduleHoldToSnap(sx, sy);
     }
     this.requestRender();
   }
@@ -5764,11 +6060,14 @@ class InfiniteVectorCanvas {
       if (this.popupTriggerMode === "triple-tap" && finished && downInfo && !finished.shapeType) {
         const now = performance.now();
         const dur = now - downInfo.t;
-        if (dur <= 240 && downInfo.maxMove <= 10) {
+        if (dur <= 280 && downInfo.maxMove <= 14) {
           this._tapHistory = this._tapHistory.filter(
-            (tp) => now - tp.t <= 750 && Math.hypot(tp.x - downInfo.x, tp.y - downInfo.y) <= 34
+            (tp) => now - tp.t <= 850 && Math.hypot(tp.x - downInfo.x, tp.y - downInfo.y) <= 42
           );
           this._tapHistory.push({ x: downInfo.x, y: downInfo.y, t: now, strokeId: finished.id });
+          if (this._tapHistory.length === 2 && this.onTapProgress) {
+            this.onTapProgress({ count: 2, x: downInfo.x, y: downInfo.y });
+          }
           if (this._tapHistory.length >= 3) {
             const tapIds = new Set(this._tapHistory.map((tp) => tp.strokeId));
             this._tapHistory = [];
@@ -5777,6 +6076,7 @@ class InfiniteVectorCanvas {
             this._staticDirty = true;
             this._emitState();
             this.requestRender();
+            if (this.onTapProgress) this.onTapProgress({ count: 3, x: downInfo.x, y: downInfo.y });
             if (this.onQuickPopupRequest) this.onQuickPopupRequest(downInfo.x, downInfo.y, "triple-tap");
           }
         } else {
@@ -6145,11 +6445,13 @@ class InfiniteVectorCanvas {
   _getPaperPattern(ctx, paper, zoom) {
     if (typeof DOMMatrix === "undefined") return null;
     const zoomBucket = zoom < 0.45 ? 0 : zoom < 0.75 ? 1 : zoom < 1.5 ? 2 : zoom < 3.0 ? 3 : 4;
-    const key = `${paper.id}_${zoomBucket}`;
+    const baseStep = clamp(this.paperSpacing || 28, 16, 72);
+    const opScale = clamp(this.paperOpacity || 1.0, 0.3, 2.2);
+    const key = `${paper.id}_${zoomBucket}_${baseStep}_${Math.round(opScale * 100)}`;
     if (this._paperPatternCache.has(key)) return this._paperPatternCache.get(key);
 
     const repZoom = [0.35, 0.6, 1.0, 2.2, 4.0][zoomBucket];
-    const step = zoomBucket === 0 ? 112 : zoomBucket === 1 ? 56 : 28;
+    const step = zoomBucket === 0 ? baseStep * 4 : zoomBucket === 1 ? baseStep * 2 : baseStep;
     const tileScale = 2;
 
     const tile = document.createElement("canvas");
@@ -6157,11 +6459,17 @@ class InfiniteVectorCanvas {
     let tx = 0;
     let ty = 0;
 
+    // Scale base rgba alpha cleanly according to user's paperOpacity preference
+    const scaledLineColor = paper.line.replace(/rgba\(([^,]+),([^,]+),([^,]+),([^)]+)\)/, (_, r, g, b, a) => {
+      const nextA = clamp(parseFloat(a) * opScale, 0.04, 0.72).toFixed(3);
+      return `rgba(${r},${g},${b},${nextA})`;
+    });
+
     if (paper.id === "dotted") {
       tile.width = step * tileScale;
       tile.height = step * tileScale;
-      const r = Math.max(0.8 / repZoom, 1.05) * tileScale;
-      tctx.fillStyle = paper.line;
+      const r = Math.max(0.85 / repZoom, 1.1) * tileScale;
+      tctx.fillStyle = scaledLineColor;
       tctx.beginPath();
       tctx.arc(tile.width * 0.5, tile.height * 0.5, r, 0, Math.PI * 2);
       tctx.fill();
@@ -6171,7 +6479,7 @@ class InfiniteVectorCanvas {
       const lineStep = Math.round(step * 1.15);
       tile.width = 16 * tileScale;
       tile.height = lineStep * tileScale;
-      tctx.strokeStyle = paper.line;
+      tctx.strokeStyle = scaledLineColor;
       tctx.lineWidth = Math.max(0.6, (1 / repZoom) * tileScale);
       const y = tile.height * 0.5;
       tctx.beginPath();
@@ -6182,7 +6490,7 @@ class InfiniteVectorCanvas {
     } else if (paper.id === "grid") {
       tile.width = step * tileScale;
       tile.height = step * tileScale;
-      tctx.strokeStyle = paper.line;
+      tctx.strokeStyle = scaledLineColor;
       tctx.lineWidth = Math.max(0.6, (1 / repZoom) * tileScale);
       tctx.beginPath();
       tctx.moveTo(0.5, 0);
@@ -6191,14 +6499,17 @@ class InfiniteVectorCanvas {
       tctx.lineTo(tile.width, 0.5);
       tctx.stroke();
     } else if (paper.id === "ecg") {
-      const big = 40;
+      const big = Math.max(25, Math.round(baseStep * 1.45));
       tile.width = big * tileScale;
       tile.height = big * tileScale;
+      const minorA = clamp(0.1 * opScale, 0.03, 0.4).toFixed(3);
+      const majorA = clamp(0.25 * opScale, 0.08, 0.65).toFixed(3);
       if (repZoom >= 0.6) {
-        tctx.strokeStyle = "rgba(220, 38, 38, 0.10)";
+        tctx.strokeStyle = `rgba(220, 38, 38, ${minorA})`;
         tctx.lineWidth = Math.max(0.5, (0.7 / repZoom) * tileScale);
         tctx.beginPath();
-        for (let k = 8; k < big; k += 8) {
+        const sub = big / 5;
+        for (let k = sub; k < big - 0.5; k += sub) {
           const p = k * tileScale;
           tctx.moveTo(p, 0);
           tctx.lineTo(p, tile.height);
@@ -6207,7 +6518,7 @@ class InfiniteVectorCanvas {
         }
         tctx.stroke();
       }
-      tctx.strokeStyle = "rgba(220, 38, 38, 0.25)";
+      tctx.strokeStyle = `rgba(220, 38, 38, ${majorA})`;
       tctx.lineWidth = Math.max(0.7, (1.1 / repZoom) * tileScale);
       tctx.beginPath();
       tctx.moveTo(0.5, 0);
@@ -6229,38 +6540,28 @@ class InfiniteVectorCanvas {
   }
 
   _drawInfinitePaperPattern(ctx, paper, minX, maxX, minY, maxY, zoom) {
-    if (paper.id === "paper-blank" || paper.id === "paper-warm") return;
+    if (paper.id !== "paper-blank" && paper.id !== "paper-warm") {
+      // 1 single GPU fillRect call using a cached 2× retina repeating CanvasPattern!
+      const pattern = this._getPaperPattern(ctx, paper, zoom);
+      if (pattern) {
+        ctx.save();
+        ctx.fillStyle = pattern;
+        ctx.fillRect(minX, minY, maxX - minX, maxY - minY);
+        ctx.restore();
+      }
+    }
 
-    // 1 single GPU fillRect call using a cached 2× retina repeating CanvasPattern!
-    const pattern = this._getPaperPattern(ctx, paper, zoom);
-    if (pattern) {
+    // Margen vertical opcional de cuaderno (guía sutil a x = 76 que baja hasta el infinito)
+    if (this.showMarginLine && minX <= 78 && maxX >= 74) {
       ctx.save();
-      ctx.fillStyle = pattern;
-      ctx.fillRect(minX, minY, maxX - minX, maxY - minY);
+      ctx.strokeStyle = paper.dark ? "rgba(248, 113, 113, 0.28)" : "rgba(225, 29, 72, 0.22)";
+      ctx.lineWidth = Math.max(0.8, 1.15 / zoom);
+      ctx.beginPath();
+      ctx.moveTo(76, Math.max(0, minY));
+      ctx.lineTo(76, maxY);
+      ctx.stroke();
       ctx.restore();
-      return;
     }
-
-    // Fallback vector grid if DOMMatrix is unavailable
-    let step = 28;
-    if (zoom < 0.45) step = 112;
-    else if (zoom < 0.75) step = 56;
-    const startX = Math.floor(minX / step) * step;
-    const startY = Math.floor(minY / step) * step;
-    ctx.save();
-    ctx.strokeStyle = paper.line;
-    ctx.lineWidth = 1 / zoom;
-    ctx.beginPath();
-    for (let x = startX; x <= maxX; x += step) {
-      ctx.moveTo(x, minY);
-      ctx.lineTo(x, maxY);
-    }
-    for (let y = startY; y <= maxY; y += step) {
-      ctx.moveTo(minX, y);
-      ctx.lineTo(maxX, y);
-    }
-    ctx.stroke();
-    ctx.restore();
   }
 
   _emitState() {
@@ -6279,6 +6580,9 @@ class InfiniteVectorCanvas {
       color: this.color,
       size: this.size,
       paperId: this.paperId,
+      paperSpacing: this.paperSpacing,
+      paperOpacity: this.paperOpacity,
+      showMarginLine: this.showMarginLine,
     });
   }
 }
@@ -6418,8 +6722,31 @@ const PAPER_ITEMS = [
   { id: "dotted", label: "Punteado" },
   { id: "lined", label: "Rayado" },
   { id: "grid", label: "Cuadrícula" },
+  { id: "ecg", label: "ECG" },
   { id: "dark-board", label: "Pizarra" },
 ];
+
+/**
+ * Update numeric slider labels & SVG preview stroke in-place WITHOUT tearing down DOM mid-drag!
+ */
+function syncLiveSliderReadouts(container, st) {
+  if (!container) return;
+  const setTxt = (sel, txt) => {
+    const el = container.querySelector(sel);
+    if (el) el.textContent = txt;
+  };
+  setTxt('[data-val="size"]', `${st.size.toFixed(1)} px`);
+  setTxt('[data-val="press"]', `${Math.round((st.pressureInfluence ?? 0.8) * 100)}%`);
+  setTxt('[data-val="smooth"]', `${Math.round((st.smoothing ?? 0.55) * 100)}%`);
+  setTxt('[data-val="taper"]', `${Math.round((st.taper ?? 0.5) * 100)}%`);
+  setTxt('[data-val="opacity"]', `${Math.round((st.opacity ?? 0.98) * 100)}%`);
+
+  container.querySelectorAll('[data-preview-path]').forEach((path) => {
+    path.setAttribute("stroke", st.color);
+    path.setAttribute("stroke-width", String(Math.min(18, Math.max(0.6, st.size))));
+    path.setAttribute("stroke-opacity", String(st.opacity ?? 0.98));
+  });
+}
 
 /**
  * Shared dropdown panel HTML used by BOTH the Fixed Top Menu and the Floating 3-Tap Popup.
@@ -6431,29 +6758,76 @@ function buildDropdownPanelHtml(tab, st) {
     const activeProf = getPenProfile(st.penId);
     const pressPct = Math.round((st.pressureInfluence ?? activeProf.pressureInfluence) * 100);
     const smoothPct = Math.round((st.smoothing ?? activeProf.smoothing) * 100);
+    const taperPct = Math.round((st.taper ?? activeProf.taperEnd ?? 0.4) * 100);
+    const opPct = Math.round((st.opacity ?? activeProf.opacity ?? 0.98) * 100);
+    const favs = st.favorites || [];
+
     return `
-      <div class="qp2-dropdown">
+      <div class="qp2-dropdown qp2-dropdown-pens">
         <div class="qp2-dd-head">
-          <strong>Lápices, Grafito y Pluma</strong>
-          <span>${activeProf.label}</span>
+          <strong>${activeProf.label} <small class="qp2-head-sub">· recuerda tu ajuste</small></strong>
+          <div class="qp2-head-actions">
+            <button type="button" class="qp2-mini-pill is-save" data-act="save-fav" title="Guardar este lápiz personalizado en tus favoritos">💾 Guardar</button>
+            <button type="button" class="qp2-mini-pill" data-act="reset-pen" title="Restaurar este lápiz a sus valores base">↺</button>
+          </div>
         </div>
+
+        <div class="qp2-fav-strip" aria-label="Lápices guardados">
+          <span class="qp2-fav-tag">⭐</span>
+          ${favs
+            .map((f) => {
+              const active = st.activeFavId === f.id;
+              return `<div class="qp2-fav-chip ${active ? "is-selected" : ""}">
+                <button type="button" class="qp2-fav-main" data-load-fav="${f.id}" title="${f.name} (${f.size.toFixed(1)}px)">
+                  <span class="qp2-fav-dot" style="background:${f.color};"></span>
+                  <span>${f.name}</span>
+                </button>
+                <button type="button" class="qp2-fav-del" data-del-fav="${f.id}" title="Quitar guardado">×</button>
+              </div>`;
+            })
+            .join("")}
+        </div>
+
         <div class="qp2-pen-tray">
           ${PEN_CATALOG.map((p) => {
             const sel = st.toolMode === "draw" && st.penId === p.id;
-            return `<button type="button" class="qp2-pen-item ${sel ? "is-selected" : ""}" data-pick-pen="${p.id}" title="${p.label}">
-              ${renderPenIllustrationSvg(p.id, p.family === "highlighter" ? "#fde047" : st.color, 46)}
+            const mem = st.penProfiles?.[p.id];
+            const penColor = p.family === "highlighter" ? "#fde047" : (mem?.color || st.color);
+            const penSize = mem?.size ?? p.baseSize;
+            return `<button type="button" class="qp2-pen-item ${sel ? "is-selected" : ""}" data-pick-pen="${p.id}" title="${p.label} (${penSize.toFixed(1)} px)">
+              ${renderPenIllustrationSvg(p.id, penColor, 42)}
               <span>${getPenShortTag(p.id)}</span>
+              <small class="qp2-pen-sz">${penSize.toFixed(1)}</small>
             </button>`;
           }).join("")}
         </div>
-        <div class="qp2-mini-sliders">
+
+        <div class="qp2-preview-strip qp2-preview-compact">
+          <svg width="280" height="22" viewBox="0 0 280 22">
+            <path data-preview-path="1" d="M12 15 Q 72 2, 140 12 T 268 10" stroke="${st.color}" stroke-width="${Math.min(18, Math.max(0.6, st.size))}" stroke-opacity="${st.opacity ?? activeProf.opacity}" fill="none" stroke-linecap="round"/>
+          </svg>
+        </div>
+
+        <div class="qp2-tune-grid">
           <label>
-            <span>Presión <b>${pressPct}%</b></span>
-            <input data-sl="press" type="range" min="0" max="100" value="${pressPct}" />
+            <span>Grosor <b data-val="size">${st.size.toFixed(1)} px</b></span>
+            <input data-sl="size" type="range" min="${activeProf.minSize || 0.4}" max="${Math.min(24, activeProf.maxSize || 20)}" step="0.1" value="${st.size}" />
           </label>
           <label>
-            <span>Fluidez <b>${smoothPct}%</b></span>
-            <input data-sl="smooth" type="range" min="0" max="90" value="${smoothPct}" />
+            <span>Fluidez <b data-val="smooth">${smoothPct}%</b></span>
+            <input data-sl="smooth" type="range" min="0" max="90" step="1" value="${smoothPct}" />
+          </label>
+          <label>
+            <span>Presión <b data-val="press">${pressPct}%</b></span>
+            <input data-sl="press" type="range" min="0" max="100" step="1" value="${pressPct}" />
+          </label>
+          <label>
+            <span>Punta afilada <b data-val="taper">${taperPct}%</b></span>
+            <input data-sl="taper" type="range" min="0" max="100" step="1" value="${taperPct}" />
+          </label>
+          <label class="qp2-tune-wide">
+            <span>Opacidad tinta <b data-val="opacity">${opPct}%</b></span>
+            <input data-sl="opacity" type="range" min="25" max="100" step="1" value="${opPct}" />
           </label>
         </div>
       </div>`;
@@ -6482,30 +6856,34 @@ function buildDropdownPanelHtml(tab, st) {
   }
 
   if (tab === "size") {
-    const presets = [1.2, 2.2, 3.6, 6.2, 12];
+    const presets = [0.8, 1.3, 1.8, 2.8, 4.5, 8.0];
     return `
       <div class="qp2-dropdown">
         <div class="qp2-dd-head">
-          <strong>Grosor del trazo</strong>
-          <span class="qp2-mono">${st.size.toFixed(1)} px</span>
+          <strong>Grosor del lápiz actual</strong>
+          <div class="qp2-step-ctrl">
+            <button type="button" class="qp2-step-btn" data-sz-step="-0.2" title="Más fino (−0.2 px)">−</button>
+            <span class="qp2-mono" data-val="size">${st.size.toFixed(1)} px</span>
+            <button type="button" class="qp2-step-btn" data-sz-step="0.2" title="Más grueso (+0.2 px)">+</button>
+          </div>
         </div>
         <div class="qp2-size-row">
           <div class="qp2-size-dots">
             ${presets
               .map((v) => {
-                const dot = Math.min(18, Math.max(4, Math.round(v * 2.1)));
-                const sel = Math.abs(st.size - v) < 0.35;
+                const dot = Math.min(18, Math.max(4, Math.round(v * 2.2)));
+                const sel = Math.abs(st.size - v) < 0.22;
                 return `<button type="button" class="qp2-dot-btn ${sel ? "is-selected" : ""}" data-pick-sz="${v}" title="${v} px">
                   <span style="width:${dot}px;height:${dot}px;background:${st.color};"></span>
                 </button>`;
               })
               .join("")}
           </div>
-          <input data-sl="size" type="range" min="0.6" max="24" step="0.2" value="${st.size}" />
+          <input data-sl="size" type="range" min="0.4" max="24" step="0.1" value="${st.size}" />
         </div>
         <div class="qp2-preview-strip">
-          <svg width="240" height="22" viewBox="0 0 240 22">
-            <path d="M10 15 Q 68 2, 120 12 T 230 10" stroke="${st.color}" stroke-width="${Math.min(18, st.size)}" fill="none" stroke-linecap="round"/>
+          <svg width="260" height="22" viewBox="0 0 260 22">
+            <path data-preview-path="1" d="M10 15 Q 72 2, 130 12 T 250 10" stroke="${st.color}" stroke-width="${Math.min(18, Math.max(0.6, st.size))}" stroke-opacity="${st.opacity ?? 0.98}" fill="none" stroke-linecap="round"/>
           </svg>
         </div>
       </div>`;
@@ -6516,7 +6894,7 @@ function buildDropdownPanelHtml(tab, st) {
       <div class="qp2-dropdown">
         <div class="qp2-dd-head">
           <strong>Colores y Destacadores</strong>
-          <span>1 toque cambia tinta</span>
+          <span>Se guarda en tu lápiz actual</span>
         </div>
         <div class="qp2-color-grid">
           ${SEMANTIC_COLORS.map((c) => {
@@ -6551,21 +6929,57 @@ function buildDropdownPanelHtml(tab, st) {
 
   if (tab === "sheet") {
     const mode = st.popupTriggerMode || "triple-tap";
+    const sp = st.paperSpacing || 28;
+    const op = st.paperOpacity || 1.0;
+    const spacings = [
+      { v: 20, l: "20" },
+      { v: 28, l: "28" },
+      { v: 38, l: "38" },
+      { v: 50, l: "50" },
+    ];
+    const intensities = [
+      { v: 0.55, l: "Suave" },
+      { v: 1.0, l: "Normal" },
+      { v: 1.65, l: "Nítida" },
+    ];
+
     return `
-      <div class="qp2-dropdown">
+      <div class="qp2-dropdown qp2-dropdown-sheet">
         <div class="qp2-dd-head">
-          <strong>Plantilla Infinita y Ventana Emergente</strong>
-          <span>Sin aperturas accidentales</span>
+          <strong>Hoja Infinita (→ ∞ · ↓ ∞)</strong>
+          <span>Límite fijo Izq. y Sup.</span>
         </div>
-        <div class="qp2-paper-grid">
+        <div class="qp2-paper-grid qp2-paper-grid-7">
           ${PAPER_ITEMS.map((p) => `<button type="button" class="qp2-paper-pill ${st.paperId === p.id ? "is-selected" : ""}" data-pick-paper="${p.id}">${p.label}</button>`).join("")}
         </div>
+
+        <div class="qp2-sheet-tune">
+          <div class="qp2-hover-row">
+            <span class="qp2-trigger-lbl">Espaciado:</span>
+            <div class="qp2-seg">
+              ${spacings.map((s) => `<button type="button" class="${sp === s.v ? "is-selected" : ""}" data-paper-sp="${s.v}">${s.l}</button>`).join("")}
+            </div>
+            <label class="qp2-inline-chk"><input data-chk="margin-line" type="checkbox" ${st.showMarginLine ? "checked" : ""} /> Margen</label>
+          </div>
+          <div class="qp2-hover-row">
+            <span class="qp2-trigger-lbl">Guías:</span>
+            <div class="qp2-seg">
+              ${intensities.map((it) => `<button type="button" class="${Math.abs(op - it.v) < 0.15 ? "is-selected" : ""}" data-paper-op="${it.v}">${it.l}</button>`).join("")}
+            </div>
+            <div class="qp2-seg">
+              <button type="button" data-act="zoom-out" title="Alejar">−</button>
+              <button type="button" data-act="zoom-origin" title="Volver a Inicio 100%">↖ 100%</button>
+              <button type="button" data-act="zoom-in" title="Acercar">+</button>
+            </div>
+          </div>
+        </div>
+
         <div class="qp2-hover-row">
-          <span class="qp2-trigger-lbl">Ventana emergente:</span>
+          <span class="qp2-trigger-lbl">Emergente:</span>
           <div class="qp2-seg">
-            <button type="button" class="${mode === "triple-tap" ? "is-selected" : ""}" data-trigger-mode="triple-tap">3 toques lápiz</button>
+            <button type="button" class="${mode === "triple-tap" ? "is-selected" : ""}" data-trigger-mode="triple-tap">3 toques</button>
             <button type="button" class="${mode === "hover-2s" ? "is-selected" : ""}" data-trigger-mode="hover-2s">Hover 2s</button>
-            <button type="button" class="${mode === "off" ? "is-selected" : ""}" data-trigger-mode="off">Apagada</button>
+            <button type="button" class="${mode === "off" ? "is-selected" : ""}" data-trigger-mode="off">Off</button>
           </div>
           <div class="qp2-seg">
             <button type="button" class="${st.handedness !== "left" ? "is-selected" : ""}" data-hand="right">Diestro</button>
@@ -6573,36 +6987,75 @@ function buildDropdownPanelHtml(tab, st) {
           </div>
         </div>
         <div class="qp2-sheet-actions">
-          <button type="button" class="qp2-act-btn is-teal" data-act="copy-ai">📋 Copiar PNG HD para IA</button>
-          <button type="button" class="qp2-act-btn" data-act="crop-ai">✂ Recortar zona</button>
-          <button type="button" class="qp2-act-btn is-danger" data-act="clear-sheet">Limpiar hoja</button>
+          <button type="button" class="qp2-act-btn is-teal" data-act="copy-ai">📋 Copiar HD IA</button>
+          <button type="button" class="qp2-act-btn" data-act="crop-ai">✂ Recortar</button>
+          <button type="button" class="qp2-act-btn is-danger" data-act="clear-sheet">Limpiar</button>
         </div>
       </div>`;
   }
 
   return "";
 }
-function bindDropdownPanelEvents(container, cb = {}, onAutoClose = null) {
+function bindDropdownPanelEvents(container, cb = {}, onAutoClose = null, { autoCloseOnPen = false } = {}) {
   container.querySelectorAll("[data-pick-pen]").forEach((btn) => {
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
       if (cb.onSelectPen) cb.onSelectPen(btn.dataset.pickPen);
+      if (autoCloseOnPen && onAutoClose) onAutoClose();
+    });
+  });
+
+  container.querySelectorAll("[data-load-fav]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (cb.onLoadFavorite) cb.onLoadFavorite(btn.dataset.loadFav);
       if (onAutoClose) onAutoClose();
     });
   });
 
-  const pressSl = container.querySelector('[data-sl="press"]');
-  if (pressSl) {
-    pressSl.addEventListener("input", (e) => {
-      if (cb.onUpdatePenParams) cb.onUpdatePenParams({ pressureInfluence: Number(e.target.value) / 100 });
+  container.querySelectorAll("[data-del-fav]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (cb.onDeleteFavorite) cb.onDeleteFavorite(btn.dataset.delFav);
     });
-  }
-  const smoothSl = container.querySelector('[data-sl="smooth"]');
-  if (smoothSl) {
-    smoothSl.addEventListener("input", (e) => {
-      if (cb.onUpdatePenParams) cb.onUpdatePenParams({ smoothing: Number(e.target.value) / 100 });
+  });
+
+  const bindRange = (sel, handler) => {
+    const el = container.querySelector(sel);
+    if (!el) return;
+    el.addEventListener("pointerdown", (e) => e.stopPropagation());
+    el.addEventListener("input", (e) => {
+      e.stopPropagation();
+      handler(Number(e.target.value), true);
     });
-  }
+    el.addEventListener("change", (e) => {
+      e.stopPropagation();
+      handler(Number(e.target.value), false);
+    });
+  };
+
+  bindRange('[data-sl="size"]', (val, live) => {
+    if (cb.onSelectSize) cb.onSelectSize(val, live);
+  });
+  bindRange('[data-sl="press"]', (val, live) => {
+    if (cb.onUpdatePenParams) cb.onUpdatePenParams({ pressureInfluence: val / 100 }, live);
+  });
+  bindRange('[data-sl="smooth"]', (val, live) => {
+    if (cb.onUpdatePenParams) cb.onUpdatePenParams({ smoothing: val / 100 }, live);
+  });
+  bindRange('[data-sl="taper"]', (val, live) => {
+    if (cb.onUpdatePenParams) cb.onUpdatePenParams({ taper: val / 100 }, live);
+  });
+  bindRange('[data-sl="opacity"]', (val, live) => {
+    if (cb.onUpdatePenParams) cb.onUpdatePenParams({ opacity: val / 100 }, live);
+  });
+
+  container.querySelectorAll("[data-sz-step]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (cb.onStepSize) cb.onStepSize(Number(btn.dataset.szStep));
+    });
+  });
 
   container.querySelectorAll("[data-er-mode]").forEach((btn) => {
     btn.addEventListener("click", (e) => {
@@ -6615,16 +7068,9 @@ function bindDropdownPanelEvents(container, cb = {}, onAutoClose = null) {
   container.querySelectorAll("[data-pick-sz]").forEach((btn) => {
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
-      if (cb.onSelectSize) cb.onSelectSize(Number(btn.dataset.pickSz));
+      if (cb.onSelectSize) cb.onSelectSize(Number(btn.dataset.pickSz), false);
     });
   });
-
-  const sizeSl = container.querySelector('[data-sl="size"]');
-  if (sizeSl) {
-    sizeSl.addEventListener("input", (e) => {
-      if (cb.onSelectSize) cb.onSelectSize(Number(e.target.value));
-    });
-  }
 
   container.querySelectorAll("[data-pick-col]").forEach((btn) => {
     btn.addEventListener("click", (e) => {
@@ -6654,10 +7100,31 @@ function bindDropdownPanelEvents(container, cb = {}, onAutoClose = null) {
     });
   }
 
+  const marginChk = container.querySelector('[data-chk="margin-line"]');
+  if (marginChk) {
+    marginChk.addEventListener("change", (e) => {
+      if (cb.onUpdatePaperConfig) cb.onUpdatePaperConfig({ showMarginLine: e.target.checked });
+    });
+  }
+
   container.querySelectorAll("[data-pick-paper]").forEach((btn) => {
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
       if (cb.onSelectPaper) cb.onSelectPaper(btn.dataset.pickPaper);
+    });
+  });
+
+  container.querySelectorAll("[data-paper-sp]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (cb.onUpdatePaperConfig) cb.onUpdatePaperConfig({ paperSpacing: Number(btn.dataset.paperSp) });
+    });
+  });
+
+  container.querySelectorAll("[data-paper-op]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (cb.onUpdatePaperConfig) cb.onUpdatePaperConfig({ paperOpacity: Number(btn.dataset.paperOp) });
     });
   });
 
@@ -6678,8 +7145,11 @@ function bindDropdownPanelEvents(container, cb = {}, onAutoClose = null) {
   container.querySelectorAll("[data-act]").forEach((btn) => {
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
-      if (cb.onAction) cb.onAction(btn.dataset.act);
-      if (onAutoClose) onAutoClose();
+      const act = btn.dataset.act;
+      if (cb.onAction) cb.onAction(act);
+      if (onAutoClose && act !== "save-fav" && act !== "reset-pen" && act !== "zoom-in" && act !== "zoom-out" && act !== "zoom-origin") {
+        onAutoClose();
+      }
     });
   });
 }
@@ -6691,20 +7161,29 @@ class HandSafeQuickPopup {
     this.visible = false;
     this.lastAnchor = null;
     this.openTab = null;
+    this.openBelow = false;
 
     this.activeState = {
       penId: "fountain",
       color: "#14181f",
-      size: 2.6,
+      size: 1.8,
       toolMode: "draw",
       shapeType: "line",
       rulerActive: false,
       paperId: "paper-blank",
-      pressureInfluence: 0.94,
-      smoothing: 0.52,
+      paperSpacing: 28,
+      paperOpacity: 1.0,
+      showMarginLine: false,
+      pressureInfluence: 0.82,
+      smoothing: 0.6,
+      taper: 0.68,
+      opacity: 0.98,
       popupTriggerMode: "triple-tap",
       holdToSnap: true,
       handedness: "right",
+      canUndo: false,
+      favorites: [],
+      penProfiles: {},
     };
 
     this.el = document.createElement("aside");
@@ -6718,14 +7197,27 @@ class HandSafeQuickPopup {
     this._bindOutsideClose();
   }
 
-  syncState(state) {
+  syncState(state, { liveSlider = false } = {}) {
     this.activeState = { ...this.activeState, ...state };
-    if (this.visible) this.render();
+    if (!this.visible) return;
+    if (liveSlider) {
+      syncLiveSliderReadouts(this.el, this.activeState);
+      const dot = this.el.querySelector(".qp2-sz-dot");
+      if (dot) {
+        const dotPx = Math.max(5, Math.min(15, Math.round(this.activeState.size * 2.1)));
+        dot.style.width = `${dotPx}px`;
+        dot.style.height = `${dotPx}px`;
+      }
+      return;
+    }
+    this.render();
   }
 
   openAt(clientX, clientY, triggerSource = "triple-tap") {
     this.visible = true;
     this.openTab = null;
+    // Si abres cerca de la mitad superior de la hoja, los desplegables abren hacia ABAJO para nunca tapar el menú ni recortarse
+    this.openBelow = clientY < Math.max(300, window.innerHeight * 0.45);
     this.el.hidden = false;
     this.render();
 
@@ -6739,26 +7231,36 @@ class HandSafeQuickPopup {
 
   _positionNear(clientX, clientY) {
     const rect = this.el.getBoundingClientRect();
-    const boxW = Math.max(260, rect.width || 460);
-    const boxH = Math.max(52, rect.height || 60);
+    const boxW = Math.max(260, rect.width || 480);
+    const boxH = Math.max(50, rect.height || 58);
     const vw = window.innerWidth;
     const vh = window.innerHeight;
 
+    let x = Math.max(12, Math.min(vw - boxW - 12, clientX - boxW * 0.5));
+    let y;
+    if (this.openBelow) {
+      y = Math.max(66, Math.min(vh - boxH - 14, clientY + 14));
+    } else {
+      y = Math.max(66, Math.min(vh - boxH - 14, clientY - boxH - 16));
+    }
+
     let anchor = {
-      x: Math.max(12, Math.min(vw - boxW - 12, clientX - boxW * 0.5)),
-      y: Math.max(66, Math.min(vh - boxH - 20, clientY - boxH - 18)),
-      quadrant: "top-center",
+      x,
+      y,
+      quadrant: this.openBelow ? "below-pen" : "above-pen",
       occluded: false,
       occlusionPx2: 0,
-      hand: "right",
+      hand: this.activeState.handedness || "right",
     };
 
-    if (this.spenEngine) {
-      anchor = this.spenEngine.computeSafePopupPosition(clientX, clientY, boxW, boxH, vw, vh, {
+    if (this.spenEngine && !this.openTab) {
+      const safe = this.spenEngine.computeSafePopupPosition(clientX, clientY, boxW, boxH, vw, vh, {
         gap: 18,
         pad: 12,
       });
-      anchor.y = Math.max(66, anchor.y);
+      anchor.x = Math.max(12, Math.min(vw - boxW - 12, safe.x));
+      anchor.y = Math.max(66, Math.min(vh - boxH - 14, this.openBelow ? Math.max(66, clientY + 14) : safe.y));
+      anchor.quadrant = safe.quadrant;
       const check = this.spenEngine.measurePopupOcclusion(
         { left: anchor.x, top: anchor.y, right: anchor.x + boxW, bottom: anchor.y + boxH },
         clientX,
@@ -6826,9 +7328,14 @@ class HandSafeQuickPopup {
         <button type="button" class="qp2-tab ${this.openTab === "sheet" ? "is-open" : ""}" data-tab="sheet">
           <span>Hoja</span><em>▾</em>
         </button>
+        <span class="top-dd-sep"></span>
+        <button type="button" class="mini-icon-btn" data-pop-act="undo" ${st.canUndo ? "" : "disabled"} title="Deshacer">↶</button>
+        <button type="button" class="mini-icon-btn" data-pop-act="close" title="Cerrar ventana">✕</button>
       </div>`;
 
-    this.el.innerHTML = `${buildDropdownPanelHtml(this.openTab, st)}${barHtml}`;
+    const ddHtml = buildDropdownPanelHtml(this.openTab, st);
+    this.el.classList.toggle("is-below", this.openBelow);
+    this.el.innerHTML = this.openBelow ? `${barHtml}${ddHtml}` : `${ddHtml}${barHtml}`;
 
     this.el.querySelectorAll("[data-tab]").forEach((btn) => {
       btn.addEventListener("click", (e) => {
@@ -6840,7 +7347,15 @@ class HandSafeQuickPopup {
       });
     });
 
-    bindDropdownPanelEvents(this.el, this.callbacks, () => this.close());
+    this.el.querySelectorAll("[data-pop-act]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (btn.dataset.popAct === "undo" && this.callbacks.onAction) this.callbacks.onAction("undo");
+        else if (btn.dataset.popAct === "close") this.close();
+      });
+    });
+
+    bindDropdownPanelEvents(this.el, this.callbacks, () => this.close(), { autoCloseOnPen: false });
   }
 }
 
@@ -8089,6 +8604,24 @@ async function runFull10MechanicsAudit({ simulator, canvasEngine, spenEngine, qu
 
 
 const RING_CIRC = 131.95;
+const LS_PROFILES_KEY = "spen_lab_pen_profiles_v2";
+const LS_FAVS_KEY = "spen_lab_favorites_v2";
+const LS_SHEET_KEY = "spen_lab_sheet_prefs_v2";
+
+function safeReadJson(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function safeWriteJson(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {}
+}
 
 class SPenNotesLabApp {
   constructor() {
@@ -8096,13 +8629,28 @@ class SPenNotesLabApp {
     this.lastCursor = { x: window.innerWidth * 0.5, y: window.innerHeight * 0.5 };
     this._saveTimer = null;
     this.topOpenTab = null; // null | "pens" | "eraser" | "size" | "colors" | "shapes" | "sheet"
+    this.activeFavId = null;
+
+    // Memoria persistente por lápiz (jamás se resetea al cambiar entre lápices!) + Favoritos guardados + Hoja
+    this.penProfiles = safeReadJson(LS_PROFILES_KEY, {});
+    const storedFavs = safeReadJson(LS_FAVS_KEY, null);
+    this.favorites = Array.isArray(storedFavs) && storedFavs.length > 0 ? storedFavs : DEFAULT_FAVORITE_PRESETS.map((f) => ({ ...f }));
+    this.sheetPrefs = safeReadJson(LS_SHEET_KEY, {
+      paperId: "paper-blank",
+      paperSpacing: 28,
+      paperOpacity: 1.0,
+      showMarginLine: false,
+      popupTriggerMode: "triple-tap",
+      handedness: "right",
+      lastPenId: "fountain",
+    });
 
     // 1. Physics Engine (4096-Level Samsung EMR + Zero-Lag OneEuroFilter)
     this.spenEngine = new StylusPhysicsEngine({
       enabled: true,
       mode: "handwriting",
       pressurePreset: "samsung-natural",
-      handedness: "right",
+      handedness: this.sheetPrefs.handedness || "right",
       palmRejectionEnabled: true,
       stabilizerEnabled: true,
     });
@@ -8110,31 +8658,63 @@ class SPenNotesLabApp {
     // 2. Shared action callbacks for BOTH the Fixed Top Menu and the 3-Tap Floating Popup
     this.menuCallbacks = {
       spenEngine: this.spenEngine,
-      onSelectPen: (penId) => this.selectPenById(penId),
+      onSelectPen: (penId) => {
+        this.activeFavId = null;
+        this.selectPenById(penId);
+      },
+      onLoadFavorite: (favId) => this.loadFavoriteById(favId),
+      onDeleteFavorite: (favId) => this.deleteFavoriteById(favId),
       onSelectColor: (hex) => {
         if (this.canvasEngine.selectedIds.size > 0) {
           this.canvasEngine.recolorSelection(hex);
           this.showToast("Color de selección actualizado");
         } else {
+          this.activeFavId = null;
+          this._rememberActivePenPatch({ color: hex });
           this.canvasEngine.setPenConfig({
             color: hex,
             toolMode: this.canvasEngine.toolMode === "shape" ? "shape" : "draw",
           });
         }
       },
-      onSelectSize: (sz) => this.canvasEngine.setPenConfig({ size: sz }),
+      onSelectSize: (sz, live = false) => {
+        const clamped = Math.max(0.4, Math.min(36, Number(sz) || 1.6));
+        this.activeFavId = null;
+        this._rememberActivePenPatch({ size: clamped }, !live);
+        this.canvasEngine.setPenConfig({ size: clamped, silent: live });
+        if (live) this.syncLiveSliders();
+      },
+      onStepSize: (delta) => {
+        const next = Math.round(Math.max(0.4, Math.min(36, this.canvasEngine.size + delta)) * 10) / 10;
+        this.activeFavId = null;
+        this._rememberActivePenPatch({ size: next }, true);
+        this.canvasEngine.setPenConfig({ size: next });
+      },
       onSelectTool: (tool, shape) => {
         this.canvasEngine.setPenConfig({ toolMode: tool, shapeType: shape || this.canvasEngine.shapeType });
       },
-      onUpdatePenParams: (customParams) => this.canvasEngine.setPenConfig({ customParams }),
+      onUpdatePenParams: (customParams, live = false) => {
+        this.activeFavId = null;
+        this._rememberActivePenPatch(customParams, !live);
+        this.canvasEngine.setPenConfig({ customParams, silent: live });
+        if (live) this.syncLiveSliders();
+      },
       onSelectPaper: (paperId) => {
-        this.canvasEngine.setPaper(paperId);
+        this.sheetPrefs.paperId = paperId;
+        safeWriteJson(LS_SHEET_KEY, this.sheetPrefs);
+        this.canvasEngine.setPaperConfig({ paperId });
         this.scheduleAutosave();
+      },
+      onUpdatePaperConfig: (patch) => {
+        this.sheetPrefs = { ...this.sheetPrefs, ...patch };
+        safeWriteJson(LS_SHEET_KEY, this.sheetPrefs);
+        this.canvasEngine.setPaperConfig(patch);
       },
       onUpdateTrigger: ({ popupTriggerMode, handedness }) => {
         if (popupTriggerMode) {
           this.canvasEngine.popupTriggerMode = popupTriggerMode;
           this.canvasEngine.hoverPopupEnabled = popupTriggerMode === "hover-2s";
+          this.sheetPrefs.popupTriggerMode = popupTriggerMode;
           if (this.canvasEngine.cancelHoverDwell) this.canvasEngine.cancelHoverDwell();
           const labels = { "triple-tap": "3 toques rápidos con el lápiz", "hover-2s": "Hover 2s sin tocar", off: "Solo menú superior" };
           this.showToast(`Ventana emergente: ${labels[popupTriggerMode] || popupTriggerMode}`);
@@ -8142,12 +8722,19 @@ class SPenNotesLabApp {
         if (handedness) {
           this.spenEngine.setHandedness(handedness);
           this.spenEngine.telemetry.tiltX = handedness === "left" ? -28 : 28;
+          this.sheetPrefs.handedness = handedness;
           this.showToast(`Modo ${handedness === "left" ? "Zurdo" : "Diestro"}`);
         }
+        safeWriteJson(LS_SHEET_KEY, this.sheetPrefs);
         this.syncMenusState();
       },
       onAction: async (act, val) => {
         if (act === "undo") this.canvasEngine.undo();
+        else if (act === "save-fav") this.saveCurrentPenAsFavorite();
+        else if (act === "reset-pen") this.resetCurrentPenToDefault();
+        else if (act === "zoom-in") this.canvasEngine.setZoom(this.canvasEngine.camera.zoom * 1.25);
+        else if (act === "zoom-out") this.canvasEngine.setZoom(this.canvasEngine.camera.zoom / 1.25);
+        else if (act === "zoom-origin") this.canvasEngine.resetView();
         else if (act === "toggle-ruler") {
           const active = this.canvasEngine.ruler.toggle(this.canvasEngine.camera.x, this.canvasEngine.camera.y);
           this.canvasEngine.requestRender();
@@ -8167,7 +8754,7 @@ class SPenNotesLabApp {
       },
     };
 
-    // 3. Infinite Blank Vector Canvas (Triple-Tap popup by default, Hover OFF by default -> 0 ghost popups!)
+    // 3. Infinite Blank Vector Canvas (Fixed Left & Top Origin -> Infinite Right & Down)
     const canvasEl = document.getElementById("infinite-canvas");
     this.canvasEngine = new InfiniteVectorCanvas(canvasEl, {
       spenEngine: this.spenEngine,
@@ -8178,13 +8765,14 @@ class SPenNotesLabApp {
         this.quickPopup.openAt(cx, cy, src);
       },
       onHoverDwell: (d) => this.updateAirViewRing(d),
+      onTapProgress: (info) => this.showTapPulse(info),
       isPopupOpen: () => Boolean((this.quickPopup && this.quickPopup.visible) || this.topOpenTab !== null),
       onTelemetry: (t) => {
         if (t.palmRejected) this.showToast(`✋ Palma rechazada (${t.reason})`);
       },
     });
-    this.canvasEngine.popupTriggerMode = "triple-tap";
-    this.canvasEngine.hoverPopupEnabled = false;
+    this.canvasEngine.popupTriggerMode = this.sheetPrefs.popupTriggerMode || "triple-tap";
+    this.canvasEngine.hoverPopupEnabled = this.canvasEngine.popupTriggerMode === "hover-2s";
     this.canvasEngine.hoverDwellMs = 2000;
 
     this.canvasEngine.onCropFinished = async (worldRect) => {
@@ -8195,10 +8783,97 @@ class SPenNotesLabApp {
     this.quickPopup = new HandSafeQuickPopup(this.menuCallbacks);
 
     this._bindGlobalControls();
-    this.canvasEngine.setPaper("paper-blank");
-    this.selectPenById("fountain", "#14181f", 2.6);
+    this.canvasEngine.setPaperConfig({
+      paperId: this.sheetPrefs.paperId || "paper-blank",
+      paperSpacing: this.sheetPrefs.paperSpacing || 28,
+      paperOpacity: this.sheetPrefs.paperOpacity || 1.0,
+      showMarginLine: Boolean(this.sheetPrefs.showMarginLine),
+    });
+    this.selectPenById(this.sheetPrefs.lastPenId || "fountain");
     this.renderTopDropdownBar();
     window.__SPEN_LAB__ = this;
+  }
+
+  _getMergedPenProfile(penId) {
+    const base = getPenProfile(penId);
+    const saved = this.penProfiles[base.id] || {};
+    return {
+      penId: base.id,
+      size: typeof saved.size === "number" ? saved.size : base.baseSize,
+      color: saved.color || (base.family === "highlighter" ? "#fde047" : base.defaultColor || "#14181f"),
+      opacity: typeof saved.opacity === "number" ? saved.opacity : base.opacity,
+      pressureInfluence: typeof saved.pressureInfluence === "number" ? saved.pressureInfluence : base.pressureInfluence,
+      smoothing: typeof saved.smoothing === "number" ? saved.smoothing : base.smoothing,
+      taper: typeof saved.taper === "number" ? saved.taper : (base.taperEnd ?? 0.4),
+      velocityThinning: typeof saved.velocityThinning === "number" ? saved.velocityThinning : base.velocityThinning,
+      grain: typeof saved.grain === "number" ? saved.grain : base.grain,
+    };
+  }
+
+  _rememberActivePenPatch(patch, persist = true) {
+    const id = this.canvasEngine.penId;
+    const prev = this._getMergedPenProfile(id);
+    this.penProfiles[id] = { ...prev, ...patch };
+    if (persist) safeWriteJson(LS_PROFILES_KEY, this.penProfiles);
+  }
+
+  saveCurrentPenAsFavorite() {
+    const prof = getPenProfile(this.canvasEngine.penId);
+    const st = this.getMenuState();
+    const tag = getPenShortTag(prof.id);
+    const name = `${tag} ${st.size.toFixed(1)}`;
+    const item = {
+      id: `fav_${Date.now().toString(36)}`,
+      name,
+      penId: prof.id,
+      color: st.color,
+      size: Number(st.size.toFixed(1)),
+      pressureInfluence: st.pressureInfluence,
+      smoothing: st.smoothing,
+      taper: st.taper,
+      opacity: st.opacity,
+      velocityThinning: this.canvasEngine.customParams.velocityThinning ?? prof.velocityThinning,
+    };
+    this.favorites = [item, ...this.favorites.filter((f) => f.name !== name || f.color !== st.color)].slice(0, 8);
+    this.activeFavId = item.id;
+    safeWriteJson(LS_FAVS_KEY, this.favorites);
+    this.syncMenusState();
+    this.showToast(`⭐ Guardado: ${name}`);
+  }
+
+  loadFavoriteById(favId) {
+    const fav = this.favorites.find((f) => f.id === favId);
+    if (!fav) return;
+    this.activeFavId = fav.id;
+    this.penProfiles[fav.penId] = {
+      ...this._getMergedPenProfile(fav.penId),
+      size: fav.size,
+      color: fav.color,
+      pressureInfluence: fav.pressureInfluence,
+      smoothing: fav.smoothing,
+      taper: fav.taper,
+      opacity: fav.opacity,
+      velocityThinning: fav.velocityThinning,
+    };
+    safeWriteJson(LS_PROFILES_KEY, this.penProfiles);
+    this.selectPenById(fav.penId);
+    this.showToast(`⭐ ${fav.name} cargado`);
+  }
+
+  deleteFavoriteById(favId) {
+    this.favorites = this.favorites.filter((f) => f.id !== favId);
+    if (this.activeFavId === favId) this.activeFavId = null;
+    safeWriteJson(LS_FAVS_KEY, this.favorites);
+    this.syncMenusState();
+  }
+
+  resetCurrentPenToDefault() {
+    const id = this.canvasEngine.penId;
+    delete this.penProfiles[id];
+    safeWriteJson(LS_PROFILES_KEY, this.penProfiles);
+    this.activeFavId = null;
+    this.selectPenById(id);
+    this.showToast(`↺ ${getPenProfile(id).label} restaurado`);
   }
 
   getMenuState() {
@@ -8211,8 +8886,13 @@ class SPenNotesLabApp {
       shapeType: this.canvasEngine.shapeType,
       rulerActive: this.canvasEngine.ruler.active,
       paperId: this.canvasEngine.paperId,
+      paperSpacing: this.canvasEngine.paperSpacing,
+      paperOpacity: this.canvasEngine.paperOpacity,
+      showMarginLine: this.canvasEngine.showMarginLine,
       pressureInfluence: this.canvasEngine.customParams.pressureInfluence ?? prof.pressureInfluence,
       smoothing: this.canvasEngine.customParams.smoothing ?? prof.smoothing,
+      taper: this.canvasEngine.customParams.taper ?? prof.taperEnd ?? 0.4,
+      opacity: this.canvasEngine.customParams.opacity ?? prof.opacity ?? 0.98,
       popupTriggerMode: this.canvasEngine.popupTriggerMode,
       holdToSnap: this.canvasEngine.holdToSnap,
       handedness: this.spenEngine.handedness,
@@ -8220,7 +8900,27 @@ class SPenNotesLabApp {
       atOrigin: this.canvasEngine.isNearOrigin(),
       canUndo: this.canvasEngine.undoStack.length > 0,
       canRedo: this.canvasEngine.redoStack.length > 0,
+      favorites: this.favorites,
+      activeFavId: this.activeFavId,
+      penProfiles: this.penProfiles,
     };
+  }
+
+  syncLiveSliders() {
+    const st = this.getMenuState();
+    const panelEl = document.getElementById("top-dd-panel");
+    syncLiveSliderReadouts(panelEl, st);
+    const barDot = document.querySelector("#top-dd-bar .qp2-sz-dot");
+    if (barDot) {
+      const dotPx = Math.max(5, Math.min(15, Math.round(st.size * 2.1)));
+      barDot.style.width = `${dotPx}px`;
+      barDot.style.height = `${dotPx}px`;
+    }
+    const barSzLbl = document.querySelector('#top-dd-bar [data-top-tab="size"] > span:nth-of-type(2)');
+    if (barSzLbl) barSzLbl.textContent = st.size.toFixed(1);
+    const activePenSz = document.querySelector(`#top-dd-panel [data-pick-pen="${st.penId}"] .qp2-pen-sz`);
+    if (activePenSz) activePenSz.textContent = st.size.toFixed(1);
+    if (this.quickPopup) this.quickPopup.syncState(st, { liveSlider: true });
   }
 
   closeTopDropdown() {
@@ -8250,7 +8950,7 @@ class SPenNotesLabApp {
       </button>
       <button type="button" class="qp2-tab ${this.topOpenTab === "size" ? "is-open" : ""}" data-top-tab="size">
         <span class="qp2-sz-dot" style="width:${dotPx}px;height:${dotPx}px;background:${st.color};"></span>
-        <span>Grosor</span><em>▾</em>
+        <span>${st.size.toFixed(1)}</span><em>▾</em>
       </button>
       <button type="button" class="qp2-tab ${this.topOpenTab === "colors" ? "is-open" : ""}" data-top-tab="colors">
         <span class="qp2-col-dot" style="background:${st.color};"></span>
@@ -8302,35 +9002,63 @@ class SPenNotesLabApp {
     if (this.topOpenTab) {
       panelEl.hidden = false;
       panelEl.innerHTML = buildDropdownPanelHtml(this.topOpenTab, st);
-      bindDropdownPanelEvents(panelEl, this.menuCallbacks, () => this.closeTopDropdown());
+      bindDropdownPanelEvents(panelEl, this.menuCallbacks, () => this.closeTopDropdown(), { autoCloseOnPen: false });
     } else {
       panelEl.hidden = true;
       panelEl.innerHTML = "";
     }
   }
 
-  selectPenById(penId, colorOverride = null, sizeOverride = null) {
-    const prof = getPenProfile(penId);
+  selectPenById(penId) {
+    const cfg = this._getMergedPenProfile(penId);
+    this.sheetPrefs.lastPenId = cfg.penId;
+    safeWriteJson(LS_SHEET_KEY, this.sheetPrefs);
     this.canvasEngine.setPenConfig({
-      penId: prof.id,
-      size: sizeOverride != null ? sizeOverride : prof.baseSize,
-      color: colorOverride || (prof.family === "highlighter" ? "#fde047" : this.canvasEngine.color === "#fde047" ? "#14181f" : this.canvasEngine.color),
+      penId: cfg.penId,
+      size: cfg.size,
+      color: cfg.color,
       toolMode: "draw",
       customParams: {
-        opacity: prof.opacity,
-        pressureInfluence: prof.pressureInfluence,
-        grain: prof.grain,
-        smoothing: prof.smoothing,
+        opacity: cfg.opacity,
+        pressureInfluence: cfg.pressureInfluence,
+        grain: cfg.grain,
+        smoothing: cfg.smoothing,
+        taper: cfg.taper,
+        velocityThinning: cfg.velocityThinning,
       },
     });
   }
 
+  showTapPulse({ count, x, y } = {}) {
+    let el = document.getElementById("tap-pulse-ring");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "tap-pulse-ring";
+      el.className = "tap-pulse-ring";
+      document.body.appendChild(el);
+    }
+    if (count === 3) {
+      el.hidden = true;
+      return;
+    }
+    el.textContent = `${count}/3`;
+    el.style.left = `${Math.round(x)}px`;
+    el.style.top = `${Math.round(y)}px`;
+    el.hidden = false;
+    el.classList.remove("is-pop");
+    void el.offsetWidth;
+    el.classList.add("is-pop");
+    if (this._tapPulseTimer) clearTimeout(this._tapPulseTimer);
+    this._tapPulseTimer = setTimeout(() => {
+      el.hidden = true;
+    }, 520);
+  }
+
   resetBlankSheet() {
     this.canvasEngine.clearAll();
-    this.canvasEngine.setPaper("paper-blank");
     this.canvasEngine.resetView();
     this.scheduleAutosave();
-    this.showToast("📄 Hoja en blanco lista");
+    this.showToast("📄 Hoja limpia en Inicio (0,0)");
   }
 
   updateAirViewRing(d) {

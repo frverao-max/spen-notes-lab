@@ -7,7 +7,7 @@
  * - Modo Hover 2s opcional desde Hoja ▾
  */
 
-import { PEN_CATALOG, SEMANTIC_COLORS, getPenProfile } from "../03-motor-lapices/pen-engine.mjs?v=7";
+import { PEN_CATALOG, SEMANTIC_COLORS, getPenProfile } from "../03-motor-lapices/pen-engine.mjs?v=8";
 
 const VISUAL_META = {
   "graphite-fine": { kind: "pencil", body: "#d6b27c", tip: "#8b929e", tag: "2H" },
@@ -116,8 +116,31 @@ const PAPER_ITEMS = [
   { id: "dotted", label: "Punteado" },
   { id: "lined", label: "Rayado" },
   { id: "grid", label: "Cuadrícula" },
+  { id: "ecg", label: "ECG" },
   { id: "dark-board", label: "Pizarra" },
 ];
+
+/**
+ * Update numeric slider labels & SVG preview stroke in-place WITHOUT tearing down DOM mid-drag!
+ */
+export function syncLiveSliderReadouts(container, st) {
+  if (!container) return;
+  const setTxt = (sel, txt) => {
+    const el = container.querySelector(sel);
+    if (el) el.textContent = txt;
+  };
+  setTxt('[data-val="size"]', `${st.size.toFixed(1)} px`);
+  setTxt('[data-val="press"]', `${Math.round((st.pressureInfluence ?? 0.8) * 100)}%`);
+  setTxt('[data-val="smooth"]', `${Math.round((st.smoothing ?? 0.55) * 100)}%`);
+  setTxt('[data-val="taper"]', `${Math.round((st.taper ?? 0.5) * 100)}%`);
+  setTxt('[data-val="opacity"]', `${Math.round((st.opacity ?? 0.98) * 100)}%`);
+
+  container.querySelectorAll('[data-preview-path]').forEach((path) => {
+    path.setAttribute("stroke", st.color);
+    path.setAttribute("stroke-width", String(Math.min(18, Math.max(0.6, st.size))));
+    path.setAttribute("stroke-opacity", String(st.opacity ?? 0.98));
+  });
+}
 
 /**
  * Shared dropdown panel HTML used by BOTH the Fixed Top Menu and the Floating 3-Tap Popup.
@@ -129,29 +152,76 @@ export function buildDropdownPanelHtml(tab, st) {
     const activeProf = getPenProfile(st.penId);
     const pressPct = Math.round((st.pressureInfluence ?? activeProf.pressureInfluence) * 100);
     const smoothPct = Math.round((st.smoothing ?? activeProf.smoothing) * 100);
+    const taperPct = Math.round((st.taper ?? activeProf.taperEnd ?? 0.4) * 100);
+    const opPct = Math.round((st.opacity ?? activeProf.opacity ?? 0.98) * 100);
+    const favs = st.favorites || [];
+
     return `
-      <div class="qp2-dropdown">
+      <div class="qp2-dropdown qp2-dropdown-pens">
         <div class="qp2-dd-head">
-          <strong>Lápices, Grafito y Pluma</strong>
-          <span>${activeProf.label}</span>
+          <strong>${activeProf.label} <small class="qp2-head-sub">· recuerda tu ajuste</small></strong>
+          <div class="qp2-head-actions">
+            <button type="button" class="qp2-mini-pill is-save" data-act="save-fav" title="Guardar este lápiz personalizado en tus favoritos">💾 Guardar</button>
+            <button type="button" class="qp2-mini-pill" data-act="reset-pen" title="Restaurar este lápiz a sus valores base">↺</button>
+          </div>
         </div>
+
+        <div class="qp2-fav-strip" aria-label="Lápices guardados">
+          <span class="qp2-fav-tag">⭐</span>
+          ${favs
+            .map((f) => {
+              const active = st.activeFavId === f.id;
+              return `<div class="qp2-fav-chip ${active ? "is-selected" : ""}">
+                <button type="button" class="qp2-fav-main" data-load-fav="${f.id}" title="${f.name} (${f.size.toFixed(1)}px)">
+                  <span class="qp2-fav-dot" style="background:${f.color};"></span>
+                  <span>${f.name}</span>
+                </button>
+                <button type="button" class="qp2-fav-del" data-del-fav="${f.id}" title="Quitar guardado">×</button>
+              </div>`;
+            })
+            .join("")}
+        </div>
+
         <div class="qp2-pen-tray">
           ${PEN_CATALOG.map((p) => {
             const sel = st.toolMode === "draw" && st.penId === p.id;
-            return `<button type="button" class="qp2-pen-item ${sel ? "is-selected" : ""}" data-pick-pen="${p.id}" title="${p.label}">
-              ${renderPenIllustrationSvg(p.id, p.family === "highlighter" ? "#fde047" : st.color, 46)}
+            const mem = st.penProfiles?.[p.id];
+            const penColor = p.family === "highlighter" ? "#fde047" : (mem?.color || st.color);
+            const penSize = mem?.size ?? p.baseSize;
+            return `<button type="button" class="qp2-pen-item ${sel ? "is-selected" : ""}" data-pick-pen="${p.id}" title="${p.label} (${penSize.toFixed(1)} px)">
+              ${renderPenIllustrationSvg(p.id, penColor, 42)}
               <span>${getPenShortTag(p.id)}</span>
+              <small class="qp2-pen-sz">${penSize.toFixed(1)}</small>
             </button>`;
           }).join("")}
         </div>
-        <div class="qp2-mini-sliders">
+
+        <div class="qp2-preview-strip qp2-preview-compact">
+          <svg width="280" height="22" viewBox="0 0 280 22">
+            <path data-preview-path="1" d="M12 15 Q 72 2, 140 12 T 268 10" stroke="${st.color}" stroke-width="${Math.min(18, Math.max(0.6, st.size))}" stroke-opacity="${st.opacity ?? activeProf.opacity}" fill="none" stroke-linecap="round"/>
+          </svg>
+        </div>
+
+        <div class="qp2-tune-grid">
           <label>
-            <span>Presión <b>${pressPct}%</b></span>
-            <input data-sl="press" type="range" min="0" max="100" value="${pressPct}" />
+            <span>Grosor <b data-val="size">${st.size.toFixed(1)} px</b></span>
+            <input data-sl="size" type="range" min="${activeProf.minSize || 0.4}" max="${Math.min(24, activeProf.maxSize || 20)}" step="0.1" value="${st.size}" />
           </label>
           <label>
-            <span>Fluidez <b>${smoothPct}%</b></span>
-            <input data-sl="smooth" type="range" min="0" max="90" value="${smoothPct}" />
+            <span>Fluidez <b data-val="smooth">${smoothPct}%</b></span>
+            <input data-sl="smooth" type="range" min="0" max="90" step="1" value="${smoothPct}" />
+          </label>
+          <label>
+            <span>Presión <b data-val="press">${pressPct}%</b></span>
+            <input data-sl="press" type="range" min="0" max="100" step="1" value="${pressPct}" />
+          </label>
+          <label>
+            <span>Punta afilada <b data-val="taper">${taperPct}%</b></span>
+            <input data-sl="taper" type="range" min="0" max="100" step="1" value="${taperPct}" />
+          </label>
+          <label class="qp2-tune-wide">
+            <span>Opacidad tinta <b data-val="opacity">${opPct}%</b></span>
+            <input data-sl="opacity" type="range" min="25" max="100" step="1" value="${opPct}" />
           </label>
         </div>
       </div>`;
@@ -180,30 +250,34 @@ export function buildDropdownPanelHtml(tab, st) {
   }
 
   if (tab === "size") {
-    const presets = [1.2, 2.2, 3.6, 6.2, 12];
+    const presets = [0.8, 1.3, 1.8, 2.8, 4.5, 8.0];
     return `
       <div class="qp2-dropdown">
         <div class="qp2-dd-head">
-          <strong>Grosor del trazo</strong>
-          <span class="qp2-mono">${st.size.toFixed(1)} px</span>
+          <strong>Grosor del lápiz actual</strong>
+          <div class="qp2-step-ctrl">
+            <button type="button" class="qp2-step-btn" data-sz-step="-0.2" title="Más fino (−0.2 px)">−</button>
+            <span class="qp2-mono" data-val="size">${st.size.toFixed(1)} px</span>
+            <button type="button" class="qp2-step-btn" data-sz-step="0.2" title="Más grueso (+0.2 px)">+</button>
+          </div>
         </div>
         <div class="qp2-size-row">
           <div class="qp2-size-dots">
             ${presets
               .map((v) => {
-                const dot = Math.min(18, Math.max(4, Math.round(v * 2.1)));
-                const sel = Math.abs(st.size - v) < 0.35;
+                const dot = Math.min(18, Math.max(4, Math.round(v * 2.2)));
+                const sel = Math.abs(st.size - v) < 0.22;
                 return `<button type="button" class="qp2-dot-btn ${sel ? "is-selected" : ""}" data-pick-sz="${v}" title="${v} px">
                   <span style="width:${dot}px;height:${dot}px;background:${st.color};"></span>
                 </button>`;
               })
               .join("")}
           </div>
-          <input data-sl="size" type="range" min="0.6" max="24" step="0.2" value="${st.size}" />
+          <input data-sl="size" type="range" min="0.4" max="24" step="0.1" value="${st.size}" />
         </div>
         <div class="qp2-preview-strip">
-          <svg width="240" height="22" viewBox="0 0 240 22">
-            <path d="M10 15 Q 68 2, 120 12 T 230 10" stroke="${st.color}" stroke-width="${Math.min(18, st.size)}" fill="none" stroke-linecap="round"/>
+          <svg width="260" height="22" viewBox="0 0 260 22">
+            <path data-preview-path="1" d="M10 15 Q 72 2, 130 12 T 250 10" stroke="${st.color}" stroke-width="${Math.min(18, Math.max(0.6, st.size))}" stroke-opacity="${st.opacity ?? 0.98}" fill="none" stroke-linecap="round"/>
           </svg>
         </div>
       </div>`;
@@ -214,7 +288,7 @@ export function buildDropdownPanelHtml(tab, st) {
       <div class="qp2-dropdown">
         <div class="qp2-dd-head">
           <strong>Colores y Destacadores</strong>
-          <span>1 toque cambia tinta</span>
+          <span>Se guarda en tu lápiz actual</span>
         </div>
         <div class="qp2-color-grid">
           ${SEMANTIC_COLORS.map((c) => {
@@ -249,21 +323,57 @@ export function buildDropdownPanelHtml(tab, st) {
 
   if (tab === "sheet") {
     const mode = st.popupTriggerMode || "triple-tap";
+    const sp = st.paperSpacing || 28;
+    const op = st.paperOpacity || 1.0;
+    const spacings = [
+      { v: 20, l: "20" },
+      { v: 28, l: "28" },
+      { v: 38, l: "38" },
+      { v: 50, l: "50" },
+    ];
+    const intensities = [
+      { v: 0.55, l: "Suave" },
+      { v: 1.0, l: "Normal" },
+      { v: 1.65, l: "Nítida" },
+    ];
+
     return `
-      <div class="qp2-dropdown">
+      <div class="qp2-dropdown qp2-dropdown-sheet">
         <div class="qp2-dd-head">
-          <strong>Plantilla Infinita y Ventana Emergente</strong>
-          <span>Sin aperturas accidentales</span>
+          <strong>Hoja Infinita (→ ∞ · ↓ ∞)</strong>
+          <span>Límite fijo Izq. y Sup.</span>
         </div>
-        <div class="qp2-paper-grid">
+        <div class="qp2-paper-grid qp2-paper-grid-7">
           ${PAPER_ITEMS.map((p) => `<button type="button" class="qp2-paper-pill ${st.paperId === p.id ? "is-selected" : ""}" data-pick-paper="${p.id}">${p.label}</button>`).join("")}
         </div>
+
+        <div class="qp2-sheet-tune">
+          <div class="qp2-hover-row">
+            <span class="qp2-trigger-lbl">Espaciado:</span>
+            <div class="qp2-seg">
+              ${spacings.map((s) => `<button type="button" class="${sp === s.v ? "is-selected" : ""}" data-paper-sp="${s.v}">${s.l}</button>`).join("")}
+            </div>
+            <label class="qp2-inline-chk"><input data-chk="margin-line" type="checkbox" ${st.showMarginLine ? "checked" : ""} /> Margen</label>
+          </div>
+          <div class="qp2-hover-row">
+            <span class="qp2-trigger-lbl">Guías:</span>
+            <div class="qp2-seg">
+              ${intensities.map((it) => `<button type="button" class="${Math.abs(op - it.v) < 0.15 ? "is-selected" : ""}" data-paper-op="${it.v}">${it.l}</button>`).join("")}
+            </div>
+            <div class="qp2-seg">
+              <button type="button" data-act="zoom-out" title="Alejar">−</button>
+              <button type="button" data-act="zoom-origin" title="Volver a Inicio 100%">↖ 100%</button>
+              <button type="button" data-act="zoom-in" title="Acercar">+</button>
+            </div>
+          </div>
+        </div>
+
         <div class="qp2-hover-row">
-          <span class="qp2-trigger-lbl">Ventana emergente:</span>
+          <span class="qp2-trigger-lbl">Emergente:</span>
           <div class="qp2-seg">
-            <button type="button" class="${mode === "triple-tap" ? "is-selected" : ""}" data-trigger-mode="triple-tap">3 toques lápiz</button>
+            <button type="button" class="${mode === "triple-tap" ? "is-selected" : ""}" data-trigger-mode="triple-tap">3 toques</button>
             <button type="button" class="${mode === "hover-2s" ? "is-selected" : ""}" data-trigger-mode="hover-2s">Hover 2s</button>
-            <button type="button" class="${mode === "off" ? "is-selected" : ""}" data-trigger-mode="off">Apagada</button>
+            <button type="button" class="${mode === "off" ? "is-selected" : ""}" data-trigger-mode="off">Off</button>
           </div>
           <div class="qp2-seg">
             <button type="button" class="${st.handedness !== "left" ? "is-selected" : ""}" data-hand="right">Diestro</button>
@@ -271,9 +381,9 @@ export function buildDropdownPanelHtml(tab, st) {
           </div>
         </div>
         <div class="qp2-sheet-actions">
-          <button type="button" class="qp2-act-btn is-teal" data-act="copy-ai">📋 Copiar PNG HD para IA</button>
-          <button type="button" class="qp2-act-btn" data-act="crop-ai">✂ Recortar zona</button>
-          <button type="button" class="qp2-act-btn is-danger" data-act="clear-sheet">Limpiar hoja</button>
+          <button type="button" class="qp2-act-btn is-teal" data-act="copy-ai">📋 Copiar HD IA</button>
+          <button type="button" class="qp2-act-btn" data-act="crop-ai">✂ Recortar</button>
+          <button type="button" class="qp2-act-btn is-danger" data-act="clear-sheet">Limpiar</button>
         </div>
       </div>`;
   }
@@ -281,27 +391,66 @@ export function buildDropdownPanelHtml(tab, st) {
   return "";
 }
 
-export function bindDropdownPanelEvents(container, cb = {}, onAutoClose = null) {
+export function bindDropdownPanelEvents(container, cb = {}, onAutoClose = null, { autoCloseOnPen = false } = {}) {
   container.querySelectorAll("[data-pick-pen]").forEach((btn) => {
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
       if (cb.onSelectPen) cb.onSelectPen(btn.dataset.pickPen);
+      if (autoCloseOnPen && onAutoClose) onAutoClose();
+    });
+  });
+
+  container.querySelectorAll("[data-load-fav]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (cb.onLoadFavorite) cb.onLoadFavorite(btn.dataset.loadFav);
       if (onAutoClose) onAutoClose();
     });
   });
 
-  const pressSl = container.querySelector('[data-sl="press"]');
-  if (pressSl) {
-    pressSl.addEventListener("input", (e) => {
-      if (cb.onUpdatePenParams) cb.onUpdatePenParams({ pressureInfluence: Number(e.target.value) / 100 });
+  container.querySelectorAll("[data-del-fav]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (cb.onDeleteFavorite) cb.onDeleteFavorite(btn.dataset.delFav);
     });
-  }
-  const smoothSl = container.querySelector('[data-sl="smooth"]');
-  if (smoothSl) {
-    smoothSl.addEventListener("input", (e) => {
-      if (cb.onUpdatePenParams) cb.onUpdatePenParams({ smoothing: Number(e.target.value) / 100 });
+  });
+
+  const bindRange = (sel, handler) => {
+    const el = container.querySelector(sel);
+    if (!el) return;
+    el.addEventListener("pointerdown", (e) => e.stopPropagation());
+    el.addEventListener("input", (e) => {
+      e.stopPropagation();
+      handler(Number(e.target.value), true);
     });
-  }
+    el.addEventListener("change", (e) => {
+      e.stopPropagation();
+      handler(Number(e.target.value), false);
+    });
+  };
+
+  bindRange('[data-sl="size"]', (val, live) => {
+    if (cb.onSelectSize) cb.onSelectSize(val, live);
+  });
+  bindRange('[data-sl="press"]', (val, live) => {
+    if (cb.onUpdatePenParams) cb.onUpdatePenParams({ pressureInfluence: val / 100 }, live);
+  });
+  bindRange('[data-sl="smooth"]', (val, live) => {
+    if (cb.onUpdatePenParams) cb.onUpdatePenParams({ smoothing: val / 100 }, live);
+  });
+  bindRange('[data-sl="taper"]', (val, live) => {
+    if (cb.onUpdatePenParams) cb.onUpdatePenParams({ taper: val / 100 }, live);
+  });
+  bindRange('[data-sl="opacity"]', (val, live) => {
+    if (cb.onUpdatePenParams) cb.onUpdatePenParams({ opacity: val / 100 }, live);
+  });
+
+  container.querySelectorAll("[data-sz-step]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (cb.onStepSize) cb.onStepSize(Number(btn.dataset.szStep));
+    });
+  });
 
   container.querySelectorAll("[data-er-mode]").forEach((btn) => {
     btn.addEventListener("click", (e) => {
@@ -314,16 +463,9 @@ export function bindDropdownPanelEvents(container, cb = {}, onAutoClose = null) 
   container.querySelectorAll("[data-pick-sz]").forEach((btn) => {
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
-      if (cb.onSelectSize) cb.onSelectSize(Number(btn.dataset.pickSz));
+      if (cb.onSelectSize) cb.onSelectSize(Number(btn.dataset.pickSz), false);
     });
   });
-
-  const sizeSl = container.querySelector('[data-sl="size"]');
-  if (sizeSl) {
-    sizeSl.addEventListener("input", (e) => {
-      if (cb.onSelectSize) cb.onSelectSize(Number(e.target.value));
-    });
-  }
 
   container.querySelectorAll("[data-pick-col]").forEach((btn) => {
     btn.addEventListener("click", (e) => {
@@ -353,10 +495,31 @@ export function bindDropdownPanelEvents(container, cb = {}, onAutoClose = null) 
     });
   }
 
+  const marginChk = container.querySelector('[data-chk="margin-line"]');
+  if (marginChk) {
+    marginChk.addEventListener("change", (e) => {
+      if (cb.onUpdatePaperConfig) cb.onUpdatePaperConfig({ showMarginLine: e.target.checked });
+    });
+  }
+
   container.querySelectorAll("[data-pick-paper]").forEach((btn) => {
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
       if (cb.onSelectPaper) cb.onSelectPaper(btn.dataset.pickPaper);
+    });
+  });
+
+  container.querySelectorAll("[data-paper-sp]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (cb.onUpdatePaperConfig) cb.onUpdatePaperConfig({ paperSpacing: Number(btn.dataset.paperSp) });
+    });
+  });
+
+  container.querySelectorAll("[data-paper-op]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (cb.onUpdatePaperConfig) cb.onUpdatePaperConfig({ paperOpacity: Number(btn.dataset.paperOp) });
     });
   });
 
@@ -377,8 +540,11 @@ export function bindDropdownPanelEvents(container, cb = {}, onAutoClose = null) 
   container.querySelectorAll("[data-act]").forEach((btn) => {
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
-      if (cb.onAction) cb.onAction(btn.dataset.act);
-      if (onAutoClose) onAutoClose();
+      const act = btn.dataset.act;
+      if (cb.onAction) cb.onAction(act);
+      if (onAutoClose && act !== "save-fav" && act !== "reset-pen" && act !== "zoom-in" && act !== "zoom-out" && act !== "zoom-origin") {
+        onAutoClose();
+      }
     });
   });
 }
@@ -391,20 +557,29 @@ export class HandSafeQuickPopup {
     this.visible = false;
     this.lastAnchor = null;
     this.openTab = null;
+    this.openBelow = false;
 
     this.activeState = {
       penId: "fountain",
       color: "#14181f",
-      size: 2.6,
+      size: 1.8,
       toolMode: "draw",
       shapeType: "line",
       rulerActive: false,
       paperId: "paper-blank",
-      pressureInfluence: 0.94,
-      smoothing: 0.52,
+      paperSpacing: 28,
+      paperOpacity: 1.0,
+      showMarginLine: false,
+      pressureInfluence: 0.82,
+      smoothing: 0.6,
+      taper: 0.68,
+      opacity: 0.98,
       popupTriggerMode: "triple-tap",
       holdToSnap: true,
       handedness: "right",
+      canUndo: false,
+      favorites: [],
+      penProfiles: {},
     };
 
     this.el = document.createElement("aside");
@@ -418,14 +593,27 @@ export class HandSafeQuickPopup {
     this._bindOutsideClose();
   }
 
-  syncState(state) {
+  syncState(state, { liveSlider = false } = {}) {
     this.activeState = { ...this.activeState, ...state };
-    if (this.visible) this.render();
+    if (!this.visible) return;
+    if (liveSlider) {
+      syncLiveSliderReadouts(this.el, this.activeState);
+      const dot = this.el.querySelector(".qp2-sz-dot");
+      if (dot) {
+        const dotPx = Math.max(5, Math.min(15, Math.round(this.activeState.size * 2.1)));
+        dot.style.width = `${dotPx}px`;
+        dot.style.height = `${dotPx}px`;
+      }
+      return;
+    }
+    this.render();
   }
 
   openAt(clientX, clientY, triggerSource = "triple-tap") {
     this.visible = true;
     this.openTab = null;
+    // Si abres cerca de la mitad superior de la hoja, los desplegables abren hacia ABAJO para nunca tapar el menú ni recortarse
+    this.openBelow = clientY < Math.max(300, window.innerHeight * 0.45);
     this.el.hidden = false;
     this.render();
 
@@ -439,26 +627,36 @@ export class HandSafeQuickPopup {
 
   _positionNear(clientX, clientY) {
     const rect = this.el.getBoundingClientRect();
-    const boxW = Math.max(260, rect.width || 460);
-    const boxH = Math.max(52, rect.height || 60);
+    const boxW = Math.max(260, rect.width || 480);
+    const boxH = Math.max(50, rect.height || 58);
     const vw = window.innerWidth;
     const vh = window.innerHeight;
 
+    let x = Math.max(12, Math.min(vw - boxW - 12, clientX - boxW * 0.5));
+    let y;
+    if (this.openBelow) {
+      y = Math.max(66, Math.min(vh - boxH - 14, clientY + 14));
+    } else {
+      y = Math.max(66, Math.min(vh - boxH - 14, clientY - boxH - 16));
+    }
+
     let anchor = {
-      x: Math.max(12, Math.min(vw - boxW - 12, clientX - boxW * 0.5)),
-      y: Math.max(66, Math.min(vh - boxH - 20, clientY - boxH - 18)),
-      quadrant: "top-center",
+      x,
+      y,
+      quadrant: this.openBelow ? "below-pen" : "above-pen",
       occluded: false,
       occlusionPx2: 0,
-      hand: "right",
+      hand: this.activeState.handedness || "right",
     };
 
-    if (this.spenEngine) {
-      anchor = this.spenEngine.computeSafePopupPosition(clientX, clientY, boxW, boxH, vw, vh, {
+    if (this.spenEngine && !this.openTab) {
+      const safe = this.spenEngine.computeSafePopupPosition(clientX, clientY, boxW, boxH, vw, vh, {
         gap: 18,
         pad: 12,
       });
-      anchor.y = Math.max(66, anchor.y);
+      anchor.x = Math.max(12, Math.min(vw - boxW - 12, safe.x));
+      anchor.y = Math.max(66, Math.min(vh - boxH - 14, this.openBelow ? Math.max(66, clientY + 14) : safe.y));
+      anchor.quadrant = safe.quadrant;
       const check = this.spenEngine.measurePopupOcclusion(
         { left: anchor.x, top: anchor.y, right: anchor.x + boxW, bottom: anchor.y + boxH },
         clientX,
@@ -526,9 +724,14 @@ export class HandSafeQuickPopup {
         <button type="button" class="qp2-tab ${this.openTab === "sheet" ? "is-open" : ""}" data-tab="sheet">
           <span>Hoja</span><em>▾</em>
         </button>
+        <span class="top-dd-sep"></span>
+        <button type="button" class="mini-icon-btn" data-pop-act="undo" ${st.canUndo ? "" : "disabled"} title="Deshacer">↶</button>
+        <button type="button" class="mini-icon-btn" data-pop-act="close" title="Cerrar ventana">✕</button>
       </div>`;
 
-    this.el.innerHTML = `${buildDropdownPanelHtml(this.openTab, st)}${barHtml}`;
+    const ddHtml = buildDropdownPanelHtml(this.openTab, st);
+    this.el.classList.toggle("is-below", this.openBelow);
+    this.el.innerHTML = this.openBelow ? `${barHtml}${ddHtml}` : `${ddHtml}${barHtml}`;
 
     this.el.querySelectorAll("[data-tab]").forEach((btn) => {
       btn.addEventListener("click", (e) => {
@@ -540,6 +743,14 @@ export class HandSafeQuickPopup {
       });
     });
 
-    bindDropdownPanelEvents(this.el, this.callbacks, () => this.close());
+    this.el.querySelectorAll("[data-pop-act]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (btn.dataset.popAct === "undo" && this.callbacks.onAction) this.callbacks.onAction("undo");
+        else if (btn.dataset.popAct === "close") this.close();
+      });
+    });
+
+    bindDropdownPanelEvents(this.el, this.callbacks, () => this.close(), { autoCloseOnPen: false });
   }
 }

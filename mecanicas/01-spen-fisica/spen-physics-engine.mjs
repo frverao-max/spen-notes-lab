@@ -45,7 +45,7 @@ class LowPassFilter {
  * Smooths slow micro-movements without introducing lag during fast gestures.
  */
 export class OneEuroFilter2D {
-  constructor({ minCutoff = 1.4, beta = 0.015, dCutoff = 1.0 } = {}) {
+  constructor({ minCutoff = 6.5, beta = 0.085, dCutoff = 1.5 } = {}) {
     this.minCutoff = minCutoff;
     this.beta = beta;
     this.dCutoff = dCutoff;
@@ -418,13 +418,14 @@ export class HandOcclusionModel {
         ];
 
     const topSafePad = Math.max(pad, 54);
+    const bottomSafePad = Math.max(pad, 64);
     let best = null;
     let bestScore = Infinity;
 
     for (let idx = 0; idx < candidates.length; idx++) {
       const c = candidates[idx];
       const clampedX = clamp(c.x, pad, Math.max(pad, viewportW - boxW - pad));
-      const clampedY = clamp(c.y, topSafePad, Math.max(topSafePad, viewportH - boxH - pad));
+      const clampedY = clamp(c.y, topSafePad, Math.max(topSafePad, viewportH - boxH - bottomSafePad));
       const rect = { left: clampedX, top: clampedY, right: clampedX + boxW, bottom: clampedY + boxH };
 
       const occ = this.measureOcclusion(rect, tipX, tipY, tiltX, tiltY);

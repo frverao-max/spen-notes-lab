@@ -161,6 +161,7 @@ class SPenNotesLabApp {
       document.getElementById("doc-title").value = saved.title || "Cuaderno S-Pen Lab";
       this.canvasEngine.strokes = saved.strokes;
       if (saved.paperId) this.canvasEngine.setPaper(saved.paperId);
+      this.canvasEngine.markStaticDirty();
       this.canvasEngine.requestRender();
       this.canvasEngine._emitState();
       this.refreshLiveAIAnalysis();
@@ -417,6 +418,7 @@ class SPenNotesLabApp {
     document.getElementById("btn-sel-delete").addEventListener("click", () => this.canvasEngine.deleteSelection());
     document.getElementById("btn-sel-clear").addEventListener("click", () => {
       this.canvasEngine.selectedIds.clear();
+      this.canvasEngine.markStaticDirty();
       this.canvasEngine.setPenConfig({ toolMode: "draw" });
     });
 
@@ -855,10 +857,14 @@ class SPenNotesLabApp {
       rulerActive: this.canvasEngine.ruler.active,
     });
 
-    this._renderFavoritesBar();
-    this._renderPenLabCatalog();
-    this._renderSemanticColors();
-    this._syncPenLabSliders();
+    const uiKey = `${st.penId}|${st.color}|${st.size.toFixed(2)}|${st.toolMode}|${this.activeFavoriteId}`;
+    if (this._lastUiKey !== uiKey) {
+      this._lastUiKey = uiKey;
+      this._renderFavoritesBar();
+      this._renderPenLabCatalog();
+      this._renderSemanticColors();
+      this._syncPenLabSliders();
+    }
     this.updateStatusDock();
   }
 

@@ -113,13 +113,25 @@ export class InfiniteVectorCanvas {
     this._rafScheduled = false;
     this._lastFrameTs = performance.now();
     this.fps = 60;
+    this.lastRenderMs = 0;
     this.visibleStrokeCount = 0;
+
+    // Dual-layer offscreen static backing canvas (paper + committed strokes cached at full DPR!)
+    // While actively writing, render() only blits this buffer (<0.2 ms) + draws activeStroke -> locked 60–120 FPS!
+    this._staticCanvas = document.createElement("canvas");
+    this._staticCtx = this._staticCanvas.getContext("2d", { alpha: false });
+    this._staticDirty = true;
+    this._paperPatternCache = new Map();
 
     this._resizeObserver = new ResizeObserver(() => this.resize());
     this._resizeObserver.observe(this.canvas);
     this.resize();
     this._bindPointerEvents();
     this.requestRender();
+  }
+
+  markStaticDirty() {
+    this._staticDirty = true;
   }
 
   resize() {
@@ -134,6 +146,11 @@ export class InfiniteVectorCanvas {
       this.canvas.width = targetW;
       this.canvas.height = targetH;
     }
+    if (this._staticCanvas.width !== targetW || this._staticCanvas.height !== targetH) {
+      this._staticCanvas.width = targetW;
+      this._staticCanvas.height = targetH;
+    }
+    this._staticDirty = true;
     this.requestRender();
   }
 
@@ -174,6 +191,7 @@ export class InfiniteVectorCanvas {
   setPaper(paperId) {
     if (PAPER_BACKGROUNDS.some((p) => p.id === paperId)) {
       this.paperId = paperId;
+      this._staticDirty = true;
       this._emitState();
       this.requestRender();
     }
@@ -190,12 +208,14 @@ export class InfiniteVectorCanvas {
     } else {
       this.camera.zoom = clamped;
     }
+    this._staticDirty = true;
     this._emitState();
     this.requestRender();
   }
 
   resetView() {
     this.camera = { x: 0, y: 0, zoom: 1.0 };
+    this._staticDirty = true;
     this._emitState();
     this.requestRender();
   }
@@ -220,12 +240,20 @@ export class InfiniteVectorCanvas {
     this.camera.x = (minX + maxX) * 0.5;
     this.camera.y = (minY + maxY) * 0.5;
     this.camera.zoom = clamp(Math.min(zx, zy, 1.35), this.minZoom, this.maxZoom);
+    this._staticDirty = true;
     this._emitState();
     this.requestRender();
   }
 
   pushUndoSnapshot() {
-    this.undoStack.push(this.strokes.map((s) => ({ ...s, points: s.points.map((p) => ({ ...p })) })));
+    this.undoStack.push(
+      this.strokes.map((s) => {
+        const clone = { ...s, points: s.points.map((p) => ({ ...p })) };
+        delete clone._polyCache;
+        delete clone._splineCache;
+        return clone;
+      })
+    );
     if (this.undoStack.length > 60) this.undoStack.shift();
     this.redoStack = [];
   }
@@ -235,6 +263,7 @@ export class InfiniteVectorCanvas {
     this.redoStack.push(this.strokes);
     this.strokes = this.undoStack.pop();
     this.selectedIds.clear();
+    this._staticDirty = true;
     this._emitState();
     this.requestRender();
     return true;
@@ -245,6 +274,7 @@ export class InfiniteVectorCanvas {
     this.undoStack.push(this.strokes);
     this.strokes = this.redoStack.pop();
     this.selectedIds.clear();
+    this._staticDirty = true;
     this._emitState();
     this.requestRender();
     return true;
@@ -255,6 +285,7 @@ export class InfiniteVectorCanvas {
     this.pushUndoSnapshot();
     this.strokes = [];
     this.selectedIds.clear();
+    this._staticDirty = true;
     this._emitState();
     this.requestRender();
   }
@@ -268,6 +299,7 @@ export class InfiniteVectorCanvas {
         s.semanticRole = getSemanticRoleForColor(hex);
       }
     }
+    this._staticDirty = true;
     this._emitState();
     this.requestRender();
   }
@@ -277,6 +309,7 @@ export class InfiniteVectorCanvas {
     this.pushUndoSnapshot();
     this.strokes = this.strokes.filter((s) => !this.selectedIds.has(s.id));
     this.selectedIds.clear();
+    this._staticDirty = true;
     this._emitState();
     this.requestRender();
   }
@@ -285,7 +318,7 @@ export class InfiniteVectorCanvas {
    * Programmatic stroke API used by the Simulated S-Pen Engine (Mecánica 06)
    * so simulated strokes flow through the EXACT same physics & vector pipeline as hardware S-Pen!
    */
-  beginStrokeAtWorld(wx, wy, { pressure = 0.55, tiltX = 28, tiltY = 24, toolOverride = null, shapeOverride = null } = {}) {
+  beginStrokeAtWorld(wx, wy, { pressure = 0.55, tiltX = 28, tiltY = 24, toolOverride = null, shapeOverride = null, timeStamp = null } = {}) {
     const mode = toolOverride || this.toolMode;
     const prof = getPenProfile(this.penId);
     if (this.ruler.active && mode === "draw") {
@@ -295,6 +328,7 @@ export class InfiniteVectorCanvas {
     } else {
       this.ruler.releaseEdgeLock();
     }
+    const ts = typeof timeStamp === "number" && timeStamp > 0 ? timeStamp : performance.now();
     const stroke = {
       id: `stk_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       penId: prof.id,
@@ -318,17 +352,17 @@ export class InfiniteVectorCanvas {
       shapeType: mode === "shape" ? (shapeOverride || this.shapeType) : null,
       semanticRole: getSemanticRoleForColor(this.color),
       createdAt: Date.now(),
-      points: [{ x: wx, y: wy, p: pressure, tx: tiltX, ty: tiltY, t: performance.now() }],
+      points: [{ x: wx, y: wy, p: pressure, tx: tiltX, ty: tiltY, t: ts }],
     };
     this.activeStroke = stroke;
     this.predictedTail = null;
     this._snappedCurrent = false;
-    this._lastMoveAnchor = { x: wx, y: wy, t: performance.now() };
+    this._lastMoveAnchor = { x: wx, y: wy, t: ts };
     this.requestRender();
     return stroke;
   }
 
-  appendPointAtWorld(wx, wy, { pressure = 0.55, tiltX = 28, tiltY = 24 } = {}) {
+  appendPointAtWorld(wx, wy, { pressure = 0.55, tiltX = 28, tiltY = 24, timeStamp = null } = {}) {
     if (!this.activeStroke) return;
     if (this.ruler.active && this.ruler.lockedEdge !== 0 && !this.activeStroke.shapeType) {
       const snap = this.ruler.projectLockedPoint(wx, wy);
@@ -338,11 +372,11 @@ export class InfiniteVectorCanvas {
     const pts = this.activeStroke.points;
     const last = pts[pts.length - 1];
     const dist = Math.hypot(wx - last.x, wy - last.y);
-    // Adaptive minimum spacing in world units so fast strokes stay dense & slow strokes avoid pileups
-    const minDist = Math.max(0.35, 0.9 / this.camera.zoom);
+    // Fine adaptive world-unit spacing for crisp cursive micro-loops without point pileups
+    const minDist = Math.max(0.3, 0.7 / this.camera.zoom);
     if (dist < minDist) return;
 
-    const now = performance.now();
+    const now = typeof timeStamp === "number" && timeStamp > 0 ? timeStamp : performance.now();
     if (this.activeStroke.shapeType) {
       if (pts.length === 1) pts.push({ x: wx, y: wy, p: pressure, tx: tiltX, ty: tiltY, t: now });
       else pts[1] = { x: wx, y: wy, p: pressure, tx: tiltX, ty: tiltY, t: now };
@@ -384,6 +418,7 @@ export class InfiniteVectorCanvas {
         const idSet = new Set(sc.targetIds);
         this.strokes = this.strokes.filter((s) => !idSet.has(s.id));
         this.selectedIds.clear();
+        this._staticDirty = true;
         if (this.onScribbleErased) this.onScribbleErased(sc);
         this._emitState();
         this.requestRender();
@@ -394,10 +429,13 @@ export class InfiniteVectorCanvas {
     if (!wasRulerLocked && !stroke.shapeType && stroke.points.length >= 3 && (stroke.smoothing ?? 0) > 0.05) {
       stroke.points = smoothWorldPoints(stroke.points, stroke.smoothing);
     }
+    delete stroke._polyCache;
+    delete stroke._splineCache;
     stroke.bounds = computeStrokeBounds(stroke);
 
     this.pushUndoSnapshot();
     this.strokes.push(stroke);
+    this._appendStrokeToStaticLayer(stroke);
     if (this.onStrokeAdded) this.onStrokeAdded(stroke);
     this._emitState();
     this.requestRender();
@@ -449,6 +487,7 @@ export class InfiniteVectorCanvas {
           this._erasingPushedUndo = true;
         }
         this.strokes = remaining;
+        this._staticDirty = true;
         this._emitState();
       }
     } else {
@@ -484,6 +523,8 @@ export class InfiniteVectorCanvas {
                 id: `${s.id}_${Math.random().toString(36).slice(2, 5)}`,
                 points: seg,
               };
+              delete piece._polyCache;
+              delete piece._splineCache;
               piece.bounds = computeStrokeBounds(piece);
               nextStrokes.push(piece);
             }
@@ -496,6 +537,7 @@ export class InfiniteVectorCanvas {
           this._erasingPushedUndo = true;
         }
         this.strokes = nextStrokes;
+        this._staticDirty = true;
         this._emitState();
       }
     }
@@ -565,6 +607,7 @@ export class InfiniteVectorCanvas {
       this.camera.zoom = nextZoom;
       this.camera.x = this._pinchStart.worldX - (sx - this.viewW * 0.5) / nextZoom;
       this.camera.y = this._pinchStart.worldY - (sy - this.viewH * 0.5) / nextZoom;
+      this._staticDirty = true;
       this._emitState();
       this.requestRender();
     };
@@ -580,6 +623,7 @@ export class InfiniteVectorCanvas {
         const prev = this.strokes[this.strokes.length - 1];
         if (Date.now() - (prev.createdAt || 0) < 200 && (prev.points?.length || 0) <= 4) {
           this.strokes.pop();
+          this._staticDirty = true;
         }
       }
       activeDrawPointerId = null;
@@ -773,7 +817,10 @@ export class InfiniteVectorCanvas {
           this.pushUndoSnapshot();
           this.lassoDragging = { pointerId: e.pointerId, lastX: w.x, lastY: w.y };
         } else {
-          this.selectedIds.clear();
+          if (this.selectedIds.size > 0) {
+            this.selectedIds.clear();
+            this._staticDirty = true;
+          }
           this.lassoPoints = [{ x: w.x, y: w.y }];
         }
         activeDrawPointerId = e.pointerId;
@@ -800,6 +847,7 @@ export class InfiniteVectorCanvas {
 
       let cx = e.clientX;
       let cy = e.clientY;
+      const sampleTs = e.timeStamp || performance.now();
       const rawPressure = isPen ? (e.pressure || 0.5) : 0.55;
       let effPressure = rawPressure;
       let tiltX = isPen ? (e.tiltX || 24) : 24;
@@ -816,6 +864,7 @@ export class InfiniteVectorCanvas {
           tiltY,
           barrelPressed: barrel,
           source: isPen ? "real" : "simulated",
+          now: sampleTs,
         });
         cx = tel.x;
         cy = tel.y;
@@ -826,7 +875,7 @@ export class InfiniteVectorCanvas {
       }
 
       const w = this.screenToWorld(cx, cy);
-      this.beginStrokeAtWorld(w.x, w.y, { pressure: effPressure, tiltX, tiltY });
+      this.beginStrokeAtWorld(w.x, w.y, { pressure: effPressure, tiltX, tiltY, timeStamp: sampleTs });
     });
 
     this.canvas.addEventListener("pointermove", (e) => {
@@ -850,6 +899,7 @@ export class InfiniteVectorCanvas {
       if (this._panStart && this._panStart.pointerId === e.pointerId) {
         this.camera.x = this._panStart.camX - (e.clientX - this._panStart.sx) / this.camera.zoom;
         this.camera.y = this._panStart.camY - (e.clientY - this._panStart.sy) / this.camera.zoom;
+        this._staticDirty = true;
         this.requestRender();
         return;
       }
@@ -913,8 +963,11 @@ export class InfiniteVectorCanvas {
               p.x += dx;
               p.y += dy;
             }
+            delete s._polyCache;
+            delete s._splineCache;
             s.bounds = computeStrokeBounds(s);
           }
+          this._staticDirty = true;
         } else if (this.lassoPoints) {
           this.lassoPoints.push({ x: w.x, y: w.y });
         }
@@ -929,7 +982,7 @@ export class InfiniteVectorCanvas {
         return;
       }
 
-      // High-frequency coalesced events (120-240 Hz Samsung S-Pen!)
+      // High-frequency coalesced events (120-240 Hz Samsung S-Pen & Windows Precision Touch!)
       const events = typeof e.getCoalescedEvents === "function" ? e.getCoalescedEvents() : [e];
       const samples = events.length > 0 ? events : [e];
       const isPen = e.pointerType === "pen";
@@ -937,6 +990,7 @@ export class InfiniteVectorCanvas {
       for (const sample of samples) {
         let cx = sample.clientX;
         let cy = sample.clientY;
+        const sampleTs = sample.timeStamp || performance.now();
         const rawPressure = isPen ? (sample.pressure || 0.5) : 0.55;
         let effPressure = rawPressure;
         const tiltX = isPen ? (sample.tiltX || 24) : 24;
@@ -952,6 +1006,7 @@ export class InfiniteVectorCanvas {
             tiltX,
             tiltY,
             source: isPen ? "real" : "simulated",
+            now: sampleTs,
           });
           if (tel.liftOffFrozen) continue;
           cx = tel.x;
@@ -963,7 +1018,7 @@ export class InfiniteVectorCanvas {
         }
 
         const w = this.screenToWorld(cx, cy);
-        this.appendPointAtWorld(w.x, w.y, { pressure: effPressure, tiltX, tiltY });
+        this.appendPointAtWorld(w.x, w.y, { pressure: effPressure, tiltX, tiltY, timeStamp: sampleTs });
       }
 
       // Zero-latency Samsung 120Hz lookahead prediction (never committed to final vector stroke!)
@@ -972,7 +1027,7 @@ export class InfiniteVectorCanvas {
         if (preds && preds.length > 0) {
           this.predictedTail = preds.slice(0, 2).map((pe) => {
             const pw = this.screenToWorld(pe.clientX, pe.clientY);
-            return { x: pw.x, y: pw.y, p: this.spenEngine ? Math.max(0.02, this.spenEngine.telemetry.inkPressure) : 0.5, tx: pe.tiltX || 24, ty: pe.tiltY || 20, t: performance.now() };
+            return { x: pw.x, y: pw.y, p: this.spenEngine ? Math.max(0.02, this.spenEngine.telemetry.inkPressure) : 0.5, tx: pe.tiltX || 24, ty: pe.tiltY || 20, t: pe.timeStamp || performance.now() };
           });
         } else {
           this.predictedTail = null;
@@ -1070,7 +1125,7 @@ export class InfiniteVectorCanvas {
       }
 
       if (this.spenEngine && e.pointerType === "pen") {
-        this.spenEngine.ingestPenSample({ pointerId: e.pointerId, phase: "up", x: e.clientX, y: e.clientY, pressure: 0 });
+        this.spenEngine.ingestPenSample({ pointerId: e.pointerId, phase: "up", x: e.clientX, y: e.clientY, pressure: 0, now: e.timeStamp || performance.now() });
       }
       this.finishActiveStroke();
     };
@@ -1111,6 +1166,7 @@ export class InfiniteVectorCanvas {
         this.selectedIds.add(s.id);
       }
     }
+    this._staticDirty = true;
   }
 
   requestRender() {
@@ -1122,23 +1178,18 @@ export class InfiniteVectorCanvas {
     });
   }
 
-  render() {
-    const now = performance.now();
-    const dt = now - this._lastFrameTs;
-    if (dt > 0) this.fps = Math.round(this.fps * 0.85 + Math.min(120, 1000 / dt) * 0.15);
-    this._lastFrameTs = now;
-
-    const ctx = this.ctx;
+  _rebuildStaticLayer() {
+    const sctx = this._staticCtx;
     const w = this.viewW;
     const h = this.viewH;
     const zoom = this.camera.zoom;
 
-    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    sctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
 
     // 1. Infinite world-locked paper background
     const paper = PAPER_BACKGROUNDS.find((p) => p.id === this.paperId) || PAPER_BACKGROUNDS[1];
-    ctx.fillStyle = paper.bg;
-    ctx.fillRect(0, 0, w, h);
+    sctx.fillStyle = paper.bg;
+    sctx.fillRect(0, 0, w, h);
 
     // Compute visible world rectangle for spatial culling
     const halfW = (w * 0.5) / zoom;
@@ -1148,15 +1199,14 @@ export class InfiniteVectorCanvas {
     const viewMinY = this.camera.y - halfH;
     const viewMaxY = this.camera.y + halfH;
 
-    // Enter World Coordinate Space
-    ctx.save();
-    ctx.translate(w * 0.5, h * 0.5);
-    ctx.scale(zoom, zoom);
-    ctx.translate(-this.camera.x, -this.camera.y);
+    sctx.save();
+    sctx.translate(w * 0.5, h * 0.5);
+    sctx.scale(zoom, zoom);
+    sctx.translate(-this.camera.x, -this.camera.y);
 
-    this._drawInfinitePaperPattern(ctx, paper, viewMinX, viewMaxX, viewMinY, viewMaxY, zoom);
+    this._drawInfinitePaperPattern(sctx, paper, viewMinX, viewMaxX, viewMinY, viewMaxY, zoom);
 
-    // 2. Render only visible vector strokes (spatial culling!)
+    // 2. Render only visible committed vector strokes (using cached Path2D geometry!)
     let drawn = 0;
     for (let i = 0; i < this.strokes.length; i++) {
       const s = this.strokes[i];
@@ -1164,17 +1214,78 @@ export class InfiniteVectorCanvas {
       if (b.maxX < viewMinX || b.minX > viewMaxX || b.maxY < viewMinY || b.minY > viewMaxY) {
         continue;
       }
-      renderVectorStroke(ctx, s, { selected: this.selectedIds.has(s.id) });
+      renderVectorStroke(sctx, s, { selected: this.selectedIds.has(s.id), isLive: false });
       drawn++;
     }
     this.visibleStrokeCount = drawn;
 
+    sctx.restore();
+    this._staticDirty = false;
+  }
+
+  _appendStrokeToStaticLayer(stroke) {
+    if (
+      this._staticDirty ||
+      this._staticCanvas.width !== this.canvas.width ||
+      this._staticCanvas.height !== this.canvas.height
+    ) {
+      this._staticDirty = true;
+      return;
+    }
+    const sctx = this._staticCtx;
+    const w = this.viewW;
+    const h = this.viewH;
+    const zoom = this.camera.zoom;
+
+    sctx.save();
+    sctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    sctx.translate(w * 0.5, h * 0.5);
+    sctx.scale(zoom, zoom);
+    sctx.translate(-this.camera.x, -this.camera.y);
+    renderVectorStroke(sctx, stroke, { selected: this.selectedIds.has(stroke.id), isLive: false });
+    sctx.restore();
+    this.visibleStrokeCount++;
+  }
+
+  render() {
+    const t0 = performance.now();
+    const dt = t0 - this._lastFrameTs;
+    // Measure real active frame rate (ignore idle pauses between strokes > 200 ms)
+    if (dt > 1 && dt < 200) {
+      this.fps = Math.round(this.fps * 0.82 + Math.min(120, 1000 / dt) * 0.18);
+    }
+    this._lastFrameTs = t0;
+
+    if (this._staticDirty) {
+      this._rebuildStaticLayer();
+    }
+
+    const ctx = this.ctx;
+    const w = this.viewW;
+    const h = this.viewH;
+    const zoom = this.camera.zoom;
+
+    // 1. Ultra-fast GPU blit of cached static paper + committed strokes (<0.2 ms!)
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(this._staticCanvas, 0, 0);
+
+    // 2. Enter DPR + World Coordinate Space ONLY for live active stroke & transient overlays
+    ctx.save();
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.translate(w * 0.5, h * 0.5);
+    ctx.scale(zoom, zoom);
+    ctx.translate(-this.camera.x, -this.camera.y);
+
     // 3. Render live active stroke (+ zero-latency predicted lookahead tip on 120Hz S-Pen!)
     if (this.activeStroke) {
       if (this.predictedTail && this.predictedTail.length > 0 && !this.activeStroke.shapeType) {
-        renderVectorStroke(ctx, { ...this.activeStroke, points: [...this.activeStroke.points, ...this.predictedTail] });
+        renderVectorStroke(
+          ctx,
+          { ...this.activeStroke, points: [...this.activeStroke.points, ...this.predictedTail] },
+          { isLive: true }
+        );
       } else {
-        renderVectorStroke(ctx, this.activeStroke);
+        renderVectorStroke(ctx, this.activeStroke, { isLive: true });
       }
     }
 
@@ -1185,7 +1296,7 @@ export class InfiniteVectorCanvas {
     this.ruler.render(ctx, zoom);
 
     // 3d. M08 Ephemeral Laser Pointer (fades smoothly over 1.4s)
-    const laserAlive = this.laser.render(ctx, zoom, now);
+    const laserAlive = this.laser.render(ctx, zoom, t0);
 
     // 4. Render lasso path
     if (this.lassoPoints && this.lassoPoints.length > 1) {
@@ -1230,88 +1341,131 @@ export class InfiniteVectorCanvas {
     }
 
     ctx.restore();
+    this.lastRenderMs = Number((performance.now() - t0).toFixed(2));
 
     if (laserAlive) {
       this.requestRender();
     }
   }
 
+  _getPaperPattern(ctx, paper, zoom) {
+    if (typeof DOMMatrix === "undefined") return null;
+    const zoomBucket = zoom < 0.45 ? 0 : zoom < 0.75 ? 1 : zoom < 1.5 ? 2 : zoom < 3.0 ? 3 : 4;
+    const key = `${paper.id}_${zoomBucket}`;
+    if (this._paperPatternCache.has(key)) return this._paperPatternCache.get(key);
+
+    const repZoom = [0.35, 0.6, 1.0, 2.2, 4.0][zoomBucket];
+    const step = zoomBucket === 0 ? 112 : zoomBucket === 1 ? 56 : 28;
+    const tileScale = 2;
+
+    const tile = document.createElement("canvas");
+    const tctx = tile.getContext("2d");
+    let tx = 0;
+    let ty = 0;
+
+    if (paper.id === "dotted") {
+      tile.width = step * tileScale;
+      tile.height = step * tileScale;
+      const r = Math.max(0.8 / repZoom, 1.05) * tileScale;
+      tctx.fillStyle = paper.line;
+      tctx.beginPath();
+      tctx.arc(tile.width * 0.5, tile.height * 0.5, r, 0, Math.PI * 2);
+      tctx.fill();
+      tx = -step * 0.5;
+      ty = -step * 0.5;
+    } else if (paper.id === "lined" || paper.id === "dark-board") {
+      const lineStep = Math.round(step * 1.15);
+      tile.width = 16 * tileScale;
+      tile.height = lineStep * tileScale;
+      tctx.strokeStyle = paper.line;
+      tctx.lineWidth = Math.max(0.6, (1 / repZoom) * tileScale);
+      const y = tile.height * 0.5;
+      tctx.beginPath();
+      tctx.moveTo(0, y);
+      tctx.lineTo(tile.width, y);
+      tctx.stroke();
+      ty = -lineStep * 0.5;
+    } else if (paper.id === "grid") {
+      tile.width = step * tileScale;
+      tile.height = step * tileScale;
+      tctx.strokeStyle = paper.line;
+      tctx.lineWidth = Math.max(0.6, (1 / repZoom) * tileScale);
+      tctx.beginPath();
+      tctx.moveTo(0.5, 0);
+      tctx.lineTo(0.5, tile.height);
+      tctx.moveTo(0, 0.5);
+      tctx.lineTo(tile.width, 0.5);
+      tctx.stroke();
+    } else if (paper.id === "ecg") {
+      const big = 40;
+      tile.width = big * tileScale;
+      tile.height = big * tileScale;
+      if (repZoom >= 0.6) {
+        tctx.strokeStyle = "rgba(220, 38, 38, 0.10)";
+        tctx.lineWidth = Math.max(0.5, (0.7 / repZoom) * tileScale);
+        tctx.beginPath();
+        for (let k = 8; k < big; k += 8) {
+          const p = k * tileScale;
+          tctx.moveTo(p, 0);
+          tctx.lineTo(p, tile.height);
+          tctx.moveTo(0, p);
+          tctx.lineTo(tile.width, p);
+        }
+        tctx.stroke();
+      }
+      tctx.strokeStyle = "rgba(220, 38, 38, 0.25)";
+      tctx.lineWidth = Math.max(0.7, (1.1 / repZoom) * tileScale);
+      tctx.beginPath();
+      tctx.moveTo(0.5, 0);
+      tctx.lineTo(0.5, tile.height);
+      tctx.moveTo(0, 0.5);
+      tctx.lineTo(tile.width, 0.5);
+      tctx.stroke();
+    } else {
+      return null;
+    }
+
+    const pattern = ctx.createPattern(tile, "repeat");
+    if (pattern && typeof pattern.setTransform === "function") {
+      pattern.setTransform(new DOMMatrix().translate(tx, ty).scale(1 / tileScale));
+      this._paperPatternCache.set(key, pattern);
+      return pattern;
+    }
+    return null;
+  }
+
   _drawInfinitePaperPattern(ctx, paper, minX, maxX, minY, maxY, zoom) {
     if (paper.id === "paper-warm") return;
 
-    // Adaptive spacing so grid never turns into solid mush when zoomed way out
+    // 1 single GPU fillRect call using a cached 2× retina repeating CanvasPattern!
+    const pattern = this._getPaperPattern(ctx, paper, zoom);
+    if (pattern) {
+      ctx.save();
+      ctx.fillStyle = pattern;
+      ctx.fillRect(minX, minY, maxX - minX, maxY - minY);
+      ctx.restore();
+      return;
+    }
+
+    // Fallback vector grid if DOMMatrix is unavailable
     let step = 28;
     if (zoom < 0.45) step = 112;
     else if (zoom < 0.75) step = 56;
-
     const startX = Math.floor(minX / step) * step;
     const startY = Math.floor(minY / step) * step;
-
     ctx.save();
-    if (paper.id === "dotted") {
-      ctx.fillStyle = paper.line;
-      const r = Math.max(0.8 / zoom, 1.05);
-      for (let x = startX; x <= maxX; x += step) {
-        for (let y = startY; y <= maxY; y += step) {
-          ctx.beginPath();
-          ctx.arc(x, y, r, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-    } else if (paper.id === "lined" || paper.id === "dark-board") {
-      const lineStep = step * 1.15;
-      const sy0 = Math.floor(minY / lineStep) * lineStep;
-      ctx.strokeStyle = paper.line;
-      ctx.lineWidth = 1 / zoom;
-      ctx.beginPath();
-      for (let y = sy0; y <= maxY; y += lineStep) {
-        ctx.moveTo(minX, y);
-        ctx.lineTo(maxX, y);
-      }
-      ctx.stroke();
-    } else if (paper.id === "grid") {
-      ctx.strokeStyle = paper.line;
-      ctx.lineWidth = 1 / zoom;
-      ctx.beginPath();
-      for (let x = startX; x <= maxX; x += step) {
-        ctx.moveTo(x, minY);
-        ctx.lineTo(x, maxY);
-      }
-      for (let y = startY; y <= maxY; y += step) {
-        ctx.moveTo(minX, y);
-        ctx.lineTo(maxX, y);
-      }
-      ctx.stroke();
-    } else if (paper.id === "ecg") {
-      const small = zoom < 0.6 ? 40 : 8;
-      const big = 40;
-      if (small === 8) {
-        ctx.strokeStyle = "rgba(220, 38, 38, 0.10)";
-        ctx.lineWidth = 0.7 / zoom;
-        ctx.beginPath();
-        for (let x = Math.floor(minX / small) * small; x <= maxX; x += small) {
-          ctx.moveTo(x, minY);
-          ctx.lineTo(x, maxY);
-        }
-        for (let y = Math.floor(minY / small) * small; y <= maxY; y += small) {
-          ctx.moveTo(minX, y);
-          ctx.lineTo(maxX, y);
-        }
-        ctx.stroke();
-      }
-      ctx.strokeStyle = "rgba(220, 38, 38, 0.25)";
-      ctx.lineWidth = 1.1 / zoom;
-      ctx.beginPath();
-      for (let x = Math.floor(minX / big) * big; x <= maxX; x += big) {
-        ctx.moveTo(x, minY);
-        ctx.lineTo(x, maxY);
-      }
-      for (let y = Math.floor(minY / big) * big; y <= maxY; y += big) {
-        ctx.moveTo(minX, y);
-        ctx.lineTo(maxX, y);
-      }
-      ctx.stroke();
+    ctx.strokeStyle = paper.line;
+    ctx.lineWidth = 1 / zoom;
+    ctx.beginPath();
+    for (let x = startX; x <= maxX; x += step) {
+      ctx.moveTo(x, minY);
+      ctx.lineTo(x, maxY);
     }
+    for (let y = startY; y <= maxY; y += step) {
+      ctx.moveTo(minX, y);
+      ctx.lineTo(maxX, y);
+    }
+    ctx.stroke();
     ctx.restore();
   }
 

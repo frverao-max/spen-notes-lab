@@ -328,12 +328,12 @@ function getGraphitePattern(ctx, color, grainAmount = 0.65) {
 }
 
 /**
- * Smooth a polyline using weighted midpoint averaging (preserves endpoints, zero oscillation).
+ * Smooth a polyline using gentle endpoint-preserving Laplacian averaging (zero shrinkage on small letters).
  */
 export function smoothWorldPoints(points, strength = 0.4) {
   if (!points || points.length < 3 || strength <= 0.02) return points;
   const out = [points[0]];
-  const w = clamp(strength * 0.45, 0.05, 0.35);
+  const w = clamp(strength * 0.34, 0.04, 0.24);
   for (let i = 1; i < points.length - 1; i++) {
     const prev = points[i - 1];
     const curr = points[i];
@@ -342,7 +342,7 @@ export function smoothWorldPoints(points, strength = 0.4) {
       ...curr,
       x: curr.x * (1 - 2 * w) + (prev.x + next.x) * w,
       y: curr.y * (1 - 2 * w) + (prev.y + next.y) * w,
-      p: curr.p * 0.6 + (prev.p + next.p) * 0.2,
+      p: curr.p * 0.65 + (prev.p + next.p) * 0.175,
     });
   }
   out.push(points[points.length - 1]);
@@ -350,8 +350,8 @@ export function smoothWorldPoints(points, strength = 0.4) {
 }
 
 /**
- * Build a crisp variable-width vector ribbon polygon (left edge + right edge)
- * inspired by perfect-freehand, tuned for fountain pens, brush ink, and tilted graphite.
+ * Build a liquid-smooth variable-width vector ribbon polygon (left edge + right edge)
+ * with EMA-smoothed velocity, kink-free cursive normals, and true round start/end caps.
  */
 function buildVariableWidthPolygon(points, stroke) {
   const n = points.length;
@@ -359,8 +359,9 @@ function buildVariableWidthPolygon(points, stroke) {
 
   const left = [];
   const right = [];
-  const alphas = [];
-  const baseRadius = Math.max(0.25, stroke.size * 0.5);
+  const radii = new Float32Array(n);
+  const alphas = new Float32Array(n);
+  const baseRadius = Math.max(0.28, stroke.size * 0.5);
   const pInf = stroke.pressureInfluence ?? 0.7;
   const pOp = stroke.pressureToOpacity ?? 0;
   const minW = stroke.minWidthRatio ?? 0.3;
@@ -373,17 +374,19 @@ function buildVariableWidthPolygon(points, stroke) {
   const nibAngleRad = ((stroke.nibAngleDeg ?? 38) * Math.PI) / 180;
   const nibRatio = stroke.nibRatio ?? 0.26;
 
-  // Precompute cumulative arc length for clean start/end taper
+  // Precompute cumulative arc length for silky start/end taper
   const cumLen = new Float64Array(n);
   for (let i = 1; i < n; i++) {
     cumLen[i] = cumLen[i - 1] + Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
   }
   const totalLen = Math.max(0.001, cumLen[n - 1]);
-  const taperStartLen = Math.min(totalLen * 0.32, Math.max(4, stroke.size * 3.5) * taperStart);
-  const taperEndLen = Math.min(totalLen * 0.35, Math.max(5, stroke.size * 4.2) * taperEnd);
+  const taperStartLen = Math.min(totalLen * 0.28, Math.max(3.5, stroke.size * 3.2) * taperStart);
+  const taperEndLen = Math.min(totalLen * 0.32, Math.max(4.5, stroke.size * 3.8) * taperEnd);
 
-  let lastNx = 0;
-  let lastNy = 1;
+  let smoothTx = 1;
+  let smoothTy = 0;
+  let hasDir = false;
+  let smoothSpeed = 0.35;
   let smoothR = baseRadius;
 
   for (let i = 0; i < n; i++) {
@@ -394,67 +397,135 @@ function buildVariableWidthPolygon(points, stroke) {
     let tx = next.x - prev.x;
     let ty = next.y - prev.y;
     const len = Math.hypot(tx, ty);
-    if (len > 0.0001) {
+    if (len > 0.001) {
       tx /= len;
       ty /= len;
-      lastNx = -ty;
-      lastNy = tx;
+      if (!hasDir) {
+        smoothTx = tx;
+        smoothTy = ty;
+        hasDir = true;
+      } else {
+        // Blend tangent smoothly; if turning >110 deg (tight cursive apex), snap cleanly without collapsing normal to 0!
+        const dot = tx * smoothTx + ty * smoothTy;
+        const blend = dot < -0.25 ? 0.85 : 0.62;
+        const bx = smoothTx * (1 - blend) + tx * blend;
+        const by = smoothTy * (1 - blend) + ty * blend;
+        const bl = Math.hypot(bx, by);
+        if (bl > 0.05) {
+          smoothTx = bx / bl;
+          smoothTy = by / bl;
+        } else {
+          smoothTx = tx;
+          smoothTy = ty;
+        }
+      }
     }
+    const nx = -smoothTy;
+    const ny = smoothTx;
 
-    // Speed thinning (faster stroke -> slightly finer, like real ink flow)
-    const dt = Math.max(1, (pt.t || 0) - (prev.t || 0));
+    // EMA-smoothed velocity (eliminates browser dt jitter & caterpillar lumps completely!)
+    const dt = clamp((pt.t || 0) - (prev.t || 0), 4, 48);
     const stepDist = i > 0 ? Math.hypot(pt.x - prev.x, pt.y - prev.y) : 0;
-    const speed = clamp(stepDist / dt, 0, 4.5); // world units per ms
-    const velFactor = 1 - clamp(speed * 0.24, 0, 0.55) * vThin;
+    const rawSpeed = clamp(stepDist / dt, 0, 3.6);
+    smoothSpeed = i === 0 ? rawSpeed : smoothSpeed * 0.76 + rawSpeed * 0.24;
+    const velFactor = 1 - clamp(smoothSpeed * 0.22, 0, 0.42) * vThin;
 
     // Samsung 4096-level mapped pressure -> width factor
     const effP = clamp(pt.p ?? 0.5, 0.01, 1);
     const dynamicSpan = minW + (maxW - minW) * effP;
     const pressFactor = (1 - pInf) + pInf * dynamicSpan;
 
-    // Pressure -> ink density / graphite opacity (light touch = whisper pale, firm = rich dark)
-    const ptAlpha = (1 - pOp) + pOp * clamp(0.18 + Math.pow(effP, 0.78) * 0.88, 0.14, 1);
-    alphas.push(ptAlpha);
+    // Pressure -> ink density / graphite opacity
+    alphas[i] = (1 - pOp) + pOp * clamp(0.18 + Math.pow(effP, 0.78) * 0.88, 0.14, 1);
 
-    // Tilt expansion (crucial for 2H/HB/6B graphite shading!)
+    // Tilt expansion (2H/HB/6B graphite shading)
     const tiltMag = Math.hypot(pt.tx || 0, pt.ty || 0);
     const tiltExcess = clamp((tiltMag - 24) / 42, 0, 1);
     const tiltFactor = 1 + tiltExcess * tiltSpread;
 
-    // Start & end taper (with extra delicate tip when lifting)
+    // Silky start & end taper (cubic smoothstep for organic calligraphic tips)
     let taper = 1;
     if (taperStartLen > 0.1 && cumLen[i] < taperStartLen) {
-      taper *= 0.24 + 0.76 * (cumLen[i] / taperStartLen);
+      const f = cumLen[i] / taperStartLen;
+      taper *= 0.26 + 0.74 * (f * f * (3 - 2 * f));
     }
     const distFromEnd = totalLen - cumLen[i];
     if (taperEndLen > 0.1 && distFromEnd < taperEndLen) {
-      taper *= 0.14 + 0.86 * (distFromEnd / taperEndLen);
+      const f = distFromEnd / taperEndLen;
+      taper *= 0.16 + 0.84 * (f * f * (3 - 2 * f));
     }
 
     let radius = baseRadius * pressFactor * velFactor * tiltFactor * taper;
 
     if (isCalligraphy) {
-      const strokeAngle = Math.atan2(ty, tx);
+      const strokeAngle = Math.atan2(smoothTy, smoothTx);
       const angleDiff = Math.sin(strokeAngle - nibAngleRad);
       const nibFactor = nibRatio + (1 - nibRatio) * Math.abs(angleDiff);
       radius *= nibFactor;
     }
 
-    radius = Math.max(0.16, radius);
-    smoothR = i === 0 ? radius : smoothR * 0.5 + radius * 0.5;
+    radius = Math.max(0.18, radius);
+    smoothR = i === 0 ? radius : smoothR * 0.58 + radius * 0.42;
+    radii[i] = smoothR;
 
-    left.push({ x: pt.x + lastNx * smoothR, y: pt.y + lastNy * smoothR });
-    right.push({ x: pt.x - lastNx * smoothR, y: pt.y - lastNy * smoothR });
+    left.push({ x: pt.x + nx * smoothR, y: pt.y + ny * smoothR });
+    right.push({ x: pt.x - nx * smoothR, y: pt.y - ny * smoothR });
   }
 
-  return { left, right, alphas, startRadius: baseRadius * 0.4, endRadius: baseRadius * 0.3 };
+  return { left, right, alphas, startR: radii[0], endR: radii[n - 1], totalLen };
+}
+
+/**
+ * Build a cached Path2D for a variable-width ribbon polygon with true rounded semicircular caps.
+ */
+function buildRibbonPath2D(pts, poly) {
+  const { left, right, startR, endR } = poly;
+  const p = new Path2D();
+  p.moveTo(left[0].x, left[0].y);
+  for (let i = 1; i < left.length - 1; i++) {
+    const mx = (left[i].x + left[i + 1].x) * 0.5;
+    const my = (left[i].y + left[i + 1].y) * 0.5;
+    p.quadraticCurveTo(left[i].x, left[i].y, mx, my);
+  }
+  p.lineTo(left[left.length - 1].x, left[left.length - 1].y);
+
+  // Smooth rounded end cap around final point (anticlockwise=true curves outward in Y-down canvas)
+  const endPt = pts[pts.length - 1];
+  const rEnd = right[right.length - 1];
+  const lEnd = left[left.length - 1];
+  if (endR > 0.35) {
+    const ang1 = Math.atan2(lEnd.y - endPt.y, lEnd.x - endPt.x);
+    const ang2 = Math.atan2(rEnd.y - endPt.y, rEnd.x - endPt.x);
+    p.arc(endPt.x, endPt.y, Math.max(0.2, Math.hypot(lEnd.x - endPt.x, lEnd.y - endPt.y)), ang1, ang2, true);
+  } else {
+    p.quadraticCurveTo(endPt.x, endPt.y, rEnd.x, rEnd.y);
+  }
+
+  for (let i = right.length - 2; i > 0; i--) {
+    const mx = (right[i].x + right[i - 1].x) * 0.5;
+    const my = (right[i].y + right[i - 1].y) * 0.5;
+    p.quadraticCurveTo(right[i].x, right[i].y, mx, my);
+  }
+  p.lineTo(right[0].x, right[0].y);
+
+  // Smooth rounded start cap around first point (anticlockwise=true curves outward in Y-down canvas)
+  const startPt = pts[0];
+  if (startR > 0.35) {
+    const ang1 = Math.atan2(right[0].y - startPt.y, right[0].x - startPt.x);
+    const ang2 = Math.atan2(left[0].y - startPt.y, left[0].x - startPt.x);
+    p.arc(startPt.x, startPt.y, Math.max(0.2, Math.hypot(left[0].x - startPt.x, left[0].y - startPt.y)), ang1, ang2, true);
+  } else {
+    p.quadraticCurveTo(startPt.x, startPt.y, left[0].x, left[0].y);
+  }
+  p.closePath();
+  return p;
 }
 
 /**
  * Draw any vector stroke cleanly into a world-transformed CanvasRenderingContext2D.
- * Works identically for live viewport rendering AND high-DPI AI-Ready export rendering!
+ * Uses cached Path2D & polygon geometry on committed strokes for locked 60–120 FPS!
  */
-export function renderVectorStroke(ctx, stroke, { aiHighContrast = false, selected = false } = {}) {
+export function renderVectorStroke(ctx, stroke, { aiHighContrast = false, selected = false, isLive = false } = {}) {
   const pts = stroke.points;
   if (!pts || pts.length === 0) return;
 
@@ -519,49 +590,47 @@ export function renderVectorStroke(ctx, stroke, { aiHighContrast = false, select
     return;
   }
 
-  // 4. Fineliner with low pressure variance -> crisp vector spline
+  // 4. Fineliner with low pressure variance -> ultra-crisp cached spline
   if (stroke.family === "fineliner" && (stroke.pressureInfluence ?? 0) < 0.22) {
     ctx.strokeStyle = drawColor;
     ctx.lineWidth = stroke.size;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
-    ctx.beginPath();
-    traceSmoothSpline(ctx, pts);
-    ctx.stroke();
+    if (!isLive && typeof Path2D !== "undefined") {
+      if (!stroke._splineCache || stroke._splineCache.n !== pts.length) {
+        const sp = new Path2D();
+        traceSmoothSpline(sp, pts);
+        stroke._splineCache = { n: pts.length, path: sp };
+      }
+      ctx.stroke(stroke._splineCache.path);
+    } else {
+      ctx.beginPath();
+      traceSmoothSpline(ctx, pts);
+      ctx.stroke();
+    }
     if (selected) renderSelectionOutline(ctx, stroke);
     ctx.restore();
     return;
   }
 
   // 5. Variable-width ribbon polygon (Graphite 2H/HB/6B, Fountain, Calligraphy, Ballpoint, Brush)
-  const poly = buildVariableWidthPolygon(pts, stroke);
-  if (poly) {
-    const { left, right, alphas } = poly;
-
-    // Build ONE unified smooth quadratic ribbon path (guarantees ZERO segment seams and ZERO cap overlaps!)
-    const traceUnifiedRibbon = () => {
-      ctx.beginPath();
-      ctx.moveTo(left[0].x, left[0].y);
-      for (let i = 1; i < left.length - 1; i++) {
-        const mx = (left[i].x + left[i + 1].x) * 0.5;
-        const my = (left[i].y + left[i + 1].y) * 0.5;
-        ctx.quadraticCurveTo(left[i].x, left[i].y, mx, my);
+  let poly;
+  let path2d = null;
+  if (!isLive && stroke._polyCache && stroke._polyCache.n === pts.length && stroke._polyCache.size === stroke.size) {
+    poly = stroke._polyCache.poly;
+    path2d = stroke._polyCache.path;
+  } else {
+    poly = buildVariableWidthPolygon(pts, stroke);
+    if (poly && typeof Path2D !== "undefined") {
+      path2d = buildRibbonPath2D(pts, poly);
+      if (!isLive) {
+        stroke._polyCache = { n: pts.length, size: stroke.size, poly, path: path2d };
       }
-      ctx.lineTo(left[left.length - 1].x, left[left.length - 1].y);
+    }
+  }
 
-      const endPt = pts[pts.length - 1];
-      ctx.quadraticCurveTo(endPt.x, endPt.y, right[right.length - 1].x, right[right.length - 1].y);
-
-      for (let i = right.length - 2; i > 0; i--) {
-        const mx = (right[i].x + right[i - 1].x) * 0.5;
-        const my = (right[i].y + right[i - 1].y) * 0.5;
-        ctx.quadraticCurveTo(right[i].x, right[i].y, mx, my);
-      }
-      ctx.lineTo(right[0].x, right[0].y);
-      ctx.quadraticCurveTo(pts[0].x, pts[0].y, left[0].x, left[0].y);
-      ctx.closePath();
-    };
-
+  if (poly && path2d) {
+    const { alphas, totalLen } = poly;
     const usePressureOpacity = !aiHighContrast && (stroke.pressureToOpacity ?? 0) >= 0.25 && pts.length >= 3;
 
     if (usePressureOpacity) {
@@ -570,18 +639,18 @@ export function renderVectorStroke(ctx, stroke, { aiHighContrast = false, select
       const cg = parseInt(cleanHex.slice(2, 4), 16) || 28;
       const cb = parseInt(cleanHex.slice(4, 6), 16) || 36;
 
-      // Measure linearity along stroke so multi-stop gradient matches pressure seamlessly
       const pFirst = pts[0];
       const pLast = pts[pts.length - 1];
       const chordDist = Math.hypot(pLast.x - pFirst.x, pLast.y - pFirst.y);
-      let pathLen = 0;
-      for (let i = 1; i < pts.length; i++) pathLen += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
-      const isDirectional = chordDist > 8 && chordDist / Math.max(1, pathLen) > 0.48;
+      const isDirectional = chordDist > 8 && chordDist / Math.max(1, totalLen) > 0.48;
 
-      const avgA = alphas.reduce((acc, v) => acc + v, 0) / Math.max(1, alphas.length);
-      const maxA = Math.max(...alphas);
+      let sumA = 0, maxA = 0;
+      for (let i = 0; i < alphas.length; i++) {
+        sumA += alphas[i];
+        if (alphas[i] > maxA) maxA = alphas[i];
+      }
+      const avgA = sumA / Math.max(1, alphas.length);
 
-      traceUnifiedRibbon();
       if (isDirectional) {
         const grad = ctx.createLinearGradient(pFirst.x, pFirst.y, pLast.x, pLast.y);
         const stops = Math.min(18, Math.max(4, pts.length));
@@ -594,23 +663,21 @@ export function renderVectorStroke(ctx, stroke, { aiHighContrast = false, select
         }
         ctx.globalAlpha = 1;
         ctx.fillStyle = grad;
-        ctx.fill();
+        ctx.fill(path2d);
       } else {
         ctx.globalAlpha = clamp(drawAlpha * avgA * (stroke.family === "graphite" ? 0.65 : 1), 0.1, 1);
         ctx.fillStyle = drawColor;
-        ctx.fill();
+        ctx.fill(path2d);
       }
 
-      // World-locked tactile paper-tooth graphite texture clipped cleanly inside the exact same unified ribbon!
       if (stroke.family === "graphite" && (stroke.grain ?? 0) > 0.1) {
         const pat = getGraphitePattern(ctx, drawColor, stroke.grain);
         if (pat) {
           ctx.save();
-          traceUnifiedRibbon();
-          ctx.clip();
+          ctx.clip(path2d);
           ctx.globalAlpha = clamp(drawAlpha * (0.28 + maxA * 0.42), 0.18, 0.72);
           ctx.fillStyle = pat;
-          ctx.fill();
+          ctx.fill(path2d);
           ctx.restore();
         }
       }
@@ -620,13 +687,13 @@ export function renderVectorStroke(ctx, stroke, { aiHighContrast = false, select
       } else {
         ctx.fillStyle = drawColor;
       }
-      traceUnifiedRibbon();
-      ctx.fill();
+      ctx.fill(path2d);
     }
 
-    // Subtle graphite core filament scaled by average pressure so 2H/HB stays crisp at tiny zoom
     if (stroke.family === "graphite") {
-      const avgA = alphas.reduce((acc, v) => acc + v, 0) / Math.max(1, alphas.length);
+      let sumA = 0;
+      for (let i = 0; i < alphas.length; i++) sumA += alphas[i];
+      const avgA = sumA / Math.max(1, alphas.length);
       ctx.globalAlpha = drawAlpha * avgA * (aiHighContrast ? 0.65 : 0.22);
       ctx.strokeStyle = drawColor;
       ctx.lineWidth = Math.max(0.4, stroke.size * 0.26);

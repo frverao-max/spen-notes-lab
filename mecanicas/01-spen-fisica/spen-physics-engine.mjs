@@ -456,7 +456,7 @@ export class HandOcclusionModel {
  * AND rejects oversized touch contact patches (`width` or `height` >= palmSizePx).
  */
 export class PalmRejectionGuard {
-  constructor({ palmSizePx = 26, penCooldownMs = 360 } = {}) {
+  constructor({ palmSizePx = 50, penCooldownMs = 360 } = {}) {
     this.palmSizePx = palmSizePx;
     this.penCooldownMs = penCooldownMs;
     this.activePenId = null;
@@ -594,10 +594,13 @@ export class StylusPhysicsEngine {
     now = performance.now(),
   }) {
     const isContact = phase === "down" || phase === "contact";
-    if (phase === "up") {
-      this.palmGuard.releasePen(pointerId, now);
-    } else {
-      this.palmGuard.notePenActivity(pointerId, isContact, now);
+    // Only real hardware S-Pen triggers palm-guard pen priority; never lock out 2-finger touch pinch!
+    if (source === "real") {
+      if (phase === "up") {
+        this.palmGuard.releasePen(pointerId, now);
+      } else {
+        this.palmGuard.notePenActivity(pointerId, isContact, now);
+      }
     }
 
     if (phase === "down") {

@@ -140,12 +140,39 @@ export async function runFull10MechanicsAudit({ simulator, canvasEngine, spenEng
     spenEngine.telemetry.tiltX = 28;
     record("M04", "Hand-Safe 0px²", occFails === 0, `Oclusiones esquinas críticas = ${occFails} (0 px²)`);
 
-    // 7. M02 Infinite Canvas 400% Vector Zoom Check
+    // 7. M02 Infinite Canvas 400% Vector Zoom + Real 2-Finger Touch Pinch (Expand & Shrink) Check
+    const cvEl = canvasEngine.canvas;
+    const strokesBeforePinch = canvasEngine.strokes.length;
+    const dispatchTouch = (type, id, x, y) =>
+      cvEl.dispatchEvent(
+        new PointerEvent(type, { pointerId: id, pointerType: "touch", clientX: x, clientY: y, width: 34, height: 34, bubbles: true })
+      );
+    const cx0 = vw * 0.45, cy0 = vh * 0.5;
+    dispatchTouch("pointerdown", 501, cx0 - 60, cy0);
+    dispatchTouch("pointerdown", 502, cx0 + 60, cy0);
+    // Spread fingers outward (120px -> 264px = ~220% expand)
+    dispatchTouch("pointermove", 501, cx0 - 132, cy0);
+    dispatchTouch("pointermove", 502, cx0 + 132, cy0);
+    const expandedZoom = canvasEngine.camera.zoom;
+    // Pinch fingers inward (264px -> 72px = ~60% shrink)
+    dispatchTouch("pointermove", 501, cx0 - 36, cy0);
+    dispatchTouch("pointermove", 502, cx0 + 36, cy0);
+    const shrunkZoom = canvasEngine.camera.zoom;
+    dispatchTouch("pointerup", 501, cx0 - 36, cy0);
+    dispatchTouch("pointerup", 502, cx0 + 36, cy0);
+    const pinchNoStrayInk = canvasEngine.strokes.length === strokesBeforePinch;
+    const pinchOk = expandedZoom > 1.8 && shrunkZoom < 0.75 && pinchNoStrayInk;
+
     canvasEngine.setZoom(4.0);
-    await waitAuditMs(260 / simulator.speedMultiplier);
+    await waitAuditMs(240 / simulator.speedMultiplier);
     const zoomedOk = Math.abs(canvasEngine.camera.zoom - 4.0) < 0.05;
     canvasEngine.resetView();
-    record("M02", "Hoja 400%", zoomedOk, "Zoom vectorial 400% nítido + retorno 100%");
+    record(
+      "M02",
+      "Hoja + Pinch",
+      zoomedOk && pinchOk,
+      `Pinch 2 dedos: ${Math.round(expandedZoom * 100)}% ↔ ${Math.round(shrunkZoom * 100)}% + Zoom 400% (0 trazos fantasma)`
+    );
 
     // 8. M05 AI-Ready Extraction Check (without hiding simulator panel so user sees the 10/10 scorecard!)
     const aiRes = onRunCropAI ? onRunCropAI(null, { openDrawer: false }) : null;

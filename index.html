@@ -3,35 +3,29 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>S-Pen Notes Lab — Hoja Infinita Limpia · Ventana Emergente 2s</title>
-  <meta name="description" content="Hoja en blanco infinita vectorial sin barras laterales, ventana emergente Hover 2s sin tocar pantalla, lápices y goma visuales, y copia HD para IA." />
+  <title>S-Pen Notes Lab — Hoja Infinita · Menú Desplegable & 3 Toques</title>
+  <meta name="description" content="Hoja en blanco infinita vectorial con menú desplegable compacto arriba, lápices y goma visuales, ventana emergente por 3 toques rápidos y exportación HD para IA." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f766e'/%3E%3Cpath d='M18 46l6-2 22-22-4-4-22 22-2 6z' fill='%23fff'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./styles.css?v=4" />
+  <link rel="stylesheet" href="./styles.css?v=6" />
 </head>
 <body>
   <main class="studio-stage" id="studio-stage">
-    <!-- 100% Hoja en Blanco Infinita Vectorial (sin barras arriba ni a la derecha) -->
+    <!-- Hoja en Blanco Infinita Vectorial (0 barras laterales, 0 barras abajo) -->
     <canvas id="infinite-canvas" aria-label="Hoja en blanco infinita vectorial S-Pen"></canvas>
 
-    <!-- Anillo Air View Hover 2s (aparece al dejar el lápiz quieto en el aire SIN tocar pantalla) -->
+    <!-- Menú Fijo Arriba con Opciones Desplegables -->
+    <header id="top-dropdown-bar" class="top-dd-shell" role="toolbar" aria-label="Menú principal con opciones desplegables">
+      <div id="top-dd-bar" class="top-dd-bar"></div>
+      <div id="top-dd-panel" class="top-dd-panel" hidden></div>
+    </header>
+
+    <!-- Anillo Air View (solo visible si el usuario activa el modo opcional Hover 2s en Hoja ▾) -->
     <div id="airview-dwell-ring" class="airview-dwell-ring" hidden aria-hidden="true">
       <svg width="56" height="56" viewBox="0 0 56 56">
         <circle cx="28" cy="28" r="21" fill="rgba(255,255,255,0.82)" stroke="rgba(15,118,110,0.22)" stroke-width="3.2" />
         <circle id="airview-ring-prog" cx="28" cy="28" r="21" fill="none" stroke="#0f766e" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="131.95" stroke-dashoffset="131.95" transform="rotate(-90 28 28)" />
         <text id="airview-ring-txt" x="28" y="32" text-anchor="middle" fill="#0f766e" font-size="11.5" font-weight="700" font-family="ui-monospace, monospace">2.0s</text>
       </svg>
-    </div>
-
-    <!-- Único rincón discreto abajo a la izquierda (0 barras arriba, 0 barras a la derecha) -->
-    <div class="mini-corner-bar" aria-label="Atajos discretos">
-      <button id="btn-open-popup-mini" type="button" class="mini-ai-btn" title="Abrir ventana emergente (o deja el lápiz quieto 2s sin tocar pantalla)">⚡ Ventana</button>
-      <span id="status-pen-pill" class="mini-pill">Pluma · 2.6px</span>
-      <button id="btn-undo" type="button" class="mini-icon-btn" title="Deshacer (2 dedos / Ctrl+Z)">↶</button>
-      <button id="btn-redo" type="button" class="mini-icon-btn" title="Rehacer (3 dedos / Ctrl+Y)">↷</button>
-      <button id="btn-zoom-reset" type="button" class="mini-zoom-btn" title="Zoom / encuadrar">100%</button>
-      <button id="btn-quick-ai-copy" type="button" class="mini-ai-btn" title="Copiar hoja HD al portapapeles para pegar en la IA (Ctrl+V)">📋 Copiar IA</button>
-      <button id="btn-open-crop" type="button" class="mini-icon-btn" title="Recortar zona libre para IA">✂</button>
-      <button id="btn-blank-sheet-now" type="button" class="mini-icon-btn" title="Hoja en blanco nueva">📄</button>
     </div>
 
     <!-- Mini barra de selección (solo visible cuando el Lazo selecciona trazos) -->
@@ -46,6 +40,6 @@
     <div id="toast-banner" class="toast-banner" hidden></div>
   </main>
 
-  <script type="module" src="./app.js?v=5"></script>
+  <script type="module" src="./app.js?v=6"></script>
 </body>
 </html>

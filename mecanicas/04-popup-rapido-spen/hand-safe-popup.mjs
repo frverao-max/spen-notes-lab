@@ -1,14 +1,13 @@
 /**
- * Mecánica 04 — Ventana Emergente Rectangular Hover 2s (Air View) + Lápices y Goma Visuales Reales
+ * Mecánica 04 — Menú Desplegable Unificado (Fijo Arriba + Ventana Emergente por 3 Toques Rápidos)
  *
- * - Activada dejando el S-Pen (o cursor) quieto 2s en el aire SIN tocar pantalla (o botón ⚡ Ventana / clic derecho / Espacio)
- * - Rectángulo horizontal limpio con desplegables: Lápices ▾ | Goma ▾ | Grosor ▾ | Colores ▾ | Formas ▾ | Hoja ▾
- * - Sin ninguna barra lateral: toda la personalización de tu Pluma Perfecta, Plantilla Infinita y Hover vive aquí dentro
  * - Ilustraciones SVG realistas de los 9 lápices/tintas y de la goma bicapa
- * - Posicionamiento anti-oclusión de mano (0 px² bajo la mano diestra o zurda)
+ * - Reutiliza los mismos desplegables limpios tanto en el menú fijo superior como en la ventana emergente
+ * - Disparador por defecto: 3 toques rápidos con el lápiz (0 aperturas fantasma, 0 puntos de tinta)
+ * - Modo Hover 2s opcional desde Hoja ▾
  */
 
-import { PEN_CATALOG, SEMANTIC_COLORS, getPenProfile } from "../03-motor-lapices/pen-engine.mjs?v=4";
+import { PEN_CATALOG, SEMANTIC_COLORS, getPenProfile } from "../03-motor-lapices/pen-engine.mjs?v=6";
 
 const VISUAL_META = {
   "graphite-fine": { kind: "pencil", body: "#d6b27c", tip: "#8b929e", tag: "2H" },
@@ -120,36 +119,278 @@ const PAPER_ITEMS = [
   { id: "dark-board", label: "Pizarra" },
 ];
 
+/**
+ * Shared dropdown panel HTML used by BOTH the Fixed Top Menu and the Floating 3-Tap Popup.
+ */
+export function buildDropdownPanelHtml(tab, st) {
+  if (!tab) return "";
+
+  if (tab === "pens") {
+    const activeProf = getPenProfile(st.penId);
+    const pressPct = Math.round((st.pressureInfluence ?? activeProf.pressureInfluence) * 100);
+    const smoothPct = Math.round((st.smoothing ?? activeProf.smoothing) * 100);
+    return `
+      <div class="qp2-dropdown">
+        <div class="qp2-dd-head">
+          <strong>Lápices, Grafito y Pluma</strong>
+          <span>${activeProf.label}</span>
+        </div>
+        <div class="qp2-pen-tray">
+          ${PEN_CATALOG.map((p) => {
+            const sel = st.toolMode === "draw" && st.penId === p.id;
+            return `<button type="button" class="qp2-pen-item ${sel ? "is-selected" : ""}" data-pick-pen="${p.id}" title="${p.label}">
+              ${renderPenIllustrationSvg(p.id, p.family === "highlighter" ? "#fde047" : st.color, 46)}
+              <span>${getPenShortTag(p.id)}</span>
+            </button>`;
+          }).join("")}
+        </div>
+        <div class="qp2-mini-sliders">
+          <label>
+            <span>Presión <b>${pressPct}%</b></span>
+            <input data-sl="press" type="range" min="0" max="100" value="${pressPct}" />
+          </label>
+          <label>
+            <span>Fluidez <b>${smoothPct}%</b></span>
+            <input data-sl="smooth" type="range" min="0" max="90" value="${smoothPct}" />
+          </label>
+        </div>
+      </div>`;
+  }
+
+  if (tab === "eraser") {
+    const isStroke = st.toolMode === "eraser-stroke";
+    const isArea = st.toolMode === "eraser-area";
+    return `
+      <div class="qp2-dropdown">
+        <div class="qp2-dd-head">
+          <strong>Goma de borrar</strong>
+          <span>Manual · sin tachar para borrar</span>
+        </div>
+        <div class="qp2-eraser-grid">
+          <button type="button" class="qp2-er-card ${isStroke ? "is-selected" : ""}" data-er-mode="eraser-stroke">
+            ${renderEraserIllustrationSvg(30)}
+            <div><strong>Goma por Trazo</strong><small>Toca una línea y la borra entera</small></div>
+          </button>
+          <button type="button" class="qp2-er-card ${isArea ? "is-selected" : ""}" data-er-mode="eraser-area">
+            <span class="qp2-er-prec-icon"><span></span></span>
+            <div><strong>Goma Precisión</strong><small>Borra solo la zona tocada</small></div>
+          </button>
+        </div>
+      </div>`;
+  }
+
+  if (tab === "size") {
+    const presets = [1.2, 2.2, 3.6, 6.2, 12];
+    return `
+      <div class="qp2-dropdown">
+        <div class="qp2-dd-head">
+          <strong>Grosor del trazo</strong>
+          <span class="qp2-mono">${st.size.toFixed(1)} px</span>
+        </div>
+        <div class="qp2-size-row">
+          <div class="qp2-size-dots">
+            ${presets
+              .map((v) => {
+                const dot = Math.min(18, Math.max(4, Math.round(v * 2.1)));
+                const sel = Math.abs(st.size - v) < 0.35;
+                return `<button type="button" class="qp2-dot-btn ${sel ? "is-selected" : ""}" data-pick-sz="${v}" title="${v} px">
+                  <span style="width:${dot}px;height:${dot}px;background:${st.color};"></span>
+                </button>`;
+              })
+              .join("")}
+          </div>
+          <input data-sl="size" type="range" min="0.6" max="24" step="0.2" value="${st.size}" />
+        </div>
+        <div class="qp2-preview-strip">
+          <svg width="240" height="22" viewBox="0 0 240 22">
+            <path d="M10 15 Q 68 2, 120 12 T 230 10" stroke="${st.color}" stroke-width="${Math.min(18, st.size)}" fill="none" stroke-linecap="round"/>
+          </svg>
+        </div>
+      </div>`;
+  }
+
+  if (tab === "colors") {
+    return `
+      <div class="qp2-dropdown">
+        <div class="qp2-dd-head">
+          <strong>Colores y Destacadores</strong>
+          <span>1 toque cambia tinta</span>
+        </div>
+        <div class="qp2-color-grid">
+          ${SEMANTIC_COLORS.map((c) => {
+            const sel = st.color.toLowerCase() === c.hex.toLowerCase();
+            return `<button type="button" class="qp2-color-chip ${sel ? "is-selected" : ""}" data-pick-col="${c.hex}" title="${c.name}">
+              <span class="qp2-swatch" style="background:${c.hex};"></span>
+              <small>${c.shortRole}</small>
+            </button>`;
+          }).join("")}
+        </div>
+      </div>`;
+  }
+
+  if (tab === "shapes") {
+    return `
+      <div class="qp2-dropdown">
+        <div class="qp2-dd-head">
+          <strong>Líneas, Formas y Regla</strong>
+          <label class="qp2-inline-chk"><input data-chk="hold-snap" type="checkbox" ${st.holdToSnap ? "checked" : ""} /> Sostener 0.4s → Recta</label>
+        </div>
+        <div class="qp2-shape-grid">
+          ${SHAPE_DEFS.map((sh) => {
+            const sel = sh.id === "ruler" ? st.rulerActive : (st.toolMode === "shape" && st.shapeType === sh.id);
+            return `<button type="button" class="qp2-shape-btn ${sel ? "is-selected" : ""}" data-pick-sh="${sh.id}">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none">${sh.svg}</svg>
+              <span>${sh.name}</span>
+            </button>`;
+          }).join("")}
+        </div>
+      </div>`;
+  }
+
+  if (tab === "sheet") {
+    const mode = st.popupTriggerMode || "triple-tap";
+    return `
+      <div class="qp2-dropdown">
+        <div class="qp2-dd-head">
+          <strong>Plantilla Infinita y Ventana Emergente</strong>
+          <span>Sin aperturas accidentales</span>
+        </div>
+        <div class="qp2-paper-grid">
+          ${PAPER_ITEMS.map((p) => `<button type="button" class="qp2-paper-pill ${st.paperId === p.id ? "is-selected" : ""}" data-pick-paper="${p.id}">${p.label}</button>`).join("")}
+        </div>
+        <div class="qp2-hover-row">
+          <span class="qp2-trigger-lbl">Ventana emergente:</span>
+          <div class="qp2-seg">
+            <button type="button" class="${mode === "triple-tap" ? "is-selected" : ""}" data-trigger-mode="triple-tap">3 toques lápiz</button>
+            <button type="button" class="${mode === "hover-2s" ? "is-selected" : ""}" data-trigger-mode="hover-2s">Hover 2s</button>
+            <button type="button" class="${mode === "off" ? "is-selected" : ""}" data-trigger-mode="off">Apagada</button>
+          </div>
+          <div class="qp2-seg">
+            <button type="button" class="${st.handedness !== "left" ? "is-selected" : ""}" data-hand="right">Diestro</button>
+            <button type="button" class="${st.handedness === "left" ? "is-selected" : ""}" data-hand="left">Zurdo</button>
+          </div>
+        </div>
+        <div class="qp2-sheet-actions">
+          <button type="button" class="qp2-act-btn is-teal" data-act="copy-ai">📋 Copiar PNG HD para IA</button>
+          <button type="button" class="qp2-act-btn" data-act="crop-ai">✂ Recortar zona</button>
+          <button type="button" class="qp2-act-btn is-danger" data-act="clear-sheet">Limpiar hoja</button>
+        </div>
+      </div>`;
+  }
+
+  return "";
+}
+
+export function bindDropdownPanelEvents(container, cb = {}, onAutoClose = null) {
+  container.querySelectorAll("[data-pick-pen]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (cb.onSelectPen) cb.onSelectPen(btn.dataset.pickPen);
+      if (onAutoClose) onAutoClose();
+    });
+  });
+
+  const pressSl = container.querySelector('[data-sl="press"]');
+  if (pressSl) {
+    pressSl.addEventListener("input", (e) => {
+      if (cb.onUpdatePenParams) cb.onUpdatePenParams({ pressureInfluence: Number(e.target.value) / 100 });
+    });
+  }
+  const smoothSl = container.querySelector('[data-sl="smooth"]');
+  if (smoothSl) {
+    smoothSl.addEventListener("input", (e) => {
+      if (cb.onUpdatePenParams) cb.onUpdatePenParams({ smoothing: Number(e.target.value) / 100 });
+    });
+  }
+
+  container.querySelectorAll("[data-er-mode]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (cb.onSelectTool) cb.onSelectTool(btn.dataset.erMode, null);
+      if (onAutoClose) onAutoClose();
+    });
+  });
+
+  container.querySelectorAll("[data-pick-sz]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (cb.onSelectSize) cb.onSelectSize(Number(btn.dataset.pickSz));
+    });
+  });
+
+  const sizeSl = container.querySelector('[data-sl="size"]');
+  if (sizeSl) {
+    sizeSl.addEventListener("input", (e) => {
+      if (cb.onSelectSize) cb.onSelectSize(Number(e.target.value));
+    });
+  }
+
+  container.querySelectorAll("[data-pick-col]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (cb.onSelectColor) cb.onSelectColor(btn.dataset.pickCol);
+      if (onAutoClose) onAutoClose();
+    });
+  });
+
+  container.querySelectorAll("[data-pick-sh]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const sh = btn.dataset.pickSh;
+      if (sh === "ruler") {
+        if (cb.onAction) cb.onAction("toggle-ruler");
+      } else if (cb.onSelectTool) {
+        cb.onSelectTool("shape", sh);
+      }
+      if (onAutoClose) onAutoClose();
+    });
+  });
+
+  const holdChk = container.querySelector('[data-chk="hold-snap"]');
+  if (holdChk) {
+    holdChk.addEventListener("change", (e) => {
+      if (cb.onAction) cb.onAction("hold-snap", e.target.checked);
+    });
+  }
+
+  container.querySelectorAll("[data-pick-paper]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (cb.onSelectPaper) cb.onSelectPaper(btn.dataset.pickPaper);
+    });
+  });
+
+  container.querySelectorAll("[data-trigger-mode]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (cb.onUpdateTrigger) cb.onUpdateTrigger({ popupTriggerMode: btn.dataset.triggerMode });
+    });
+  });
+
+  container.querySelectorAll("[data-hand]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (cb.onUpdateTrigger) cb.onUpdateTrigger({ handedness: btn.dataset.hand });
+    });
+  });
+
+  container.querySelectorAll("[data-act]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (cb.onAction) cb.onAction(btn.dataset.act);
+      if (onAutoClose) onAutoClose();
+    });
+  });
+}
+
 export class HandSafeQuickPopup {
-  constructor({
-    spenEngine,
-    favorites = [],
-    onSelectFavorite,
-    onSelectPen,
-    onSelectColor,
-    onSelectSize,
-    onSelectTool,
-    onUpdatePenParams,
-    onSelectPaper,
-    onUpdateHover,
-    onAction,
-  } = {}) {
-    this.spenEngine = spenEngine;
-    this.favorites = favorites;
-    this.onSelectFavorite = onSelectFavorite;
-    this.onSelectPen = onSelectPen;
-    this.onSelectColor = onSelectColor;
-    this.onSelectSize = onSelectSize;
-    this.onSelectTool = onSelectTool;
-    this.onUpdatePenParams = onUpdatePenParams;
-    this.onSelectPaper = onSelectPaper;
-    this.onUpdateHover = onUpdateHover;
-    this.onAction = onAction;
+  constructor(callbacks = {}) {
+    this.spenEngine = callbacks.spenEngine;
+    this.callbacks = callbacks;
 
     this.visible = false;
     this.lastAnchor = null;
-    this.openTab = null; // null | "pens" | "eraser" | "size" | "colors" | "shapes" | "sheet"
-    this.variant = "A";
+    this.openTab = null;
 
     this.activeState = {
       penId: "fountain",
@@ -161,8 +402,7 @@ export class HandSafeQuickPopup {
       paperId: "paper-blank",
       pressureInfluence: 0.94,
       smoothing: 0.52,
-      hoverEnabled: true,
-      hoverDwellMs: 2000,
+      popupTriggerMode: "triple-tap",
       holdToSnap: true,
       handedness: "right",
     };
@@ -178,17 +418,12 @@ export class HandSafeQuickPopup {
     this._bindOutsideClose();
   }
 
-  setFavorites(favorites) {
-    this.favorites = favorites;
-    if (this.visible) this.render();
-  }
-
   syncState(state) {
     this.activeState = { ...this.activeState, ...state };
     if (this.visible) this.render();
   }
 
-  openAt(clientX, clientY, triggerSource = "hover-dwell") {
+  openAt(clientX, clientY, triggerSource = "triple-tap") {
     this.visible = true;
     this.openTab = null;
     this.el.hidden = false;
@@ -211,7 +446,7 @@ export class HandSafeQuickPopup {
 
     let anchor = {
       x: Math.max(12, Math.min(vw - boxW - 12, clientX - boxW * 0.5)),
-      y: Math.max(14, Math.min(vh - boxH - 64, clientY - boxH - 18)),
+      y: Math.max(66, Math.min(vh - boxH - 20, clientY - boxH - 18)),
       quadrant: "top-center",
       occluded: false,
       occlusionPx2: 0,
@@ -223,6 +458,7 @@ export class HandSafeQuickPopup {
         gap: 18,
         pad: 12,
       });
+      anchor.y = Math.max(66, anchor.y);
       const check = this.spenEngine.measurePopupOcclusion(
         { left: anchor.x, top: anchor.y, right: anchor.x + boxW, bottom: anchor.y + boxH },
         clientX,
@@ -256,168 +492,8 @@ export class HandSafeQuickPopup {
     document.addEventListener("pointerdown", (e) => {
       if (!this.visible) return;
       if (e.target.closest("#spen-quick-popup")) return;
-      if (e.target.closest("#btn-open-popup-mini")) return;
       this.close();
     });
-  }
-
-  _renderDropdownHtml() {
-    if (!this.openTab) return "";
-    const st = this.activeState;
-
-    if (this.openTab === "pens") {
-      const activeProf = getPenProfile(st.penId);
-      const pressPct = Math.round((st.pressureInfluence ?? activeProf.pressureInfluence) * 100);
-      const smoothPct = Math.round((st.smoothing ?? activeProf.smoothing) * 100);
-      return `
-        <div class="qp2-dropdown">
-          <div class="qp2-dd-head">
-            <strong>Lápices, Grafito y Pluma</strong>
-            <span>${activeProf.label}</span>
-          </div>
-          <div class="qp2-pen-tray">
-            ${PEN_CATALOG.map((p) => {
-              const sel = st.toolMode === "draw" && st.penId === p.id;
-              return `<button type="button" class="qp2-pen-item ${sel ? "is-selected" : ""}" data-pick-pen="${p.id}" title="${p.label}">
-                ${renderPenIllustrationSvg(p.id, p.family === "highlighter" ? "#fde047" : st.color, 46)}
-                <span>${getPenShortTag(p.id)}</span>
-              </button>`;
-            }).join("")}
-          </div>
-          <div class="qp2-mini-sliders">
-            <label>
-              <span>Presión <b>${pressPct}%</b></span>
-              <input id="qp2-press-sl" type="range" min="0" max="100" value="${pressPct}" />
-            </label>
-            <label>
-              <span>Fluidez <b>${smoothPct}%</b></span>
-              <input id="qp2-smooth-sl" type="range" min="0" max="90" value="${smoothPct}" />
-            </label>
-          </div>
-        </div>`;
-    }
-
-    if (this.openTab === "eraser") {
-      const isStroke = st.toolMode === "eraser-stroke";
-      const isArea = st.toolMode === "eraser-area";
-      return `
-        <div class="qp2-dropdown">
-          <div class="qp2-dd-head">
-            <strong>Goma de borrar</strong>
-            <span>Sin «tachar para borrar»</span>
-          </div>
-          <div class="qp2-eraser-grid">
-            <button type="button" class="qp2-er-card ${isStroke ? "is-selected" : ""}" data-er-mode="eraser-stroke">
-              ${renderEraserIllustrationSvg(30)}
-              <div><strong>Goma por Trazo</strong><small>Toca una línea y la borra entera</small></div>
-            </button>
-            <button type="button" class="qp2-er-card ${isArea ? "is-selected" : ""}" data-er-mode="eraser-area">
-              <span class="qp2-er-prec-icon"><span></span></span>
-              <div><strong>Goma Precisión</strong><small>Borra solo la zona tocada</small></div>
-            </button>
-          </div>
-        </div>`;
-    }
-
-    if (this.openTab === "size") {
-      const presets = [1.2, 2.2, 3.6, 6.2, 12];
-      return `
-        <div class="qp2-dropdown">
-          <div class="qp2-dd-head">
-            <strong>Grosor del trazo</strong>
-            <span class="qp2-mono">${st.size.toFixed(1)} px</span>
-          </div>
-          <div class="qp2-size-row">
-            <div class="qp2-size-dots">
-              ${presets
-                .map((v) => {
-                  const dot = Math.min(18, Math.max(4, Math.round(v * 2.1)));
-                  const sel = Math.abs(st.size - v) < 0.35;
-                  return `<button type="button" class="qp2-dot-btn ${sel ? "is-selected" : ""}" data-pick-sz="${v}" title="${v} px">
-                    <span style="width:${dot}px;height:${dot}px;background:${st.color};"></span>
-                  </button>`;
-                })
-                .join("")}
-            </div>
-            <input id="qp2-size-slider" type="range" min="0.6" max="24" step="0.2" value="${st.size}" />
-          </div>
-          <div class="qp2-preview-strip">
-            <svg width="240" height="22" viewBox="0 0 240 22">
-              <path d="M10 15 Q 68 2, 120 12 T 230 10" stroke="${st.color}" stroke-width="${Math.min(18, st.size)}" fill="none" stroke-linecap="round"/>
-            </svg>
-          </div>
-        </div>`;
-    }
-
-    if (this.openTab === "colors") {
-      return `
-        <div class="qp2-dropdown">
-          <div class="qp2-dd-head">
-            <strong>Colores y Destacadores</strong>
-            <span>1 toque cambia tinta</span>
-          </div>
-          <div class="qp2-color-grid">
-            ${SEMANTIC_COLORS.map((c) => {
-              const sel = st.color.toLowerCase() === c.hex.toLowerCase();
-              return `<button type="button" class="qp2-color-chip ${sel ? "is-selected" : ""}" data-pick-col="${c.hex}" title="${c.name}">
-                <span class="qp2-swatch" style="background:${c.hex};"></span>
-                <small>${c.shortRole}</small>
-              </button>`;
-            }).join("")}
-          </div>
-        </div>`;
-    }
-
-    if (this.openTab === "shapes") {
-      return `
-        <div class="qp2-dropdown">
-          <div class="qp2-dd-head">
-            <strong>Líneas, Formas y Regla</strong>
-            <label class="qp2-inline-chk"><input id="qp2-hold-snap" type="checkbox" ${st.holdToSnap ? "checked" : ""} /> Sostener 0.4s → Recta</label>
-          </div>
-          <div class="qp2-shape-grid">
-            ${SHAPE_DEFS.map((sh) => {
-              const sel = sh.id === "ruler" ? st.rulerActive : (st.toolMode === "shape" && st.shapeType === sh.id);
-              return `<button type="button" class="qp2-shape-btn ${sel ? "is-selected" : ""}" data-pick-sh="${sh.id}">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none">${sh.svg}</svg>
-                <span>${sh.name}</span>
-              </button>`;
-            }).join("")}
-          </div>
-        </div>`;
-    }
-
-    if (this.openTab === "sheet") {
-      return `
-        <div class="qp2-dropdown">
-          <div class="qp2-dd-head">
-            <strong>Plantilla Infinita y Hover</strong>
-            <span>Sin barras laterales</span>
-          </div>
-          <div class="qp2-paper-grid">
-            ${PAPER_ITEMS.map((p) => `<button type="button" class="qp2-paper-pill ${st.paperId === p.id ? "is-selected" : ""}" data-pick-paper="${p.id}">${p.label}</button>`).join("")}
-          </div>
-          <div class="qp2-hover-row">
-            <label class="qp2-inline-chk"><input id="qp2-hover-on" type="checkbox" ${st.hoverEnabled ? "checked" : ""} /> Hover sin tocar</label>
-            <div class="qp2-seg">
-              ${[1000, 1500, 2000]
-                .map((ms) => `<button type="button" class="${Number(st.hoverDwellMs) === ms ? "is-selected" : ""}" data-hover-ms="${ms}">${(ms / 1000).toFixed(1)}s</button>`)
-                .join("")}
-            </div>
-            <div class="qp2-seg">
-              <button type="button" class="${st.handedness !== "left" ? "is-selected" : ""}" data-hand="right">Diestro</button>
-              <button type="button" class="${st.handedness === "left" ? "is-selected" : ""}" data-hand="left">Zurdo</button>
-            </div>
-          </div>
-          <div class="qp2-sheet-actions">
-            <button type="button" class="qp2-act-btn is-teal" data-act="copy-ai">📋 Copiar PNG HD para IA</button>
-            <button type="button" class="qp2-act-btn" data-act="crop-ai">✂ Recortar zona</button>
-            <button type="button" class="qp2-act-btn is-danger" data-act="clear-sheet">Limpiar hoja</button>
-          </div>
-        </div>`;
-    }
-
-    return "";
   }
 
   render() {
@@ -452,7 +528,7 @@ export class HandSafeQuickPopup {
         </button>
       </div>`;
 
-    this.el.innerHTML = `${this._renderDropdownHtml()}${barHtml}`;
+    this.el.innerHTML = `${buildDropdownPanelHtml(this.openTab, st)}${barHtml}`;
 
     this.el.querySelectorAll("[data-tab]").forEach((btn) => {
       btn.addEventListener("click", (e) => {
@@ -464,111 +540,6 @@ export class HandSafeQuickPopup {
       });
     });
 
-    this.el.querySelectorAll("[data-pick-pen]").forEach((btn) => {
-      btn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        if (this.onSelectPen) this.onSelectPen(btn.dataset.pickPen);
-        this.close();
-      });
-    });
-
-    const pressSl = this.el.querySelector("#qp2-press-sl");
-    if (pressSl) {
-      pressSl.addEventListener("input", (e) => {
-        if (this.onUpdatePenParams) this.onUpdatePenParams({ pressureInfluence: Number(e.target.value) / 100 });
-      });
-    }
-    const smoothSl = this.el.querySelector("#qp2-smooth-sl");
-    if (smoothSl) {
-      smoothSl.addEventListener("input", (e) => {
-        if (this.onUpdatePenParams) this.onUpdatePenParams({ smoothing: Number(e.target.value) / 100 });
-      });
-    }
-
-    this.el.querySelectorAll("[data-er-mode]").forEach((btn) => {
-      btn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        if (this.onSelectTool) this.onSelectTool(btn.dataset.erMode, null);
-        this.close();
-      });
-    });
-
-    this.el.querySelectorAll("[data-pick-sz]").forEach((btn) => {
-      btn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        if (this.onSelectSize) this.onSelectSize(Number(btn.dataset.pickSz));
-      });
-    });
-
-    const slider = this.el.querySelector("#qp2-size-slider");
-    if (slider) {
-      slider.addEventListener("input", (e) => {
-        if (this.onSelectSize) this.onSelectSize(Number(e.target.value));
-      });
-    }
-
-    this.el.querySelectorAll("[data-pick-col]").forEach((btn) => {
-      btn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        if (this.onSelectColor) this.onSelectColor(btn.dataset.pickCol);
-        this.close();
-      });
-    });
-
-    this.el.querySelectorAll("[data-pick-sh]").forEach((btn) => {
-      btn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        const sh = btn.dataset.pickSh;
-        if (sh === "ruler") {
-          if (this.onAction) this.onAction("toggle-ruler");
-        } else if (this.onSelectTool) {
-          this.onSelectTool("shape", sh);
-        }
-        this.close();
-      });
-    });
-
-    const holdChk = this.el.querySelector("#qp2-hold-snap");
-    if (holdChk) {
-      holdChk.addEventListener("change", (e) => {
-        if (this.onAction) this.onAction("hold-snap", e.target.checked);
-      });
-    }
-
-    this.el.querySelectorAll("[data-pick-paper]").forEach((btn) => {
-      btn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        if (this.onSelectPaper) this.onSelectPaper(btn.dataset.pickPaper);
-      });
-    });
-
-    const hoverChk = this.el.querySelector("#qp2-hover-on");
-    if (hoverChk) {
-      hoverChk.addEventListener("change", (e) => {
-        if (this.onUpdateHover) this.onUpdateHover({ hoverEnabled: e.target.checked });
-      });
-    }
-
-    this.el.querySelectorAll("[data-hover-ms]").forEach((btn) => {
-      btn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        if (this.onUpdateHover) this.onUpdateHover({ hoverDwellMs: Number(btn.dataset.hoverMs) });
-      });
-    });
-
-    this.el.querySelectorAll("[data-hand]").forEach((btn) => {
-      btn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        if (this.onUpdateHover) this.onUpdateHover({ handedness: btn.dataset.hand });
-      });
-    });
-
-    this.el.querySelectorAll("[data-act]").forEach((btn) => {
-      btn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        if (this.onAction) this.onAction(btn.dataset.act);
-        this.close();
-      });
-    });
+    bindDropdownPanelEvents(this.el, this.callbacks, () => this.close());
   }
 }

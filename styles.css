@@ -2288,3 +2288,63 @@ body {
   border-color: rgba(200, 40, 41, 0.28);
   color: var(--danger);
 }
+
+/* ==========================================================================
+   Menú Fijo Arriba con Opciones Desplegables hacia abajo (#top-dropdown-bar)
+   ========================================================================== */
+.top-dd-shell {
+  position: fixed;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 65;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: calc(100vw - 16px);
+}
+
+.top-dd-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 8px;
+  max-width: calc(100vw - 16px);
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  border-radius: 15px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.11), 0 1px 4px rgba(15, 23, 42, 0.06);
+}
+
+.top-dd-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.top-dd-sep {
+  width: 1px;
+  height: 22px;
+  background: var(--border);
+  margin: 0 3px;
+  flex-shrink: 0;
+}
+
+.top-dd-panel {
+  margin-top: 7px;
+  display: flex;
+  justify-content: center;
+}
+
+.top-dd-panel .qp2-dropdown {
+  margin-bottom: 0;
+  animation: qpPop 0.13s cubic-bezier(0.18, 0.89, 0.32, 1.15);
+}
+
+.qp2-trigger-lbl {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}

@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>S-Pen Notes Lab — Hoja Infinita Vectorial & Infraestructura AI-Ready</title>
-  <meta name="description" content="Laboratorio modular de mecánicas de escritura con Samsung S-Pen: hoja infinita vectorial, grafito 2H/HB/6B, tintas, ventana emergente hand-safe y puente AI-Ready." />
+  <title>S-Pen Notes Lab — Hoja Infinita Limpia · Hover 2s · Pluma Perfecta</title>
+  <meta name="description" content="Hoja en blanco infinita vectorial con ventana emergente Hover 2s sin tocar pantalla, lápices y goma visuales, personalización de pluma perfecta y exportación HD para IA." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f766e'/%3E%3Cpath d='M18 46l6-2 22-22-4-4-22 22-2 6z' fill='%23fff'/%3E%3C/svg%3E" />
   <style>
 /* S-Pen Notes Lab — Warm Tactile Stationery & Precision Tablet Studio */
@@ -1354,81 +1354,856 @@ input[type="range"] {
   }
 }
 
+/* ==========================================================================
+   V2 · Hoja en Blanco Infinita + Barra Derecha Única + Ventana Hover 2s
+   ========================================================================== */
+
+body {
+  background: #ffffff;
+}
+
+.airview-dwell-ring {
+  position: fixed;
+  z-index: 88;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 4px 10px rgba(15, 118, 110, 0.22));
+}
+
+.mini-corner-bar {
+  position: fixed;
+  left: 12px;
+  bottom: 12px;
+  z-index: 42;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.mini-pill {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink);
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  white-space: nowrap;
+}
+
+.mini-icon-btn,
+.mini-zoom-btn,
+.mini-ai-btn {
+  height: 26px;
+  padding: 0 7px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mini-icon-btn:hover,
+.mini-zoom-btn:hover {
+  background: var(--surface-alt);
+}
+
+.mini-icon-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.mini-zoom-btn {
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.mini-ai-btn {
+  background: var(--teal-soft);
+  color: var(--teal);
+  border-color: rgba(15, 118, 110, 0.24);
+  font-size: 11.5px;
+}
+
+.mini-ai-btn:hover,
+.mini-icon-btn.is-active {
+  background: var(--teal);
+  color: #fff;
+}
+
+.studio-toggle-btn {
+  position: fixed;
+  top: 12px;
+  right: 326px;
+  z-index: 52;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(12px);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: right 0.18s ease, background 0.14s ease;
+}
+
+.studio-toggle-btn.is-collapsed {
+  right: 12px;
+}
+
+.studio-toggle-btn:hover {
+  background: #f0fdfa;
+  border-color: var(--teal);
+  color: var(--teal);
+}
+
+/* Barra Derecha Única Colapsable */
+.right-studio-bar {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  width: 316px;
+  max-width: 92vw;
+  display: flex;
+  flex-direction: column;
+  background: rgba(252, 251, 248, 0.96);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-left: 1px solid var(--border);
+  box-shadow: -8px 0 28px rgba(15, 23, 42, 0.08);
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.right-studio-bar.is-collapsed {
+  transform: translateX(100%);
+  pointer-events: none;
+}
+
+.rsb-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.rsb-brand {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.rsb-brand .doc-title-input {
+  width: 156px;
+  font-size: 13px;
+}
+
+.rsb-count {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.rsb-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(243, 241, 234, 0.55);
+}
+
+.rsb-tab {
+  height: 30px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rsb-tab.is-active {
+  background: #fff;
+  color: var(--ink);
+  border-color: var(--border);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
+}
+
+.rsb-body {
+  flex: 1;
+  overflow-y: auto;
+  touch-action: pan-y;
+  padding: 10px 11px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rsb-card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px;
+  border-radius: 13px;
+  border: 1px solid var(--border);
+  background: #fff;
+}
+
+.rsb-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.rsb-card-head .field-label {
+  margin: 0;
+}
+
+.rsb-sub {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--teal);
+}
+
+.rsb-mini-save {
+  padding: 3px 8px;
+  border-radius: 7px;
+  border: 1px solid rgba(15, 118, 110, 0.28);
+  background: var(--teal-soft);
+  color: var(--teal);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rsb-mini-save:hover {
+  background: var(--teal);
+  color: #fff;
+}
+
+/* Visual SVG Pen Tray inside Right Bar */
+.visual-pen-tray {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 2px;
+  align-items: end;
+  padding: 8px 2px 4px;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+}
+
+.vpen-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 1px 3px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  cursor: pointer;
+  transition: transform 0.14s ease, background 0.14s ease;
+}
+
+.vpen-btn span {
+  font-size: 9.5px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  line-height: 1;
+}
+
+.vpen-btn:hover {
+  transform: translateY(-3px);
+  background: rgba(15, 23, 42, 0.04);
+}
+
+.vpen-btn.is-active {
+  transform: translateY(-6px);
+  background: var(--teal-soft);
+  border-color: rgba(15, 118, 110, 0.3);
+}
+
+.vpen-btn.is-active span {
+  color: var(--teal);
+}
+
+.rsb-eraser-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 5px;
+}
+
+.rsb-er-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 7px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface-solid);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rsb-er-btn.is-active {
+  background: var(--teal-soft);
+  border-color: var(--teal);
+  color: var(--teal);
+}
+
+.rsb-stroke-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 6px;
+  border-radius: 8px;
+  background: #fafafa;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+}
+
+.rsb-color-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.rsb-swatch-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid rgba(15, 23, 42, 0.14);
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.rsb-swatch-btn:hover {
+  transform: scale(1.1);
+}
+
+.rsb-swatch-btn.is-active {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.25);
+  transform: scale(1.12);
+}
+
+.pc-mini-meter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--ink-muted);
+  padding-top: 2px;
+}
+
+.pc-mini-meter strong {
+  font-family: var(--font-mono);
+  color: var(--teal);
+}
+
+.rsb-tools-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+
+.rsb-tool-pill {
+  height: 30px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-solid);
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rsb-tool-pill.is-active {
+  background: var(--ink);
+  color: #fff;
+  border-color: var(--ink);
+}
+
+.rsb-inline-label {
+  font-size: 11px;
+  color: var(--ink-muted);
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+.rsb-check-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.rsb-check-pills label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-solid);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rsb-zoom-mini {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.rsb-zoom-mini button {
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rsb-footer-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  padding: 0 2px;
+}
+
+/* ==========================================================================
+   Ventana Emergente Rectangular V2 (Hover 2s sin presionar · Opción A & B)
+   ========================================================================== */
+.quick-popup-v2 {
+  position: fixed;
+  z-index: 84;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: calc(100vw - 24px);
+}
+
+.quick-popup-v2.is-entering {
+  animation: qpPop 0.14s cubic-bezier(0.18, 0.89, 0.32, 1.15);
+}
+
+.qp2-bar,
+.qp2-dropdown {
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(15, 23, 42, 0.15);
+  border-radius: 16px;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+
+.qp2-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 7px;
+  max-width: calc(100vw - 24px);
+  overflow-x: auto;
+}
+
+.qp2-bar-b {
+  align-items: flex-end;
+  padding: 5px 8px;
+}
+
+.qp2-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 9px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.qp2-tab em {
+  font-style: normal;
+  color: var(--ink-muted);
+  font-size: 10.5px;
+}
+
+.qp2-tab:hover {
+  background: rgba(15, 23, 42, 0.05);
+}
+
+.qp2-tab.is-open {
+  background: var(--teal-soft);
+  color: var(--teal);
+  border-color: rgba(15, 118, 110, 0.25);
+}
+
+.qp2-tab-col {
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 8px;
+  font-size: 11px;
+}
+
+.qp2-quick-pens {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  padding-right: 4px;
+  border-right: 1px solid var(--border);
+}
+
+.qp2-qpen {
+  padding: 3px 4px 0;
+  border: 1px solid transparent;
+  border-radius: 9px 9px 4px 4px;
+  background: transparent;
+  cursor: pointer;
+  transition: transform 0.13s ease;
+}
+
+.qp2-qpen:hover {
+  transform: translateY(-3px);
+}
+
+.qp2-qpen.is-selected {
+  transform: translateY(-5px);
+  background: var(--teal-soft);
+  border-color: rgba(15, 118, 110, 0.28);
+}
+
+.qp2-sz-dot {
+  display: inline-block;
+  border-radius: 50%;
+}
+
+.qp2-col-dot {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(15, 23, 42, 0.22);
+}
+
+.qp2-mini-undo {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.qp2-dropdown {
+  width: 420px;
+  max-width: calc(100vw - 24px);
+  padding: 10px 12px;
+  margin-bottom: 7px;
+}
+
+.qp2-dd-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  margin-bottom: 8px;
+}
+
+.qp2-dd-head span {
+  color: var(--ink-muted);
+}
+
+.qp2-mono {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--teal) !important;
+}
+
+.qp2-pen-tray {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 2px;
+  align-items: end;
+  padding-top: 4px;
+}
+
+.qp2-pen-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 1px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  cursor: pointer;
+  transition: transform 0.14s ease;
+}
+
+.qp2-pen-item span {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.qp2-pen-item:hover {
+  transform: translateY(-4px);
+  background: rgba(15, 23, 42, 0.04);
+}
+
+.qp2-pen-item.is-selected {
+  transform: translateY(-7px);
+  background: var(--teal-soft);
+  border-color: rgba(15, 118, 110, 0.35);
+}
+
+.qp2-pen-item.is-selected span {
+  color: var(--teal);
+}
+
+.qp2-eraser-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.qp2-er-card {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+}
+
+.qp2-er-card strong {
+  display: block;
+  font-size: 12px;
+  color: var(--ink);
+}
+
+.qp2-er-card small {
+  display: block;
+  font-size: 10.5px;
+  color: var(--ink-muted);
+}
+
+.qp2-er-card.is-selected {
+  border-color: var(--teal);
+  background: var(--teal-soft);
+}
+
+.qp2-er-prec-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px dashed #e11d48;
+  background: rgba(253, 164, 175, 0.25);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.qp2-er-prec-icon span {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgba(225, 29, 72, 0.45);
+}
+
+.qp2-size-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.qp2-size-dots {
+  display: flex;
+  gap: 5px;
+}
+
+.qp2-dot-btn {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.qp2-dot-btn span {
+  border-radius: 50%;
+}
+
+.qp2-dot-btn.is-selected {
+  border-color: var(--teal);
+  background: var(--teal-soft);
+}
+
+.qp2-size-row input[type="range"] {
+  flex: 1;
+  accent-color: var(--teal);
+}
+
+.qp2-preview-strip {
+  margin-top: 8px;
+  padding: 4px;
+  border-radius: 9px;
+  background: #f8fafc;
+  display: flex;
+  justify-content: center;
+}
+
+.qp2-color-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.qp2-color-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 4px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.qp2-color-chip small {
+  font-size: 10px;
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+
+.qp2-color-chip.is-selected {
+  border-color: var(--teal);
+  background: var(--teal-soft);
+}
+
+.qp2-swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(15, 23, 42, 0.2);
+}
+
+.qp2-shape-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.qp2-shape-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 4px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.qp2-shape-btn.is-selected {
+  border-color: var(--teal);
+  background: var(--teal-soft);
+  color: var(--teal);
+}
+
+@media (max-width: 720px) {
+  .studio-toggle-btn {
+    right: 12px;
+  }
+  .right-studio-bar {
+    width: 296px;
+  }
+}
+
 </style>
 </head>
 <body>
-  <!-- Full-viewport Infinite Vector Canvas -->
   <main class="studio-stage" id="studio-stage">
+    <!-- Hoja Infinita Vectorial a pantalla completa -->
     <canvas id="infinite-canvas" aria-label="Lienzo de hoja infinita vectorial S-Pen"></canvas>
 
-    <!-- Compact Floating Top Command Rail -->
-    <header class="top-rail" role="toolbar" aria-label="Barra principal de herramientas">
-      <div class="rail-group rail-brand">
-        <span class="brand-mark" aria-hidden="true">✎</span>
-        <input id="doc-title" class="doc-title-input" type="text" value="Cuaderno S-Pen Lab" aria-label="Título del cuaderno" />
-      </div>
+    <!-- Anillo Air View Hover 2s (aparece al dejar el lápiz quieto en el aire SIN tocar pantalla) -->
+    <div id="airview-dwell-ring" class="airview-dwell-ring" hidden aria-hidden="true">
+      <svg width="56" height="56" viewBox="0 0 56 56">
+        <circle cx="28" cy="28" r="21" fill="rgba(255,255,255,0.78)" stroke="rgba(15,118,110,0.22)" stroke-width="3.2" />
+        <circle id="airview-ring-prog" cx="28" cy="28" r="21" fill="none" stroke="#0f766e" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="131.95" stroke-dashoffset="131.95" transform="rotate(-90 28 28)" />
+        <text id="airview-ring-txt" x="28" y="32" text-anchor="middle" fill="#0f766e" font-size="11.5" font-weight="700" font-family="ui-monospace, monospace">2.0s</text>
+      </svg>
+    </div>
 
-      <div class="rail-divider"></div>
+    <!-- Rincón discreto inferior izquierdo (nunca estorba la hoja) -->
+    <div class="mini-corner-bar" aria-label="Atajos discretos">
+      <span id="status-pen-pill" class="mini-pill">Pluma · 2.6px</span>
+      <button id="btn-undo" type="button" class="mini-icon-btn" title="Deshacer (2 dedos / Ctrl+Z)">↶</button>
+      <button id="btn-redo" type="button" class="mini-icon-btn" title="Rehacer (3 dedos / Ctrl+Y)">↷</button>
+      <button id="btn-zoom-reset" type="button" class="mini-zoom-btn" title="Restablecer zoom / encuadrar">100%</button>
+      <button id="btn-quick-ai-copy" type="button" class="mini-ai-btn" title="Copiar hoja limpia en HD directo al portapapeles para la IA">📋 Copiar IA</button>
+      <button id="btn-open-crop" type="button" class="mini-icon-btn" title="Recortar zona libre para IA">✂</button>
+    </div>
 
-      <!-- Primary Favorite Pen Strip (1-tap switching like Samsung Notes / WiseNote) -->
-      <div class="rail-group rail-favorites" id="rail-favorites" aria-label="Lápices favoritos"></div>
-
-      <div class="rail-divider"></div>
-
-      <!-- Core Quick Tools -->
-      <div class="rail-group">
-        <button id="btn-tool-eraser" type="button" class="rail-btn" title="Borrador (clic para alternar Trazo / Área)">
-          <span>⌫</span><small>Borrar</small>
-        </button>
-        <button id="btn-tool-lasso" type="button" class="rail-btn" title="Lazo: seleccionar y mover trazos">
-          <span>◎</span><small>Lazo</small>
-        </button>
-        <button id="btn-tool-shape" type="button" class="rail-btn" title="Formas rápidas (Flecha / Caja / Óvalo)">
-          <span>↗</span><small>Forma</small>
-        </button>
-        <button id="btn-tool-tape" type="button" class="rail-btn icon-only" title="M08 · Cinta de Estudio (arrastra para cubrir, 1 toque para revelar)">▦</button>
-        <button id="btn-tool-laser" type="button" class="rail-btn icon-only" title="M08 · Puntero Láser efímero (1.4 s)">✦</button>
-        <button id="btn-tool-ruler" type="button" class="rail-btn icon-only" title="M09 · Regla Imantada rotable">📐</button>
-        <button id="btn-tool-pan" type="button" class="rail-btn icon-only" title="Desplazar hoja infinita">✋</button>
-      </div>
-
-      <div class="rail-divider"></div>
-
-      <!-- Undo / Redo & Zoom -->
-      <div class="rail-group">
-        <button id="btn-undo" type="button" class="rail-btn icon-only" title="Deshacer (2 dedos / Ctrl+Z)">↶</button>
-        <button id="btn-redo" type="button" class="rail-btn icon-only" title="Rehacer (3 dedos / Ctrl+Y)">↷</button>
-        <button id="btn-zoom-out" type="button" class="rail-btn icon-only" title="Alejar">−</button>
-        <button id="btn-zoom-reset" type="button" class="rail-zoom-pill" title="Restablecer zoom / encuadrar">100%</button>
-        <button id="btn-zoom-in" type="button" class="rail-btn icon-only" title="Acercar">+</button>
-      </div>
-
-      <div class="rail-divider"></div>
-
-      <!-- Modular Lab Drawers -->
-      <div class="rail-group">
-        <button id="btn-open-penlab" type="button" class="rail-btn" title="Laboratorio de Lápices, Grafito y Tintas">
-          <span>✒</span><small>Lápices</small>
-        </button>
-        <button id="btn-open-crop" type="button" class="rail-btn is-teal" title="Recorte libre en hoja infinita → Portapapeles + Vista IA">
-          <span>✂</span><small>Recorte IA</small>
-        </button>
-        <button id="btn-open-ai" type="button" class="rail-btn" title="Panel Vista IA Inmediata y Recortes guardados">
-          <span>◈</span><small>Vista IA</small>
-        </button>
-        <button id="btn-open-sim" type="button" class="rail-btn is-amber" title="Simulador S-Pen y Auditor en vivo">
-          <span>▶</span><small>Sim S-Pen</small>
-        </button>
-      </div>
-    </header>
-
-    <!-- Non-Writing Thumb Floating Trigger for Hand-Safe Quick Popup -->
-    <button id="thumb-popup-fab" type="button" class="thumb-popup-fab" data-spen-aux-hand="true" title="Abrir Paleta Rápida S-Pen junto a la punta (Espacio)">
-      <span class="fab-icon">⚡</span>
-      <span class="fab-text">Paleta Rápida</span>
+    <!-- Botón minimalista arriba a la derecha para plegar/desplegar la Barra Derecha -->
+    <button id="studio-toggle-btn" type="button" class="studio-toggle-btn" title="Mostrar u ocultar barra derecha">
+      <span id="studio-toggle-icon">▸</span>
+      <span id="studio-toggle-label">Ocultar barra</span>
     </button>
 
-    <!-- Active Selection Mini Bar (visible when Lasso selects strokes) -->
+    <!-- Active Selection Mini Bar (visible solo cuando el Lazo selecciona trazos) -->
     <div id="selection-bar" class="selection-bar" hidden>
       <span id="selection-count">0 trazos</span>
       <div class="sel-swatches" id="sel-swatches"></div>
@@ -1436,218 +2211,235 @@ input[type="range"] {
       <button id="btn-sel-clear" type="button" class="sel-btn">Listo</button>
     </div>
 
-    <!-- Bottom Minimal Telemetry Pill -->
-    <footer class="status-dock" aria-live="polite">
-      <span id="status-pen-pill" class="dock-chip">Punta Fina · 1.7px</span>
-      <span id="status-strokes" class="dock-chip">0 trazos</span>
-      <span id="status-palm" class="dock-chip">Palmas bloq.: 0</span>
-      <span id="status-save" class="dock-chip is-muted">Guardado local listo</span>
-    </footer>
-
-    <!-- Drawer 1: Pen, Graphite & Ink Laboratory (Mecánica 03) -->
-    <aside id="drawer-penlab" class="lab-drawer drawer-left" hidden aria-label="Laboratorio de lápices y tintas">
-      <div class="drawer-head">
-        <div>
-          <h2>Laboratorio de Lápices y Tintas</h2>
-          <p>Prueba minas de grafito, tintas, presión y grano en vivo</p>
+    <!-- ============================================================ -->
+    <!-- BARRA DERECHA ÚNICA (Hoja en blanco + Personalización en vivo) -->
+    <!-- ============================================================ -->
+    <aside id="right-studio-bar" class="right-studio-bar" aria-label="Barra derecha de personalización">
+      <div class="rsb-header">
+        <div class="rsb-brand">
+          <span class="brand-mark" aria-hidden="true">✒</span>
+          <input id="doc-title" class="doc-title-input" type="text" value="Mi Pluma & Apuntes" aria-label="Título del cuaderno" />
         </div>
-        <button type="button" class="drawer-close" data-close-drawer="drawer-penlab">✕</button>
+        <span id="status-strokes" class="rsb-count">0 trazos</span>
       </div>
 
-      <div class="drawer-body">
-        <div class="field-label">Catálogo de puntas (9 motores vectoriales)</div>
-        <div id="penlab-catalog" class="pen-catalog-grid"></div>
+      <!-- 3 Pestañas limpias -->
+      <nav class="rsb-tabs" role="tablist">
+        <button type="button" class="rsb-tab is-active" data-rsb-tab="studio">✒ Pluma</button>
+        <button type="button" class="rsb-tab" data-rsb-tab="ai">◈ Enviar IA</button>
+        <button type="button" class="rsb-tab" data-rsb-tab="sim">▶ Simulador</button>
+      </nav>
 
-        <div class="field-label">Colores semánticos (entendibles por la IA)</div>
-        <div id="penlab-colors" class="semantic-color-grid"></div>
-
-        <div class="slider-group">
-          <div class="slider-row">
-            <label for="sl-pen-size">Tamaño / Grosor</label>
-            <strong id="val-pen-size">1.7 px</strong>
+      <!-- PESTAÑA 1: MI PLUMA PERFECTA + LÍNEAS + VENTANA EMERGENTE + PLANTILLA INFINITA -->
+      <div id="rsb-pane-studio" class="rsb-body">
+        <!-- 1. Estuche visual de lápices reales + Goma visual -->
+        <div class="rsb-card">
+          <div class="rsb-card-head">
+            <span class="field-label">Lápices, Pluma y Goma</span>
+            <span id="rsb-pen-name" class="rsb-sub">Pluma Fuente</span>
           </div>
-          <input id="sl-pen-size" type="range" min="0.5" max="32" step="0.1" value="1.7" />
+          <div id="penlab-catalog" class="visual-pen-tray"></div>
+          <div class="rsb-eraser-row">
+            <button id="btn-tool-eraser-stroke" type="button" class="rsb-er-btn">
+              <span id="rsb-er-icon-1"></span>
+              <span>Goma Trazo</span>
+            </button>
+            <button id="btn-tool-eraser-area" type="button" class="rsb-er-btn">
+              <span id="rsb-er-icon-2"></span>
+              <span>Goma Precisión</span>
+            </button>
+            <button id="btn-tool-lasso" type="button" class="rsb-er-btn" title="Seleccionar y mover trazos">◎ Lazo</button>
+          </div>
+          <div class="rsb-stroke-preview">
+            <svg width="248" height="24" viewBox="0 0 248 24" aria-hidden="true">
+              <path id="rsb-preview-path" d="M10 16 Q 66 2, 124 13 T 238 10" stroke="#14181f" stroke-width="2.6" fill="none" stroke-linecap="round" />
+            </svg>
+          </div>
         </div>
 
-        <div class="slider-group">
-          <div class="slider-row">
-            <label for="sl-pen-opacity">Opacidad / Flujo</label>
-            <strong id="val-pen-opacity">98%</strong>
+        <!-- 2. Colores + Ajuste fino de Mi Pluma Perfecta -->
+        <div class="rsb-card">
+          <div class="rsb-card-head">
+            <span class="field-label">Mi Pluma Perfecta</span>
+            <button id="btn-save-my-pen" type="button" class="rsb-mini-save">★ Guardar</button>
           </div>
-          <input id="sl-pen-opacity" type="range" min="15" max="100" step="1" value="98" />
-        </div>
+          <div id="penlab-colors" class="rsb-color-row"></div>
 
-        <div class="slider-group">
-          <div class="slider-row">
-            <label for="sl-pen-pressure">Sensibilidad Presión S-Pen</label>
-            <strong id="val-pen-pressure">16%</strong>
+          <div class="slider-group">
+            <div class="slider-row">
+              <label for="sl-pen-size">Grosor</label>
+              <strong id="val-pen-size">2.6 px</strong>
+            </div>
+            <input id="sl-pen-size" type="range" min="0.5" max="28" step="0.1" value="2.6" />
           </div>
-          <input id="sl-pen-pressure" type="range" min="0" max="100" step="1" value="16" />
-        </div>
 
-        <div class="slider-group">
-          <div class="slider-row">
-            <label for="sl-pen-grain">Grano Grafito / Textura</label>
-            <strong id="val-pen-grain">0%</strong>
+          <div class="slider-group">
+            <div class="slider-row">
+              <label for="sl-pen-pressure">Sensibilidad Presión (EMR 4096)</label>
+              <strong id="val-pen-pressure">94%</strong>
+            </div>
+            <input id="sl-pen-pressure" type="range" min="0" max="100" step="1" value="94" />
           </div>
-          <input id="sl-pen-grain" type="range" min="0" max="100" step="1" value="0" />
-        </div>
 
-        <div class="slider-group">
-          <div class="slider-row">
-            <label for="sl-pen-smooth">Estabilizador de Trazo</label>
-            <strong id="val-pen-smooth">42%</strong>
+          <div class="slider-group">
+            <div class="slider-row">
+              <label for="sl-pen-smooth">Suavizado / Fluidez</label>
+              <strong id="val-pen-smooth">52%</strong>
+            </div>
+            <input id="sl-pen-smooth" type="range" min="0" max="90" step="1" value="52" />
           </div>
-          <input id="sl-pen-smooth" type="range" min="0" max="90" step="1" value="42" />
-        </div>
 
-        <div class="pressure-curve-card">
-          <div class="pc-head">
-            <span class="field-label" style="margin:0;">Curva Presión Wacom EMR (4096 niv.)</span>
-            <strong id="pc-live-level" class="pc-meter">0 / 4096</strong>
+          <div class="slider-group">
+            <div class="slider-row">
+              <label for="sl-pen-opacity">Opacidad / Flujo</label>
+              <strong id="val-pen-opacity">98%</strong>
+            </div>
+            <input id="sl-pen-opacity" type="range" min="15" max="100" step="1" value="98" />
           </div>
-          <div class="seg-control" id="seg-pressure-preset">
+
+          <div class="slider-group">
+            <div class="slider-row">
+              <label for="sl-pen-grain">Grano Grafito</label>
+              <strong id="val-pen-grain">0%</strong>
+            </div>
+            <input id="sl-pen-grain" type="range" min="0" max="100" step="1" value="0" />
+          </div>
+
+          <div class="seg-control" id="seg-pressure-preset" title="Curva de presión 4096 niveles">
             <button type="button" data-preset="samsung-natural" class="is-active">Samsung</button>
             <button type="button" data-preset="soft-calligraphy">Suave+</button>
             <button type="button" data-preset="firm-technical">Firme</button>
             <button type="button" data-preset="linear-4096">Lineal</button>
           </div>
-          <svg id="pressure-curve-svg" class="pressure-curve-svg" viewBox="0 0 220 92" aria-label="Curva de presión 4096 niveles">
-            <rect x="0" y="0" width="220" height="92" rx="8" fill="#f8fafc" stroke="rgba(30,41,59,0.12)" />
-            <line x1="20" y1="76" x2="208" y2="12" stroke="rgba(148,163,184,0.45)" stroke-dasharray="3 3" stroke-width="1" />
-            <line x1="20" y1="44" x2="208" y2="44" stroke="rgba(148,163,184,0.22)" stroke-width="1" />
-            <line x1="114" y1="12" x2="114" y2="76" stroke="rgba(148,163,184,0.22)" stroke-width="1" />
-            <path id="pc-curve-fill" d="" fill="rgba(15,118,110,0.12)" />
-            <path id="pc-curve-path" d="" fill="none" stroke="#0f766e" stroke-width="2.4" stroke-linecap="round" />
-            <circle id="pc-live-dot" cx="20" cy="76" r="4.5" fill="#b45309" stroke="#fff" stroke-width="1.6" />
-            <text x="20" y="88" font-size="8.5" fill="#64748b" font-family="monospace">0 (Pluma aire)</text>
-            <text x="155" y="88" font-size="8.5" fill="#64748b" font-family="monospace">4096 (Firme)</text>
-          </svg>
-          <div class="slider-group">
-            <div class="slider-row">
-              <label for="sl-curve-gamma">Ajuste fino (Suave ↔ Firme)</label>
-              <strong id="val-curve-gamma">0.00</strong>
+          <div class="pc-mini-meter">
+            <span>Nivel EMR en vivo:</span>
+            <strong id="pc-live-level">0 / 4096</strong>
+          </div>
+        </div>
+
+        <!-- 3. Escritura rápida y Líneas -->
+        <div class="rsb-card">
+          <div class="rsb-card-head">
+            <span class="field-label">Líneas Rápidas y Formas</span>
+            <span class="rsb-sub">Sin tachar-borrar</span>
+          </div>
+          <div class="rsb-tools-grid">
+            <button id="btn-mode-draw" type="button" class="rsb-tool-pill is-active">✒ Escribir</button>
+            <button id="btn-shape-line" type="button" class="rsb-tool-pill" data-quick-shape="line">╱ Línea</button>
+            <button id="btn-shape-arrow" type="button" class="rsb-tool-pill" data-quick-shape="arrow">↗ Flecha</button>
+            <button id="btn-shape-rect" type="button" class="rsb-tool-pill" data-quick-shape="rect">▢ Caja</button>
+            <button id="btn-shape-ellipse" type="button" class="rsb-tool-pill" data-quick-shape="ellipse">◯ Óvalo</button>
+            <button id="btn-tool-ruler" type="button" class="rsb-tool-pill">📐 Regla</button>
+          </div>
+          <div class="toggle-grid">
+            <label class="toggle-chip">
+              <input id="chk-hold-snap" type="checkbox" checked />
+              <span>Sostener 0.4s → Línea recta</span>
+            </label>
+            <label class="toggle-chip">
+              <input id="chk-pen-only" type="checkbox" />
+              <span>Solo lápiz (dedo mueve)</span>
+            </label>
+            <label class="toggle-chip">
+              <input id="chk-palm-guard" type="checkbox" checked />
+              <span>Rechazo de Palma</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 4. Personalización Ventana Emergente (Hover sin tocar) -->
+        <div class="rsb-card">
+          <div class="rsb-card-head">
+            <span class="field-label">Ventana Emergente (Sin tocar)</span>
+            <button id="btn-test-popup-now" type="button" class="rsb-mini-save">Probar</button>
+          </div>
+          <label class="toggle-chip" style="margin-bottom:6px;">
+            <input id="chk-hover-popup" type="checkbox" checked />
+            <span>Activar Hover fijo sin tocar pantalla</span>
+          </label>
+          <div class="rsb-inline-label">Tiempo quieto en el aire:</div>
+          <div class="seg-control" id="seg-hover-ms">
+            <button type="button" data-ms="1000">1.0 s</button>
+            <button type="button" data-ms="1500">1.5 s</button>
+            <button type="button" data-ms="2000" class="is-active">2.0 s</button>
+          </div>
+          <div class="rsb-inline-label">Estilo de rectángulo emergente:</div>
+          <div class="seg-control" id="seg-popup-variant">
+            <button type="button" data-variant="A" class="is-active">A · Desplegable</button>
+            <button type="button" data-variant="B">B · Estuche 2-en-1</button>
+          </div>
+          <div class="rsb-inline-label">Opciones dentro de tu ventana:</div>
+          <div class="rsb-check-pills">
+            <label><input type="checkbox" data-pop-tab="pens" checked /> Lápices</label>
+            <label><input type="checkbox" data-pop-tab="eraser" checked /> Goma</label>
+            <label><input type="checkbox" data-pop-tab="size" checked /> Grosor</label>
+            <label><input type="checkbox" data-pop-tab="colors" checked /> Colores</label>
+            <label><input type="checkbox" data-pop-tab="shapes" checked /> Formas</label>
+          </div>
+          <div class="seg-control" id="seg-hand-mode" style="margin-top:6px;">
+            <button type="button" data-hand="right" class="is-active">Mano Diestra</button>
+            <button type="button" data-hand="left">Mano Zurda</button>
+          </div>
+        </div>
+
+        <!-- 5. Plantilla Infinita + Limpiar -->
+        <div class="rsb-card">
+          <div class="rsb-card-head">
+            <span class="field-label">Plantilla Infinita</span>
+            <div class="rsb-zoom-mini">
+              <button id="btn-zoom-out" type="button">−</button>
+              <button id="btn-zoom-in" type="button">+</button>
             </div>
-            <input id="sl-curve-gamma" type="range" min="-40" max="40" step="2" value="0" />
+          </div>
+          <div id="paper-picker" class="paper-grid"></div>
+          <div class="drawer-actions-row" style="margin-top:8px;">
+            <button id="btn-tool-pan" type="button" class="action-btn">✋ Mover Hoja</button>
+            <button id="btn-clear-canvas" type="button" class="action-btn is-danger">Limpiar Hoja</button>
           </div>
         </div>
 
-        <div class="toggle-grid">
-          <label class="toggle-chip">
-            <input id="chk-hold-snap" type="checkbox" checked />
-            <span>Auto-Forma (mantener 0.4s)</span>
-          </label>
-          <label class="toggle-chip">
-            <input id="chk-scribble-erase" type="checkbox" checked />
-            <span>Tachar para borrar (M07)</span>
-          </label>
-          <label class="toggle-chip">
-            <input id="chk-hl-straight" type="checkbox" />
-            <span>Destacador recto</span>
-          </label>
-          <label class="toggle-chip">
-            <input id="chk-pen-only" type="checkbox" />
-            <span>Solo S-Pen (dedo mueve)</span>
-          </label>
-          <label class="toggle-chip">
-            <input id="chk-palm-guard" type="checkbox" checked />
-            <span>Rechazo de Palma</span>
-          </label>
-        </div>
-
-        <div class="pro-tools-card">
-          <div class="field-label" style="margin:0;">Cinta de Estudio (M08) · Regla Imantada (M09)</div>
-          <div class="pro-row-3">
-            <button id="btn-tapes-hide" type="button" class="action-btn">Ocultar cintas</button>
-            <button id="btn-tapes-reveal" type="button" class="action-btn">Revelar cintas</button>
-            <button id="btn-tapes-clear" type="button" class="action-btn is-danger">Quitar cintas</button>
-          </div>
-          <div class="seg-control" id="seg-ruler-angle">
-            <button type="button" data-angle="off" class="is-active">Regla Off</button>
-            <button type="button" data-angle="0">0°</button>
-            <button type="button" data-angle="30">30°</button>
-            <button type="button" data-angle="45">45°</button>
-            <button type="button" data-angle="90">90°</button>
-          </div>
-        </div>
-
-        <div class="field-label">Acción botón lateral S-Pen</div>
-        <div class="seg-control" id="seg-barrel-action">
-          <button type="button" data-barrel="popup" class="is-active">Paleta Rápida</button>
-          <button type="button" data-barrel="eraser">Borrador</button>
-          <button type="button" data-barrel="pan">Mover Hoja</button>
-        </div>
-
-        <div class="field-label">Fondo de Hoja Infinita</div>
-        <div id="paper-picker" class="paper-grid"></div>
-
-        <div class="drawer-actions-row">
-          <button id="btn-save-favorite" type="button" class="action-btn is-primary">★ Guardar en Favorito activo</button>
-          <button id="btn-clear-canvas" type="button" class="action-btn is-danger">Limpiar Hoja</button>
+        <div class="rsb-footer-meta">
+          <span id="status-palm">Palmas bloq.: 0</span>
+          <span id="status-save">Guardado local listo</span>
         </div>
       </div>
-    </aside>
 
-    <!-- Drawer 2: AI-Ready Bridge & Crops Gallery (Mecánica 05) -->
-    <aside id="drawer-ai" class="lab-drawer drawer-right" hidden aria-label="Puente Vista IA Inmediata">
-      <div class="drawer-head">
-        <div>
-          <h2>Vista IA Inmediata · Recorte HD</h2>
-          <p>Imagen limpia de alto contraste + grafo semántico de tus apuntes</p>
-        </div>
-        <button type="button" class="drawer-close" data-close-drawer="drawer-ai">✕</button>
-      </div>
-
-      <div class="drawer-body">
+      <!-- PESTAÑA 2: ENVIAR APUNTE A LA IA (Recorte HD + Auto-encuadre sin outliers) -->
+      <div id="rsb-pane-ai" class="rsb-body" hidden>
         <div class="ai-top-actions">
-          <button id="btn-ai-crop-area" type="button" class="action-btn is-primary">✂ Recortar Área</button>
-          <button id="btn-ai-capture-all" type="button" class="action-btn">⊞ Capturar Todo para IA</button>
+          <button id="btn-ai-crop-area" type="button" class="action-btn is-primary">✂ Recortar Zona</button>
+          <button id="btn-ai-capture-all" type="button" class="action-btn">⊞ Capturar Apunte HD</button>
         </div>
 
         <div id="ai-preview-card" class="ai-preview-card">
           <div class="ai-preview-head">
-            <span id="ai-preview-meta">Sin captura aún — pulsa Recortar o Capturar Todo</span>
-            <span id="ai-preview-badge" class="mini-badge">Modo Lectura IA</span>
+            <span id="ai-preview-meta">Escribe tus indicaciones en la hoja y pulsa Capturar</span>
+            <span class="mini-badge">HD Auto-Encuadre</span>
           </div>
           <div class="ai-preview-img-wrap">
             <img id="ai-preview-img" alt="Vista previa HD para lectura IA" hidden />
             <div id="ai-preview-empty" class="ai-empty-state">
-              Escribe con el S-Pen (o corre la Demo S-Pen) y captura un recorte para ver aquí la imagen limpia de alto contraste + el mapa de bloques/flechas que lee la IA.
+              Deja escrita y dibujada tu idea en la hoja en blanco, pulsa <strong>Capturar Apunte HD</strong> (o <strong>📋 Copiar IA</strong>) y pégala en el chat con <code>Ctrl+V</code>. Ignora automáticamente rayas sueltas lejanas para máxima nitidez.
             </div>
           </div>
 
           <div class="ai-copy-grid">
-            <button id="btn-copy-png" type="button" class="action-btn is-primary" disabled>📋 Copiar PNG (Portapapeles)</button>
-            <button id="btn-copy-md" type="button" class="action-btn" disabled>⎘ Copiar Paquete IA (.md)</button>
+            <button id="btn-copy-png" type="button" class="action-btn is-primary" disabled>📋 Copiar PNG HD</button>
+            <button id="btn-copy-md" type="button" class="action-btn" disabled>⎘ Copiar Mapa IA</button>
             <button id="btn-dl-png" type="button" class="action-btn" disabled>⬇ Descargar .PNG</button>
             <button id="btn-dl-json" type="button" class="action-btn" disabled>⬇ Paquete .JSON</button>
           </div>
         </div>
 
-        <div class="field-label">Estructura interpretada por la IA en vivo</div>
-        <pre id="ai-semantic-preview" class="ai-code-box">Esperando trazos en el lienzo…</pre>
+        <div class="field-label">Estructura interpretada en vivo</div>
+        <pre id="ai-semantic-preview" class="ai-code-box">Esperando trazos en la hoja en blanco…</pre>
 
-        <div class="field-label">Recortes guardados en tu dispositivo (<span id="saved-crops-count">0</span>)</div>
+        <div class="field-label">Recortes guardados (<span id="saved-crops-count">0</span>)</div>
         <div id="saved-crops-list" class="crops-gallery"></div>
       </div>
-    </aside>
 
-    <!-- Drawer 3: Live S-Pen Simulator & Self-Auditor (Mecánica 06) -->
-    <aside id="spen-sim-panel" class="lab-drawer drawer-sim" hidden aria-label="Simulador S-Pen y Auditor">
-      <div class="drawer-head">
-        <div>
-          <h2>Simulador S-Pen + Auditor Vivo</h2>
-          <p>Prueba lápices, presión 4096 Samsung, oclusión y zoom</p>
-        </div>
-        <button type="button" class="drawer-close" data-close-drawer="spen-sim-panel">✕</button>
-      </div>
-
-      <div class="drawer-body">
-        <div class="seg-control" id="seg-sim-hand">
-          <button type="button" data-hand="right" class="is-active">Mano Diestra</button>
-          <button type="button" data-hand="left">Mano Zurda</button>
-        </div>
-
+      <!-- PESTAÑA 3: SIMULADOR S-PEN + AUDITORÍA 10/10 -->
+      <div id="rsb-pane-sim" class="rsb-body" hidden>
         <div class="seg-control" id="seg-sim-speed">
           <button type="button" data-speed="1">Vel. 1×</button>
           <button type="button" data-speed="2" class="is-active">Vel. 2×</button>
@@ -1668,9 +2460,8 @@ input[type="range"] {
         <div class="sim-scenarios">
           <button id="btn-sim-audit-all" type="button" class="action-btn is-primary">★ Auditar 10 Mecánicas (M01–M10)</button>
           <button id="btn-sim-showcase" type="button" class="action-btn">▶ Demo Completa (Escritura + Popup + IA)</button>
-          <button id="btn-sim-pressure" type="button" class="action-btn">〰 Test Presión 4096 (Samsung vs Suave vs Firme)</button>
-          <button id="btn-sim-penlab" type="button" class="action-btn">✒ Test Comparativo 9 Lápices y Grafito</button>
-          <button id="btn-sim-audit" type="button" class="action-btn">◎ Auditar Oclusión Mano + Zoom 400%</button>
+          <button id="btn-sim-pressure" type="button" class="action-btn">〰 Test Presión 4096</button>
+          <button id="btn-sim-penlab" type="button" class="action-btn">✒ Test 9 Lápices y Grafito</button>
           <div class="sim-row-2">
             <button id="btn-sim-palm" type="button" class="action-btn">✋ Test Palma</button>
             <button id="btn-sim-stop" type="button" class="action-btn is-danger">■ Detener</button>
@@ -1687,7 +2478,7 @@ input[type="range"] {
         <div class="field-label">Estado de las 10 Mecánicas (M01–M10)</div>
         <div id="audit-scorecard" class="audit-scorecard"></div>
 
-        <div class="field-label">Bitácora de Auditoría de Mecánicas</div>
+        <div class="field-label">Bitácora</div>
         <div id="audit-log" class="audit-log"></div>
       </div>
     </aside>
@@ -3921,8 +4712,8 @@ class PrecisionRuler {
 
 
 
-
 const PAPER_BACKGROUNDS = [
+  { id: "paper-blank", label: "Hoja en Blanco", bg: "#ffffff", line: "rgba(100,116,139,0.08)", dark: false },
   { id: "paper-warm", label: "Papel Cálido", bg: "#fbfaf6", line: "rgba(100,116,139,0.14)", dark: false },
   { id: "dotted", label: "Punteado", bg: "#fcfbf8", line: "rgba(71,85,105,0.28)", dark: false },
   { id: "lined", label: "Rayado", bg: "#fcfbf8", line: "rgba(59,130,246,0.16)", dark: false },
@@ -3933,7 +4724,7 @@ const PAPER_BACKGROUNDS = [
 class InfiniteVectorCanvas {
   constructor(
     canvasEl,
-    { spenEngine, onStrokeAdded, onStateChange, onQuickPopupRequest, onTelemetry, onScribbleErased, onTapeToggled } = {}
+    { spenEngine, onStrokeAdded, onStateChange, onQuickPopupRequest, onTelemetry, onTapeToggled, onHoverDwell, isPopupOpen } = {}
   ) {
     this.canvas = canvasEl;
     this.ctx = canvasEl.getContext("2d", { alpha: false, desynchronized: true });
@@ -3942,16 +4733,17 @@ class InfiniteVectorCanvas {
     this.onStateChange = onStateChange || null;
     this.onQuickPopupRequest = onQuickPopupRequest || null;
     this.onTelemetry = onTelemetry || null;
-    this.onScribbleErased = onScribbleErased || null;
     this.onTapeToggled = onTapeToggled || null;
+    this.onHoverDwell = onHoverDwell || null;
+    this.isPopupOpen = isPopupOpen || (() => false);
 
     // Camera (world -> screen: sx = (wx - cam.x) * zoom + vw/2)
     this.camera = { x: 0, y: 0, zoom: 1.0 };
     this.minZoom = 0.18;
     this.maxZoom = 8.0;
 
-    // Paper & Document State
-    this.paperId = "dotted";
+    // Paper & Document State — Hoja en blanco infinita por defecto!
+    this.paperId = "paper-blank";
     this.strokes = [];
     this.undoStack = [];
     this.redoStack = [];
@@ -3959,10 +4751,10 @@ class InfiniteVectorCanvas {
 
     // Active Tool State
     this.toolMode = "draw"; // "draw" | "eraser-stroke" | "eraser-area" | "shape" | "lasso" | "pan" | "crop" | "tape" | "laser"
-    this.shapeType = "arrow"; // "line" | "arrow" | "rect" | "ellipse"
-    this.penId = "fineliner";
+    this.shapeType = "line"; // "line" | "arrow" | "rect" | "ellipse"
+    this.penId = "fountain";
     this.color = "#14181f";
-    this.size = 1.65;
+    this.size = 2.6;
     this.customParams = {
       opacity: null,
       pressureInfluence: null,
@@ -3971,9 +4763,17 @@ class InfiniteVectorCanvas {
       straightLock: false,
     };
     this.holdToSnap = true;
-    this.scribbleToErase = true;
+    this.scribbleToErase = false; // Eliminado definitivamente a petición del usuario
     this.penOnlyDraw = false; // When true: only pointerType==='pen' draws; touch always pans
     this.barrelAction = "popup"; // "popup" | "eraser" | "pan"
+
+    // Hover Air View 2s (sin tocar pantalla) para abrir la ventana emergente rectangular
+    this.hoverPopupEnabled = true;
+    this.hoverDwellMs = 2000;
+    this._hoverRaf = null;
+    this._hoverOrigin = null;
+    this._hoverStart = 0;
+    this._hoverCooldownOrigin = null;
 
     // Reverse-Engineered Pro Mechanics (M08 + M09)
     this.studyTape = new StudyTapeManager();
@@ -4302,22 +5102,6 @@ class InfiniteVectorCanvas {
       }
     }
 
-    // M07 · Scribble-to-Erase (evaluated on raw stroke before smoothing for crisp corner detection!)
-    if (this.scribbleToErase && !wasRulerLocked && !stroke.shapeType && stroke.family !== "highlighter") {
-      const sc = detectScribbleToErase(stroke, this.strokes);
-      if (sc.isScribble && sc.targetIds.length > 0) {
-        this.pushUndoSnapshot();
-        const idSet = new Set(sc.targetIds);
-        this.strokes = this.strokes.filter((s) => !idSet.has(s.id));
-        this.selectedIds.clear();
-        this._staticDirty = true;
-        if (this.onScribbleErased) this.onScribbleErased(sc);
-        this._emitState();
-        this.requestRender();
-        return null;
-      }
-    }
-
     if (!wasRulerLocked && !stroke.shapeType && stroke.points.length >= 3 && (stroke.smoothing ?? 0) > 0.05) {
       stroke.points = smoothWorldPoints(stroke.points, stroke.smoothing);
     }
@@ -4603,7 +5387,59 @@ class InfiniteVectorCanvas {
       { passive: false }
     );
 
+    const cancelHoverDwell = () => {
+      if (this._hoverRaf) {
+        cancelAnimationFrame(this._hoverRaf);
+        this._hoverRaf = null;
+      }
+      this._hoverOrigin = null;
+      if (this.onHoverDwell) this.onHoverDwell({ active: false, progress: 0, remainingSec: 0, x: 0, y: 0 });
+    };
+
+    const startHoverDwell = (cx, cy) => {
+      cancelHoverDwell();
+      this._hoverOrigin = { x: cx, y: cy };
+      this._hoverStart = performance.now();
+      const graceMs = 260;
+
+      const tick = (now) => {
+        if (!this._hoverOrigin || !this.hoverPopupEnabled || this.isPopupOpen()) {
+          cancelHoverDwell();
+          return;
+        }
+        const elapsed = now - this._hoverStart;
+        const dwellMs = Math.max(600, Number(this.hoverDwellMs) || 2000);
+        if (elapsed >= graceMs && this.onHoverDwell) {
+          const frac = Math.min(1, (elapsed - graceMs) / Math.max(200, dwellMs - graceMs));
+          this.onHoverDwell({
+            active: true,
+            progress: frac,
+            remainingSec: Math.max(0, (dwellMs - elapsed) / 1000),
+            x: this._hoverOrigin.x,
+            y: this._hoverOrigin.y,
+          });
+        }
+        if (elapsed >= dwellMs) {
+          const ox = this._hoverOrigin.x;
+          const oy = this._hoverOrigin.y;
+          cancelHoverDwell();
+          this._hoverCooldownOrigin = { x: ox, y: oy };
+          if (this.onQuickPopupRequest) this.onQuickPopupRequest(ox, oy, "hover-dwell");
+          return;
+        }
+        this._hoverRaf = requestAnimationFrame(tick);
+      };
+      this._hoverRaf = requestAnimationFrame(tick);
+    };
+
+    this.cancelHoverDwell = cancelHoverDwell;
+    this.canvas.addEventListener("pointerleave", cancelHoverDwell);
+
     this.canvas.addEventListener("pointerdown", (e) => {
+      cancelHoverDwell();
+      this._hoverCooldownOrigin = { x: e.clientX, y: e.clientY };
+      // If floating popup is open, tapping outside dismisses it cleanly (no stray ink dot!)
+      if (this.isPopupOpen()) return;
       // 1. Multi-touch pinch-zoom & Palm rejection on touch events
       if (e.pointerType === "touch") {
         if (this.spenEngine) {
@@ -4771,6 +5607,33 @@ class InfiniteVectorCanvas {
     });
 
     this.canvas.addEventListener("pointermove", (e) => {
+      // Hover Air View 2s (sin tocar pantalla ni presionar botones) -> abre ventana emergente rectangular
+      if (
+        this.hoverPopupEnabled &&
+        e.pointerType !== "touch" &&
+        (!e.buttons || e.buttons === 0) &&
+        (e.pointerType !== "pen" || (e.pressure || 0) <= 0.01) &&
+        activeDrawPointerId === null &&
+        !this._panStart &&
+        !this._rulerPointerId &&
+        !this.isPopupOpen()
+      ) {
+        if (this._hoverCooldownOrigin) {
+          if (Math.hypot(e.clientX - this._hoverCooldownOrigin.x, e.clientY - this._hoverCooldownOrigin.y) >= 18) {
+            this._hoverCooldownOrigin = null;
+          }
+        }
+        if (!this._hoverCooldownOrigin) {
+          if (!this._hoverOrigin) {
+            startHoverDwell(e.clientX, e.clientY);
+          } else if (Math.hypot(e.clientX - this._hoverOrigin.x, e.clientY - this._hoverOrigin.y) > 10) {
+            startHoverDwell(e.clientX, e.clientY);
+          }
+        }
+      } else if (this._hoverOrigin) {
+        cancelHoverDwell();
+      }
+
       // Multi-touch pinch-zoom (expand / shrink) + simultaneous 2-finger pan anchored under fingertips!
       if (e.pointerType === "touch") {
         if (this._activeTouches.has(e.pointerId)) {
@@ -5327,7 +6190,7 @@ class InfiniteVectorCanvas {
   }
 
   _drawInfinitePaperPattern(ctx, paper, minX, maxX, minY, maxY, zoom) {
-    if (paper.id === "paper-warm") return;
+    if (paper.id === "paper-blank" || paper.id === "paper-warm") return;
 
     // 1 single GPU fillRect call using a cached 2× retina repeating CanvasPattern!
     const pattern = this._getPaperPattern(ctx, paper, zoom);
@@ -5404,31 +6267,126 @@ function pointInPolygon(x, y, poly) {
 
 // === mecanicas/04-popup-rapido-spen/hand-safe-popup.mjs ===
 /**
- * Mecánica 04 — Ventana Emergente Rápida Hand-Safe junto a la punta del S-Pen
+ * Mecánica 04 — Ventana Emergente Rectangular Hover 2s (Air View) + Lápices y Goma Visuales Reales
  *
- * Diseñada para velocidad máxima en tablet sin cruzar la pantalla:
- * - Consulta `HandOcclusionModel.computeHandSafeAnchor()` (Mecánica 01) para posicionarse
- *   SIEMPRE en el cuadrante abierto (arriba-izquierda si eres diestro, arriba-derecha si eres zurdo).
- * - Mide en vivo si existe cualquier solapamiento (px²) con la silueta de la mano y lo reporta al auditor.
- * - Permite en 1 toque:
- *     * Cambiar entre 6 lápices favoritos (presets personalizables tipo Samsung Notes / WiseNote)
- *     * Cambiar color semántico (Negro Base, Grafito, Azul Dato, Verde Clave, Rojo Alerta, Ámbar Duda, Destacadores)
- *     * Cambiar grosor rápido (XS / S / M / L / XL) o ajuste fino
- *     * Activar Borrador (trazo / área), Lazo, Formas rápidas (Línea, Flecha, Caja, Elipse) y Recorte IA
+ * - Activada dejando el S-Pen (o cursor) quieto 2s en el aire SIN tocar pantalla (también clic derecho / Espacio)
+ * - Rectángulo horizontal limpio con desplegables (Opción A) o Estuche 2-en-1 con 3 puntas asomando (Opción B)
+ * - Ilustraciones SVG realistas de los 9 lápices/tintas y de la goma bicapa (sin pills de texto genéricas)
+ * - Totalmente personalizable desde la Barra Derecha (qué desplegables mostrar, Opción A/B, tiempo 1.0/1.5/2.0s)
+ * - Posicionamiento anti-oclusión de mano (0 px² bajo la mano diestra o zurda)
  */
 
-const QUICK_SIZES = [
-  { label: "XS", value: 1.0, dot: 4 },
-  { label: "S", value: 1.8, dot: 6 },
-  { label: "M", value: 3.0, dot: 8 },
-  { label: "L", value: 5.2, dot: 11 },
-  { label: "XL", value: 12.0, dot: 14 },
+const VISUAL_META = {
+  "graphite-fine": { kind: "pencil", body: "#d6b27c", tip: "#8b929e", tag: "2H" },
+  "graphite-mid": { kind: "pencil", body: "#c49a62", tip: "#4b5563", tag: "HB" },
+  "graphite-thick": { kind: "pencil-wide", body: "#4b5563", tip: "#1f2937", tag: "6B" },
+  fineliner: { kind: "fineliner", body: "#334155", tip: null, tag: "0.4" },
+  ballpoint: { kind: "ballpoint", body: "#1e3a5f", tip: null, tag: "Boli" },
+  fountain: { kind: "fountain", body: "#1e293b", tip: null, tag: "Pluma" },
+  calligraphy: { kind: "chisel", body: "#374151", tip: null, tag: "Bisel" },
+  "brush-ink": { kind: "brush", body: "#27272a", tip: null, tag: "Pincel" },
+  highlighter: { kind: "highlighter", body: "#fde047", tip: "#facc15", tag: "Dest." },
+};
+
+/**
+ * Ilustración SVG realista de cada lápiz/pluma/grafito/destacador por su punta real.
+ */
+function renderPenIllustrationSvg(penId, inkColor = "#155e8a", height = 52) {
+  const meta = VISUAL_META[penId] || VISUAL_META.fountain;
+  const col = meta.tip || inkColor || "#155e8a";
+  const w = Math.max(12, Math.round(height * 0.46));
+
+  if (meta.kind === "pencil" || meta.kind === "pencil-wide") {
+    const tipW = meta.kind === "pencil-wide" ? 6 : 2.6;
+    return `<svg width="${w}" height="${height}" viewBox="0 0 28 60" fill="none" aria-hidden="true">
+      <polygon points="14,3 22,19 6,19" fill="#f3dfc1" stroke="#cbd5e1" stroke-width="0.6"/>
+      <polygon points="14,3 ${14 + tipW},10 ${14 - tipW},10" fill="${col}"/>
+      <rect x="6" y="19" width="16" height="41" rx="2" fill="${meta.body}"/>
+      <rect x="11" y="19" width="6" height="41" fill="rgba(255,255,255,0.16)"/>
+      <rect x="6" y="19" width="16" height="3" fill="rgba(0,0,0,0.12)"/>
+    </svg>`;
+  }
+  if (meta.kind === "fineliner") {
+    return `<svg width="${w}" height="${height}" viewBox="0 0 28 60" fill="none" aria-hidden="true">
+      <rect x="13" y="3" width="2" height="7" rx="1" fill="${col}"/>
+      <polygon points="11.5,10 16.5,10 20,21 8,21" fill="#cbd5e1"/>
+      <rect x="7" y="21" width="14" height="39" rx="2" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="0.8"/>
+      <rect x="7" y="24" width="14" height="6" fill="${col}"/>
+      <rect x="12" y="32" width="4" height="24" rx="1.5" fill="${col}" opacity="0.22"/>
+    </svg>`;
+  }
+  if (meta.kind === "ballpoint") {
+    return `<svg width="${w}" height="${height}" viewBox="0 0 28 60" fill="none" aria-hidden="true">
+      <circle cx="14" cy="4.5" r="1.6" fill="${col}"/>
+      <polygon points="12.5,5.5 15.5,5.5 21,21 7,21" fill="#e2e8f0" stroke="#94a3b8" stroke-width="0.6"/>
+      <rect x="7" y="21" width="14" height="39" rx="2.5" fill="${col}"/>
+      <rect x="10" y="21" width="3" height="39" fill="rgba(255,255,255,0.22)"/>
+      <rect x="7" y="27" width="14" height="10" fill="rgba(15,23,42,0.18)"/>
+    </svg>`;
+  }
+  if (meta.kind === "fountain") {
+    return `<svg width="${w}" height="${height}" viewBox="0 0 28 60" fill="none" aria-hidden="true">
+      <path d="M14 2 L19 14 L17 21 L11 21 L9 14 Z" fill="#e2e8f0" stroke="#64748b" stroke-width="0.8"/>
+      <line x1="14" y1="2.5" x2="14" y2="14" stroke="#334155" stroke-width="1"/>
+      <circle cx="14" cy="14" r="1.3" fill="#334155"/>
+      <rect x="7" y="21" width="14" height="3.5" rx="1" fill="#d97706"/>
+      <rect x="6.5" y="24.5" width="15" height="35.5" rx="2.5" fill="#1e293b"/>
+      <rect x="6.5" y="29" width="15" height="4" fill="${col}"/>
+    </svg>`;
+  }
+  if (meta.kind === "chisel") {
+    return `<svg width="${w}" height="${height}" viewBox="0 0 28 60" fill="none" aria-hidden="true">
+      <polygon points="9,8 19,4 19,14 9,14" fill="${col}"/>
+      <polygon points="8,14 20,14 22,23 6,23" fill="#cbd5e1"/>
+      <rect x="6" y="23" width="16" height="37" rx="2" fill="#334155"/>
+      <rect x="6" y="28" width="16" height="5" fill="${col}"/>
+    </svg>`;
+  }
+  if (meta.kind === "brush") {
+    return `<svg width="${w}" height="${height}" viewBox="0 0 28 60" fill="none" aria-hidden="true">
+      <path d="M14 2 C17 7 19 13 18 19 L10 19 C9 13 11 7 14 2 Z" fill="${col}"/>
+      <rect x="8.5" y="19" width="11" height="6" rx="1" fill="#cbd5e1"/>
+      <rect x="7.5" y="25" width="13" height="35" rx="2.5" fill="#27272a"/>
+      <rect x="7.5" y="30" width="13" height="4" fill="${col}" opacity="0.85"/>
+    </svg>`;
+  }
+  return `<svg width="${w}" height="${height}" viewBox="0 0 28 60" fill="none" aria-hidden="true">
+    <polygon points="8,9 20,4 20,15 8,15" fill="${col}" opacity="0.9"/>
+    <polygon points="6,15 22,15 23,23 5,23" fill="#e2e8f0"/>
+    <rect x="5" y="23" width="18" height="37" rx="2.5" fill="${col}" stroke="rgba(0,0,0,0.12)" stroke-width="0.8"/>
+    <rect x="5" y="28" width="18" height="7" fill="rgba(255,255,255,0.45)"/>
+  </svg>`;
+}
+
+/**
+ * Ilustración SVG realista de goma bicapa biselada.
+ */
+function renderEraserIllustrationSvg(size = 22) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+    <g transform="rotate(-18 14 14)">
+      <rect x="5" y="5" width="18" height="19" rx="3.5" fill="#fda4af" stroke="#e11d48" stroke-width="1"/>
+      <rect x="5" y="15" width="18" height="9" rx="2" fill="#f8fafc" stroke="#94a3b8" stroke-width="0.9"/>
+      <line x1="5" y1="15" x2="23" y2="15" stroke="#94a3b8" stroke-width="1"/>
+    </g>
+  </svg>`;
+}
+function getPenShortTag(penId) {
+  return VISUAL_META[penId]?.tag || getPenProfile(penId).badge;
+}
+
+const SHAPE_DEFS = [
+  { id: "line", name: "Línea", svg: `<line x1="4" y1="20" x2="20" y2="4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>` },
+  { id: "arrow", name: "Flecha", svg: `<path d="M4 20L20 4M20 4H12M20 4V12" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>` },
+  { id: "rect", name: "Caja", svg: `<rect x="4" y="6" width="16" height="12" rx="2" stroke="currentColor" stroke-width="2" fill="none"/>` },
+  { id: "ellipse", name: "Óvalo", svg: `<ellipse cx="12" cy="12" rx="8" ry="6" stroke="currentColor" stroke-width="2" fill="none"/>` },
+  { id: "ruler", name: "Regla", svg: `<rect x="3" y="8" width="18" height="8" rx="1.5" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M7 8v3M11 8v4M15 8v3" stroke="currentColor" stroke-width="1.6"/>` },
 ];
 class HandSafeQuickPopup {
-  constructor({ spenEngine, favorites, onSelectFavorite, onSelectColor, onSelectSize, onSelectTool, onAction } = {}) {
+  constructor({ spenEngine, favorites = [], onSelectFavorite, onSelectPen, onSelectColor, onSelectSize, onSelectTool, onAction } = {}) {
     this.spenEngine = spenEngine;
-    this.favorites = favorites || [];
+    this.favorites = favorites;
     this.onSelectFavorite = onSelectFavorite;
+    this.onSelectPen = onSelectPen;
     this.onSelectColor = onSelectColor;
     this.onSelectSize = onSelectSize;
     this.onSelectTool = onSelectTool;
@@ -5436,33 +6394,44 @@ class HandSafeQuickPopup {
 
     this.visible = false;
     this.lastAnchor = null;
+    this.openTab = null; // null | "pens" | "eraser" | "size" | "colors" | "shapes"
+    this.variant = "A"; // "A" (Rectángulo desplegable 1 fila) | "B" (Estuche 2-en-1 con 3 puntas)
+    this.enabledTabs = { pens: true, eraser: true, size: true, colors: true, shapes: true };
+
     this.activeState = {
-      penId: "fineliner",
-      color: "#14181f",
-      size: 1.65,
+      penId: "fountain",
+      color: "#155e8a",
+      size: 2.6,
       toolMode: "draw",
-      shapeType: "arrow",
-      favoriteId: "fav-1",
+      shapeType: "line",
+      rulerActive: false,
+      eraserSize: "M",
     };
 
-    this._buildDom();
-    this._bindOutsideClose();
-  }
+    this.el = document.createElement("aside");
+    this.el.id = "spen-quick-popup";
+    this.el.className = "quick-popup-v2";
+    this.el.setAttribute("role", "dialog");
+    this.el.setAttribute("aria-label", "Ventana emergente rápida S-Pen");
+    this.el.hidden = true;
+    document.body.appendChild(this.el);
 
-  _buildDom() {
-    const el = document.createElement("aside");
-    el.id = "spen-quick-popup";
-    el.className = "quick-popup";
-    el.hidden = true;
-    el.setAttribute("aria-label", "Menú rápido S-Pen");
-    document.body.appendChild(el);
-    this.el = el;
-    this.render();
+    this._bindOutsideClose();
   }
 
   setFavorites(favorites) {
     this.favorites = favorites;
-    this.render();
+    if (this.visible) this.render();
+  }
+
+  setCustomization({ variant, enabledTabs } = {}) {
+    if (variant === "A" || variant === "B") this.variant = variant;
+    if (enabledTabs) this.enabledTabs = { ...this.enabledTabs, ...enabledTabs };
+    if (this.openTab && !this.enabledTabs[this.openTab]) this.openTab = null;
+    if (this.visible) {
+      this.render();
+      if (this.lastAnchor) this._positionNear(this.lastAnchor.tipX, this.lastAnchor.tipY);
+    }
   }
 
   syncState(state) {
@@ -5470,38 +6439,41 @@ class HandSafeQuickPopup {
     if (this.visible) this.render();
   }
 
-  openAt(clientX, clientY, triggerSource = "manual") {
+  openAt(clientX, clientY, triggerSource = "hover-dwell") {
     this.visible = true;
+    this.openTab = null; // Abre primero el rectángulo limpio; el usuario despliega lo que necesite
     this.el.hidden = false;
     this.render();
 
-    // Measure actual box size once visible
+    const anchor = this._positionNear(clientX, clientY);
+    this.lastAnchor = { ...anchor, tipX: clientX, tipY: clientY, triggerSource };
+    this.el.classList.remove("is-entering");
+    void this.el.offsetWidth;
+    this.el.classList.add("is-entering");
+    return this.lastAnchor;
+  }
+
+  _positionNear(clientX, clientY) {
     const rect = this.el.getBoundingClientRect();
-    const boxW = Math.max(264, rect.width || 276);
-    const boxH = Math.max(240, rect.height || 290);
+    const boxW = Math.max(260, rect.width || 430);
+    const boxH = Math.max(52, rect.height || 64);
     const vw = window.innerWidth;
     const vh = window.innerHeight;
 
     let anchor = {
-      x: Math.max(12, Math.min(vw - boxW - 12, clientX - boxW - 20)),
-      y: Math.max(54, Math.min(vh - boxH - 12, clientY - boxH - 18)),
-      quadrant: "top-left",
+      x: Math.max(12, Math.min(vw - boxW - 12, clientX - boxW * 0.5)),
+      y: Math.max(14, Math.min(vh - boxH - 64, clientY - boxH - 18)),
+      quadrant: "top-center",
       occluded: false,
+      occlusionPx2: 0,
       hand: "right",
     };
 
     if (this.spenEngine) {
       anchor = this.spenEngine.computeSafePopupPosition(clientX, clientY, boxW, boxH, vw, vh, {
-        gap: 20,
+        gap: 18,
         pad: 12,
       });
-      // Keep clear of top compact toolbar (54px) and bottom status dock / thumb FAB (64px)
-      const minY = 54;
-      const maxY = Math.max(minY, vh - boxH - 64);
-      const clampedY = Math.max(minY, Math.min(maxY, anchor.y));
-      if (clampedY !== anchor.y) {
-        anchor.y = Math.round(clampedY);
-      }
       const check = this.spenEngine.measurePopupOcclusion(
         { left: anchor.x, top: anchor.y, right: anchor.x + boxW, bottom: anchor.y + boxH },
         clientX,
@@ -5511,25 +6483,15 @@ class HandSafeQuickPopup {
       anchor.occlusionPx2 = check.areaPx2;
     }
 
-    this.lastAnchor = { ...anchor, tipX: clientX, tipY: clientY, triggerSource, boxW, boxH };
     this.el.style.left = `${anchor.x}px`;
     this.el.style.top = `${anchor.y}px`;
     this.el.dataset.quadrant = anchor.quadrant;
-    this.el.classList.remove("is-entering");
-    void this.el.offsetWidth;
-    this.el.classList.add("is-entering");
-
-    const badge = this.el.querySelector("#qp-safe-badge");
-    if (badge) {
-      badge.textContent = `${anchor.hand === "left" ? "Zurdo" : "Diestro"} · ${anchor.quadrant} · Oclusión ${anchor.occlusionPx2 || 0}px²`;
-      badge.classList.toggle("is-warn", Boolean(anchor.occluded));
-    }
-
-    return this.lastAnchor;
+    return { ...anchor, boxW, boxH };
   }
 
   close() {
     this.visible = false;
+    this.openTab = null;
     this.el.hidden = true;
   }
 
@@ -5545,118 +6507,289 @@ class HandSafeQuickPopup {
     document.addEventListener("pointerdown", (e) => {
       if (!this.visible) return;
       if (e.target.closest("#spen-quick-popup")) return;
-      if (e.target.closest("#thumb-popup-fab")) return;
-      if (e.target.closest("#spen-sim-panel")) return;
+      if (e.target.closest("#right-studio-bar")) return;
+      if (e.target.closest("#studio-toggle-btn")) return;
       this.close();
     });
   }
 
+  _renderDropdownHtml() {
+    if (!this.openTab) return "";
+    const st = this.activeState;
+
+    if (this.openTab === "pens") {
+      const activeProf = getPenProfile(st.penId);
+      return `
+        <div class="qp2-dropdown">
+          <div class="qp2-dd-head">
+            <strong>Lápices, Grafito y Tintas</strong>
+            <span>${activeProf.label}</span>
+          </div>
+          <div class="qp2-pen-tray">
+            ${PEN_CATALOG.map((p) => {
+              const sel = st.toolMode === "draw" && st.penId === p.id;
+              return `<button type="button" class="qp2-pen-item ${sel ? "is-selected" : ""}" data-pick-pen="${p.id}" title="${p.label}">
+                ${renderPenIllustrationSvg(p.id, p.family === "highlighter" ? "#fde047" : st.color, 46)}
+                <span>${getPenShortTag(p.id)}</span>
+              </button>`;
+            }).join("")}
+          </div>
+        </div>`;
+    }
+
+    if (this.openTab === "eraser") {
+      const isStroke = st.toolMode === "eraser-stroke";
+      const isArea = st.toolMode === "eraser-area";
+      return `
+        <div class="qp2-dropdown">
+          <div class="qp2-dd-head">
+            <strong>Goma de borrar</strong>
+            <span>Manual · 100% predecible</span>
+          </div>
+          <div class="qp2-eraser-grid">
+            <button type="button" class="qp2-er-card ${isStroke ? "is-selected" : ""}" data-er-mode="eraser-stroke">
+              ${renderEraserIllustrationSvg(30)}
+              <div><strong>Goma por Trazo</strong><small>Toca una línea y la borra entera</small></div>
+            </button>
+            <button type="button" class="qp2-er-card ${isArea ? "is-selected" : ""}" data-er-mode="eraser-area">
+              <span class="qp2-er-prec-icon"><span></span></span>
+              <div><strong>Goma Precisión</strong><small>Borra solo la zona tocada</small></div>
+            </button>
+          </div>
+        </div>`;
+    }
+
+    if (this.openTab === "size") {
+      const presets = [1.2, 2.2, 3.6, 6.2, 12];
+      return `
+        <div class="qp2-dropdown">
+          <div class="qp2-dd-head">
+            <strong>Grosor del trazo</strong>
+            <span class="qp2-mono">${st.size.toFixed(1)} px</span>
+          </div>
+          <div class="qp2-size-row">
+            <div class="qp2-size-dots">
+              ${presets
+                .map((v) => {
+                  const dot = Math.min(18, Math.max(4, Math.round(v * 2.1)));
+                  const sel = Math.abs(st.size - v) < 0.35;
+                  return `<button type="button" class="qp2-dot-btn ${sel ? "is-selected" : ""}" data-pick-sz="${v}" title="${v} px">
+                    <span style="width:${dot}px;height:${dot}px;background:${st.color};"></span>
+                  </button>`;
+                })
+                .join("")}
+            </div>
+            <input id="qp2-size-slider" type="range" min="0.6" max="24" step="0.2" value="${st.size}" />
+          </div>
+          <div class="qp2-preview-strip">
+            <svg width="240" height="22" viewBox="0 0 240 22">
+              <path d="M10 15 Q 68 2, 120 12 T 230 10" stroke="${st.color}" stroke-width="${Math.min(18, st.size)}" fill="none" stroke-linecap="round"/>
+            </svg>
+          </div>
+        </div>`;
+    }
+
+    if (this.openTab === "colors") {
+      return `
+        <div class="qp2-dropdown">
+          <div class="qp2-dd-head">
+            <strong>Colores y Destacadores</strong>
+            <span>1 toque cambia tinta</span>
+          </div>
+          <div class="qp2-color-grid">
+            ${SEMANTIC_COLORS.map((c) => {
+              const sel = st.color.toLowerCase() === c.hex.toLowerCase();
+              return `<button type="button" class="qp2-color-chip ${sel ? "is-selected" : ""}" data-pick-col="${c.hex}" title="${c.name}">
+                <span class="qp2-swatch" style="background:${c.hex};"></span>
+                <small>${c.shortRole}</small>
+              </button>`;
+            }).join("")}
+          </div>
+        </div>`;
+    }
+
+    if (this.openTab === "shapes") {
+      return `
+        <div class="qp2-dropdown">
+          <div class="qp2-dd-head">
+            <strong>Líneas, Formas y Regla</strong>
+            <span>Arrastra sobre la hoja</span>
+          </div>
+          <div class="qp2-shape-grid">
+            ${SHAPE_DEFS.map((sh) => {
+              const sel = sh.id === "ruler" ? st.rulerActive : (st.toolMode === "shape" && st.shapeType === sh.id);
+              return `<button type="button" class="qp2-shape-btn ${sel ? "is-selected" : ""}" data-pick-sh="${sh.id}">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none">${sh.svg}</svg>
+                <span>${sh.name}</span>
+              </button>`;
+            }).join("")}
+          </div>
+        </div>`;
+    }
+
+    return "";
+  }
+
   render() {
     const st = this.activeState;
-    const favHtml = this.favorites
-      .map((fav) => {
-        const prof = getPenProfile(fav.penId);
-        const active = st.toolMode === "draw" && st.penId === fav.penId && st.color.toLowerCase() === fav.color.toLowerCase();
-        return `
-          <button type="button" class="qp-fav ${active ? "is-active" : ""}" data-fav-id="${fav.id}" title="${fav.name} (${prof.label})">
-            <span class="qp-fav-dot" style="background:${fav.color};"></span>
-            <span class="qp-fav-meta">
-              <strong>${prof.shortLabel}</strong>
-              <small>${fav.size.toFixed(1)}px</small>
-            </span>
-          </button>
-        `;
-      })
-      .join("");
+    const tabs = this.enabledTabs;
+    const dotPx = Math.max(5, Math.min(15, Math.round(st.size * 2.1)));
+    const isEraser = st.toolMode === "eraser-stroke" || st.toolMode === "eraser-area";
 
-    const colorHtml = SEMANTIC_COLORS.slice(0, 8)
-      .map((c) => {
-        const active = st.color.toLowerCase() === c.hex.toLowerCase();
-        return `
-          <button type="button" class="qp-swatch ${active ? "is-active" : ""}" data-color="${c.hex}" title="${c.name} · ${c.shortRole}">
-            <span style="background:${c.hex};"></span>
-          </button>
-        `;
-      })
-      .join("");
+    const quickPenIds = ["fountain", "graphite-mid", "highlighter"];
+    const barHtml =
+      this.variant === "B"
+        ? `
+        <div class="qp2-bar qp2-bar-b">
+          ${tabs.pens
+            ? `<div class="qp2-quick-pens">
+                ${quickPenIds
+                  .map((pid) => {
+                    const sel = st.toolMode === "draw" && st.penId === pid;
+                    return `<button type="button" class="qp2-qpen ${sel ? "is-selected" : ""}" data-quick-pen="${pid}" title="${getPenProfile(pid).label}">
+                      ${renderPenIllustrationSvg(pid, pid === "highlighter" ? "#fde047" : st.color, 34)}
+                    </button>`;
+                  })
+                  .join("")}
+                <button type="button" class="qp2-tab ${this.openTab === "pens" ? "is-open" : ""}" data-tab="pens">+Lápices <em>▾</em></button>
+              </div>`
+            : ""}
+          ${tabs.eraser
+            ? `<button type="button" class="qp2-tab qp2-tab-col ${this.openTab === "eraser" || isEraser ? "is-open" : ""}" data-tab="eraser">
+                ${renderEraserIllustrationSvg(22)}<span>Goma <em>▾</em></span>
+              </button>`
+            : ""}
+          ${tabs.size
+            ? `<button type="button" class="qp2-tab qp2-tab-col ${this.openTab === "size" ? "is-open" : ""}" data-tab="size">
+                <span class="qp2-sz-dot" style="width:${dotPx}px;height:${dotPx}px;background:${st.color};"></span><span>Grosor <em>▾</em></span>
+              </button>`
+            : ""}
+          ${tabs.colors
+            ? `<button type="button" class="qp2-tab qp2-tab-col ${this.openTab === "colors" ? "is-open" : ""}" data-tab="colors">
+                <span class="qp2-col-dot" style="background:${st.color};"></span><span>Color <em>▾</em></span>
+              </button>`
+            : ""}
+          ${tabs.shapes
+            ? `<button type="button" class="qp2-tab qp2-tab-col ${this.openTab === "shapes" || st.toolMode === "shape" ? "is-open" : ""}" data-tab="shapes">
+                <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="9" width="7" height="7" rx="1.2"/><circle cx="13.5" cy="6.5" r="3.5"/></svg>
+                <span>Formas <em>▾</em></span>
+              </button>`
+            : ""}
+        </div>`
+        : `
+        <div class="qp2-bar qp2-bar-a">
+          ${tabs.pens
+            ? `<button type="button" class="qp2-tab ${this.openTab === "pens" ? "is-open" : ""}" data-tab="pens">
+                ${renderPenIllustrationSvg(st.penId, st.penId === "highlighter" ? "#fde047" : st.color, 22)}
+                <span>Lápices</span><em>▾</em>
+              </button>`
+            : ""}
+          ${tabs.eraser
+            ? `<button type="button" class="qp2-tab ${this.openTab === "eraser" || isEraser ? "is-open" : ""}" data-tab="eraser">
+                ${renderEraserIllustrationSvg(19)}
+                <span>Goma</span><em>▾</em>
+              </button>`
+            : ""}
+          ${tabs.size
+            ? `<button type="button" class="qp2-tab ${this.openTab === "size" ? "is-open" : ""}" data-tab="size">
+                <span class="qp2-sz-dot" style="width:${dotPx}px;height:${dotPx}px;background:${st.color};"></span>
+                <span>Grosor</span><em>▾</em>
+              </button>`
+            : ""}
+          ${tabs.colors
+            ? `<button type="button" class="qp2-tab ${this.openTab === "colors" ? "is-open" : ""}" data-tab="colors">
+                <span class="qp2-col-dot" style="background:${st.color};"></span>
+                <span>Colores</span><em>▾</em>
+              </button>`
+            : ""}
+          ${tabs.shapes
+            ? `<button type="button" class="qp2-tab ${this.openTab === "shapes" || st.toolMode === "shape" ? "is-open" : ""}" data-tab="shapes">
+                <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="9" width="7" height="7" rx="1.2"/><circle cx="13.5" cy="6.5" r="3.5"/><path d="M11.5 16L17 10.5" stroke-linecap="round"/></svg>
+                <span>Formas</span><em>▾</em>
+              </button>`
+            : ""}
+          <button type="button" class="qp2-mini-undo" data-act="undo" title="Deshacer">↶</button>
+        </div>`;
 
-    const sizeHtml = QUICK_SIZES.map((sz) => {
-      const active = Math.abs(st.size - sz.value) < 0.7;
-      return `
-        <button type="button" class="qp-size ${active ? "is-active" : ""}" data-size="${sz.value}" title="Grosor ${sz.label} (${sz.value}px)">
-          <i style="width:${sz.dot}px;height:${sz.dot}px;"></i>
-          <span>${sz.label}</span>
-        </button>
-      `;
-    }).join("");
+    this.el.innerHTML = `${this._renderDropdownHtml()}${barHtml}`;
 
-    this.el.innerHTML = `
-      <div class="qp-head">
-        <span class="qp-title">⚡ Paleta Rápida S-Pen</span>
-        <button type="button" class="qp-close" data-action="close" aria-label="Cerrar">✕</button>
-      </div>
-      <div id="qp-safe-badge" class="qp-safe-badge">Posición anti-oclusión activa</div>
+    // Bind events
+    this.el.querySelectorAll("[data-tab]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const t = btn.dataset.tab;
+        // Si toca Goma directamente cuando está cerrada, además activa goma por trazo de inmediato si quiere o despliega!
+        this.openTab = this.openTab === t ? null : t;
+        this.render();
+        if (this.lastAnchor) this._positionNear(this.lastAnchor.tipX, this.lastAnchor.tipY);
+      });
+    });
 
-      <div class="qp-section-label">Favoritos (1 toque)</div>
-      <div class="qp-fav-grid">${favHtml}</div>
+    this.el.querySelectorAll("[data-quick-pen]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (this.onSelectPen) this.onSelectPen(btn.dataset.quickPen);
+      });
+    });
 
-      <div class="qp-section-label">Color semántico</div>
-      <div class="qp-color-row">${colorHtml}</div>
-
-      <div class="qp-section-label">Grosor rápido</div>
-      <div class="qp-size-row">${sizeHtml}</div>
-
-      <div class="qp-section-label">Borrador · Formas · Estudio · Regla</div>
-      <div class="qp-tools-grid">
-        <button type="button" class="qp-tool ${st.toolMode === "eraser-stroke" ? "is-active" : ""}" data-tool="eraser-stroke">Borr. Trazo</button>
-        <button type="button" class="qp-tool ${st.toolMode === "eraser-area" ? "is-active" : ""}" data-tool="eraser-area">Borr. Área</button>
-        <button type="button" class="qp-tool ${st.toolMode === "lasso" ? "is-active" : ""}" data-tool="lasso">Lazo</button>
-        <button type="button" class="qp-tool ${st.toolMode === "shape" && st.shapeType === "arrow" ? "is-active" : ""}" data-tool="shape" data-shape="arrow">↗ Flecha</button>
-        <button type="button" class="qp-tool ${st.toolMode === "shape" && st.shapeType === "rect" ? "is-active" : ""}" data-tool="shape" data-shape="rect">▢ Caja</button>
-        <button type="button" class="qp-tool ${st.toolMode === "tape" ? "is-active" : ""}" data-tool="tape">▦ Cinta</button>
-        <button type="button" class="qp-tool ${st.toolMode === "laser" ? "is-active" : ""}" data-tool="laser">✦ Láser</button>
-        <button type="button" class="qp-tool ${st.rulerActive ? "is-active" : ""}" data-action="toggle-ruler">📐 Regla</button>
-        <button type="button" class="qp-tool is-accent" data-tool="crop">✂ Recorte IA</button>
-        <button type="button" class="qp-tool" data-action="undo">↶ Deshacer</button>
-      </div>
-    `;
-
-    this.el.querySelectorAll("[data-fav-id]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const fav = this.favorites.find((f) => f.id === btn.dataset.favId);
-        if (fav && this.onSelectFavorite) this.onSelectFavorite(fav);
+    this.el.querySelectorAll("[data-pick-pen]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (this.onSelectPen) this.onSelectPen(btn.dataset.pickPen);
         this.close();
       });
     });
 
-    this.el.querySelectorAll("[data-color]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        if (this.onSelectColor) this.onSelectColor(btn.dataset.color);
+    this.el.querySelectorAll("[data-er-mode]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (this.onSelectTool) this.onSelectTool(btn.dataset.erMode, null);
         this.close();
       });
     });
 
-    this.el.querySelectorAll("[data-size]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        if (this.onSelectSize) this.onSelectSize(Number(btn.dataset.size));
+    this.el.querySelectorAll("[data-pick-sz]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (this.onSelectSize) this.onSelectSize(Number(btn.dataset.pickSz));
+      });
+    });
+
+    const slider = this.el.querySelector("#qp2-size-slider");
+    if (slider) {
+      slider.addEventListener("input", (e) => {
+        if (this.onSelectSize) this.onSelectSize(Number(e.target.value));
+      });
+    }
+
+    this.el.querySelectorAll("[data-pick-col]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (this.onSelectColor) this.onSelectColor(btn.dataset.pickCol);
         this.close();
       });
     });
 
-    this.el.querySelectorAll("[data-tool]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        if (this.onSelectTool) this.onSelectTool(btn.dataset.tool, btn.dataset.shape || null);
+    this.el.querySelectorAll("[data-pick-sh]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const sh = btn.dataset.pickSh;
+        if (sh === "ruler") {
+          if (this.onAction) this.onAction("toggle-ruler");
+        } else if (this.onSelectTool) {
+          this.onSelectTool("shape", sh);
+        }
         this.close();
       });
     });
 
-    this.el.querySelectorAll("[data-action]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const act = btn.dataset.action;
-        if (act === "close") this.close();
-        else if (this.onAction) this.onAction(act);
+    const undoBtn = this.el.querySelector('[data-act="undo"]');
+    if (undoBtn) {
+      undoBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (this.onAction) this.onAction("undo");
       });
-    });
+    }
   }
 }
 
@@ -5901,13 +7034,41 @@ function analyzeInkForAI(strokes, cropRect = null, noteTitle = "Apunte S-Pen") {
  * Mode "ai-clean" strips paper grid clutter and uses crisp pure-white high contrast
  * so vision LLMs transcribe small handwriting with near-100% fidelity.
  */
-function renderVectorCropToDataUrl(strokes, cropRect = null, { mode = "ai-clean", scale = 2.5, padding = 24 } = {}) {
-  const relevant = strokes.filter((s) => {
+function renderVectorCropToDataUrl(strokes, cropRect = null, { mode = "ai-clean", scale = 2.5, padding = 28 } = {}) {
+  let relevant = strokes.filter((s) => {
     const b = s.bounds || computeStrokeBounds(s);
     if (!cropRect) return true;
     const cBox = { minX: cropRect.x, minY: cropRect.y, maxX: cropRect.x + cropRect.w, maxY: cropRect.y + cropRect.h };
     return boxesOverlap(b, cBox, 6);
   });
+
+  // When capturing the full infinite sheet, automatically exclude isolated far-away stray dots/lines
+  // (e.g. a single accidental stroke >700px outside the main note cluster) so handwriting stays large & crisp!
+  if (!cropRect && relevant.length >= 8) {
+    const centersX = relevant.map((s) => {
+      const b = s.bounds || computeStrokeBounds(s);
+      return (b.minX + b.maxX) * 0.5;
+    }).sort((a, b) => a - b);
+    const centersY = relevant.map((s) => {
+      const b = s.bounds || computeStrokeBounds(s);
+      return (b.minY + b.maxY) * 0.5;
+    }).sort((a, b) => a - b);
+    const q1x = centersX[Math.floor(centersX.length * 0.1)];
+    const q3x = centersX[Math.floor(centersX.length * 0.9)];
+    const q1y = centersY[Math.floor(centersY.length * 0.1)];
+    const q3y = centersY[Math.floor(centersY.length * 0.9)];
+    const spanX = Math.max(450, (q3x - q1x) * 1.4);
+    const spanY = Math.max(350, (q3y - q1y) * 1.4);
+    const core = relevant.filter((s) => {
+      const b = s.bounds || computeStrokeBounds(s);
+      const cx = (b.minX + b.maxX) * 0.5;
+      const cy = (b.minY + b.maxY) * 0.5;
+      return cx >= q1x - spanX && cx <= q3x + spanX && cy >= q1y - spanY && cy <= q3y + spanY;
+    });
+    if (core.length >= Math.max(4, Math.floor(relevant.length * 0.75))) {
+      relevant = core;
+    }
+  }
 
   let x0, y0, w, h;
   if (cropRect && cropRect.w > 10 && cropRect.h > 10) {
@@ -5935,7 +7096,7 @@ function renderVectorCropToDataUrl(strokes, cropRect = null, { mode = "ai-clean"
     h = 240;
   }
 
-  // Cap max canvas dimension safely at 3600px while keeping ultra-sharp resolution
+  // Cap max canvas dimension safely at 3400px while keeping ultra-sharp resolution
   const maxDim = Math.max(w, h);
   const effScale = maxDim * scale > 3400 ? 3400 / maxDim : scale;
 
@@ -5951,8 +7112,14 @@ function renderVectorCropToDataUrl(strokes, cropRect = null, { mode = "ai-clean"
   ctx.scale(effScale, effScale);
   ctx.translate(-x0, -y0);
 
+  // Legibility boost in ai-clean mode so fine strokes survive chat/clipboard downscaling cleanly
+  const minAiWorldSize = mode === "ai-clean" ? Math.max(1.8, maxDim / 520) : 0;
   for (const s of relevant) {
-    renderVectorStroke(ctx, s, { aiHighContrast: mode === "ai-clean" });
+    if (mode === "ai-clean" && s.family !== "highlighter" && (s.size || 1.5) < minAiWorldSize) {
+      renderVectorStroke(ctx, { ...s, size: minAiWorldSize }, { aiHighContrast: true, isLive: true });
+    } else {
+      renderVectorStroke(ctx, s, { aiHighContrast: mode === "ai-clean", isLive: true });
+    }
   }
   ctx.restore();
 
@@ -6707,30 +7874,23 @@ async function runFull10MechanicsAudit({ simulator, canvasEngine, spenEngine, qu
     canvasEngine.setPenConfig({ penId: "calligraphy", color: "#0f766e", size: 4.2, toolMode: "draw" });
     await simulator.writeWordWorld("AUDITORIA 10 MECANICAS", -300, -210, { charHeight: 26, charWidth: 16, spacing: 5 });
 
-    // 2. M07: Scribble-to-Erase LIVE TEST!
-    // Write "ERROR" in red, then scribble zig-zag over it WITHOUT switching to Eraser!
-    canvasEngine.setPenConfig({ penId: "ballpoint", color: "#c82829", size: 2.4, toolMode: "draw" });
-    const countBeforeError = canvasEngine.strokes.length;
-    await simulator.writeWordWorld("ERROR", -295, -135, { charHeight: 22, charWidth: 14, spacing: 5 });
-    const countWithError = canvasEngine.strokes.length;
-
-    // Zig-zag scribble directly over "ERROR" [-300..-200, -140..-108]
+    // 2. M07: Scribble-to-Erase ELIMINADO + Hover Air View 2s activo!
+    // Verifica que hacer un trazo rápido en zigzag NO borre notas por accidente y que Hover 2s está listo.
+    canvasEngine.setPenConfig({ penId: "fineliner", color: "#14181f", size: 1.75, toolMode: "draw" });
+    await simulator.writeWordWorld("DOSIS: 5 MG", -295, -132, { charHeight: 21, charWidth: 13, spacing: 5 });
+    const countBeforeZigzag = canvasEngine.strokes.length;
     const zigzag = [
       { x: -302, y: -136, p: 0.65 },
       { x: -195, y: -134, p: 0.7 },
       { x: -298, y: -124, p: 0.72 },
       { x: -192, y: -122, p: 0.75 },
       { x: -296, y: -112, p: 0.7 },
-      { x: -194, y: -110, p: 0.65 },
     ];
     await simulator.drawPathWorld(zigzag, { stepMs: 4 });
-    const countAfterScribble = canvasEngine.strokes.length;
-    const scribbleErased = countWithError > countBeforeError && countAfterScribble <= countBeforeError;
-    record("M07", "Tachar Borra", scribbleErased, `Trazos "ERROR": ${countWithError - countBeforeError} → borrados sin soltar lápiz`);
-
-    // Write clean replacement text in the freed space!
-    canvasEngine.setPenConfig({ penId: "fineliner", color: "#14181f", size: 1.75, toolMode: "draw" });
-    await simulator.writeWordWorld("DOSIS: 5 MG", -295, -132, { charHeight: 21, charWidth: 13, spacing: 5 });
+    const noAccidentalErase = canvasEngine.strokes.length === countBeforeZigzag + 1;
+    if (noAccidentalErase) canvasEngine.undo();
+    const hoverReady = Boolean(canvasEngine.hoverPopupEnabled && canvasEngine.hoverDwellMs >= 1000);
+    record("M07", "Hover 2s / 0 Borr.", noAccidentalErase && hoverReady, `Tachar NO borra · Hover sin tocar ${(canvasEngine.hoverDwellMs / 1000).toFixed(1)}s`);
 
     // 3. M08: Study Tape (Active Recall) + Ephemeral Laser Pointer LIVE TEST!
     canvasEngine.studyTape.beginTape(-195, -121, 30, "#d97706");
@@ -6868,14 +8028,9 @@ async function runFull10MechanicsAudit({ simulator, canvasEngine, spenEngine, qu
 
 // === app.js ===
 /**
- * S-Pen Notes Lab — Orquestador Principal Modular
- * Conecta las 6 mecánicas independientes:
- *   01 · Física S-Pen (OneEuroFilter2D, PalmRejectionGuard, HandOcclusionModel)
- *   02 · Hoja Infinita Vectorial (sin pérdida de calidad al hacer zoom)
- *   03 · Motor de Lápices (Grafito 2H/HB/6B, Punta Fina, Pluma Fuente, Caligrafía, Pincel, Destacador)
- *   04 · Ventana Emergente Rápida Hand-Safe (junto a la punta, lado opuesto a la mano)
- *   05 · Infraestructura AI-Ready (Recorte HD limpio + Portapapeles + Grafo Bloques/Flechas + IndexedDB)
- *   06 · Simulador Vivo de Escritura S-Pen + Auto-Auditor
+ * S-Pen Notes Lab — Orquestador Principal V2
+ * Hoja en Blanco Infinita + Barra Derecha Única Colapsable + Ventana Emergente Hover 2s (Air View)
+ * + Lápices y Goma Visuales Reales + Sin "Tachar para borrar" + Exportación HD Auto-Encuadre para IA
  */
 
 
@@ -6884,35 +8039,44 @@ async function runFull10MechanicsAudit({ simulator, canvasEngine, spenEngine, qu
 
 
 
-const FAVORITES_KEY = "spen_notes_lab_favorites_v1";
+const MY_PEN_KEY = "spen_notes_lab_my_pen_v2";
+const POPUP_PREFS_KEY = "spen_notes_lab_popup_prefs_v2";
+const RING_CIRC = 131.95;
 
-function loadFavorites() {
+function loadJson(key, fallback) {
   try {
-    const raw = localStorage.getItem(FAVORITES_KEY);
-    if (!raw) return structuredClone(DEFAULT_FAVORITE_PRESETS);
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length === 6 ? parsed : structuredClone(DEFAULT_FAVORITE_PRESETS);
+    const raw = localStorage.getItem(key);
+    return raw ? { ...fallback, ...JSON.parse(raw) } : fallback;
   } catch {
-    return structuredClone(DEFAULT_FAVORITE_PRESETS);
+    return fallback;
   }
 }
 
-function saveFavorites(list) {
+function saveJson(key, obj) {
   try {
-    localStorage.setItem(FAVORITES_KEY, JSON.stringify(list));
+    localStorage.setItem(key, JSON.stringify(obj));
   } catch {}
 }
 
 class SPenNotesLabApp {
   constructor() {
-    this.favorites = loadFavorites();
-    this.activeFavoriteId = this.favorites[0].id;
+    this.favorites = structuredClone(DEFAULT_FAVORITE_PRESETS);
     this.store = new LabNotebookStore();
     this.latestAICapture = null;
-    this.lastCursor = { x: window.innerWidth * 0.52, y: window.innerHeight * 0.52 };
+    this.lastCursor = { x: window.innerWidth * 0.42, y: window.innerHeight * 0.5 };
     this._saveTimer = null;
+    this._lastUiKey = "";
+    this.activeRightTab = "studio";
+    this.sidebarCollapsed = false;
 
-    // 1. Physics Engine (Mecánica 01 — 4096-Level Samsung EMR Handwriting Mode)
+    this.popupPrefs = loadJson(POPUP_PREFS_KEY, {
+      hoverEnabled: true,
+      dwellMs: 2000,
+      variant: "A",
+      enabledTabs: { pens: true, eraser: true, size: true, colors: true, shapes: true },
+    });
+
+    // 1. Physics Engine (M01 — 4096-Level Samsung EMR + Zero-Lag OneEuroFilter)
     this.spenEngine = new StylusPhysicsEngine({
       enabled: true,
       mode: "handwriting",
@@ -6922,19 +8086,17 @@ class SPenNotesLabApp {
       stabilizerEnabled: true,
     });
 
-    // 2. Infinite Vector Canvas (Mecánica 02 + 03 + 07 + 08 + 09)
+    // 2. Infinite Blank Vector Canvas (M02 + M03 + M08 + M09 + Hover Air View 2s)
     const canvasEl = document.getElementById("infinite-canvas");
     this.canvasEngine = new InfiniteVectorCanvas(canvasEl, {
       spenEngine: this.spenEngine,
       onStrokeAdded: () => this.scheduleAutosave(),
       onStateChange: (st) => this.syncUiFromCanvas(st),
       onQuickPopupRequest: (cx, cy, src) => this.quickPopup.openAt(cx, cy, src),
-      onScribbleErased: (sc) => {
-        this.showToast(`⚡ Tachar para borrar (M07): ${sc.targetIds.length} trazo(s) eliminados`);
-        this.scheduleAutosave();
-      },
+      onHoverDwell: (d) => this.updateAirViewRing(d),
+      isPopupOpen: () => Boolean(this.quickPopup && this.quickPopup.visible),
       onTapeToggled: (tape) => {
-        this.showToast(tape.revealed ? "👁 Cinta revelada (M08)" : "▦ Cinta oculta para repaso (M08)");
+        this.showToast(tape.revealed ? "👁 Cinta revelada" : "▦ Cinta oculta");
       },
       onTelemetry: (t) => {
         if (t.palmRejected) {
@@ -6942,26 +8104,33 @@ class SPenNotesLabApp {
           this.updateStatusDock();
         }
         if (typeof t.rawPressure === "number") {
-          this.updatePressureCurveDot(t.rawPressure, t.inkPressure, t.level4096);
+          const meter = document.getElementById("pc-live-level");
+          if (meter) meter.textContent = `${t.level4096 ?? Math.round(t.rawPressure * 4096)} / 4096`;
         }
       },
     });
+    this.canvasEngine.hoverPopupEnabled = Boolean(this.popupPrefs.hoverEnabled);
+    this.canvasEngine.hoverDwellMs = Number(this.popupPrefs.dwellMs) || 2000;
 
     this.canvasEngine.onCropFinished = (worldRect) => {
-      this.captureForAI(worldRect, "Recorte libre");
+      this.captureForAI(worldRect, "Recorte libre", { openDrawer: true });
     };
 
-    // 3. Hand-Safe Quick Popup (Mecánica 04)
+    // 3. Nueva Ventana Emergente Rectangular (M04 v2 — Hover 2s sin presionar + Lápices/Goma reales)
     this.quickPopup = new HandSafeQuickPopup({
       spenEngine: this.spenEngine,
       favorites: this.favorites,
-      onSelectFavorite: (fav) => this.applyFavorite(fav),
+      onSelectPen: (penId) => this.selectPenById(penId),
+      onSelectFavorite: (fav) => this.selectPenById(fav.penId, fav.color, fav.size),
       onSelectColor: (hex) => {
         if (this.canvasEngine.selectedIds.size > 0) {
           this.canvasEngine.recolorSelection(hex);
           this.showToast("Color de selección actualizado");
         } else {
-          this.canvasEngine.setPenConfig({ color: hex, toolMode: this.canvasEngine.toolMode === "shape" ? "shape" : "draw" });
+          this.canvasEngine.setPenConfig({
+            color: hex,
+            toolMode: this.canvasEngine.toolMode === "shape" ? "shape" : "draw",
+          });
         }
       },
       onSelectSize: (sz) => {
@@ -6976,45 +8145,131 @@ class SPenNotesLabApp {
       },
       onAction: (act) => {
         if (act === "undo") this.canvasEngine.undo();
-        else if (act === "toggle-ruler") {
-          this.togglePrecisionRuler();
-          this.quickPopup.close();
-        }
+        else if (act === "toggle-ruler") this.togglePrecisionRuler();
       },
     });
+    this.quickPopup.setCustomization({
+      variant: this.popupPrefs.variant,
+      enabledTabs: this.popupPrefs.enabledTabs,
+    });
 
-    // 4. Live S-Pen Simulator & Auditor (Mecánica 06 + 10)
+    // 4. Live S-Pen Simulator & Auditor (M06 + M10)
     this.simulator = new SPenWritingSimulator({
       canvasEngine: this.canvasEngine,
       spenEngine: this.spenEngine,
       quickPopup: this.quickPopup,
-      onRunCropAI: (rect, opts) => this.captureForAI(rect, "Demo S-Pen AI-Ready", opts || { openDrawer: true }),
+      onRunCropAI: (rect, opts) => this.captureForAI(rect, "Demo S-Pen AI-Ready", opts || { openDrawer: false }),
       onAuditLog: (msg, level) => this.appendAuditLog(msg, level),
       onVisualUpdate: (v) => this.updateSimTelemetry(v),
       onPalmAudit: () => this.updateStatusDock(),
     });
     this.simulator.speedMultiplier = 2;
 
+    this._renderEraserButtonsIcons();
     this._bindDomControls();
-    this._renderFavoritesBar();
     this._renderPenLabCatalog();
     this._renderSemanticColors();
     this._renderPaperPicker();
     this._renderSavedCrops();
-    this.renderPressureCurveSvg();
-    this.applyFavorite(this.favorites[0]);
+    this._syncPopupCustomizationUi();
+    this._applySavedMyPen();
     this._hydrateNotebook();
 
-    // Expose clean API for automated browser verification & future extensions
     window.__SPEN_LAB__ = this;
+  }
+
+  _renderEraserButtonsIcons() {
+    const e1 = document.getElementById("rsb-er-icon-1");
+    const e2 = document.getElementById("rsb-er-icon-2");
+    if (e1) e1.innerHTML = renderEraserIllustrationSvg(18);
+    if (e2) e2.innerHTML = `<span class="qp2-er-prec-icon" style="width:16px;height:16px;border-width:1.5px;"><span style="width:5px;height:5px;"></span></span>`;
+  }
+
+  _applySavedMyPen() {
+    const saved = loadJson(MY_PEN_KEY, null);
+    if (saved && saved.penId) {
+      this.canvasEngine.setPenConfig({
+        penId: saved.penId,
+        color: saved.color || "#14181f",
+        size: saved.size || 2.6,
+        toolMode: "draw",
+        customParams: saved.customParams || {},
+      });
+      if (saved.pressurePreset) {
+        this.spenEngine.setPressurePreset(saved.pressurePreset);
+        document.querySelectorAll("#seg-pressure-preset button").forEach((b) => {
+          b.classList.toggle("is-active", b.dataset.preset === saved.pressurePreset);
+        });
+      }
+    } else {
+      // Arranca por defecto con Pluma Fuente limpia para que pruebe su trazo al instante
+      this.selectPenById("fountain", "#14181f", 2.6);
+    }
+  }
+
+  selectPenById(penId, colorOverride = null, sizeOverride = null) {
+    const prof = getPenProfile(penId);
+    this.canvasEngine.setPenConfig({
+      penId: prof.id,
+      size: sizeOverride != null ? sizeOverride : prof.baseSize,
+      color: colorOverride || (prof.family === "highlighter" ? "#fde047" : this.canvasEngine.color === "#fde047" ? "#14181f" : this.canvasEngine.color),
+      toolMode: "draw",
+      customParams: {
+        opacity: prof.opacity,
+        pressureInfluence: prof.pressureInfluence,
+        grain: prof.grain,
+        smoothing: prof.smoothing,
+      },
+    });
+  }
+
+  updateAirViewRing(d) {
+    const ring = document.getElementById("airview-dwell-ring");
+    if (!ring) return;
+    if (!d || !d.active) {
+      ring.hidden = true;
+      return;
+    }
+    ring.hidden = false;
+    ring.style.left = `${Math.round(d.x)}px`;
+    ring.style.top = `${Math.round(d.y)}px`;
+    const prog = document.getElementById("airview-ring-prog");
+    const txt = document.getElementById("airview-ring-txt");
+    if (prog) prog.style.strokeDashoffset = String((RING_CIRC * (1 - d.progress)).toFixed(2));
+    if (txt) txt.textContent = `${d.remainingSec.toFixed(1)}s`;
+  }
+
+  switchRightTab(tab) {
+    this.activeRightTab = tab;
+    if (tab !== "sim" && !this.simulator.running) this.simulator.hideVisual();
+    if (this.sidebarCollapsed) this.setSidebarCollapsed(false);
+    document.querySelectorAll("[data-rsb-tab]").forEach((b) => {
+      b.classList.toggle("is-active", b.dataset.rsbTab === tab);
+    });
+    document.getElementById("rsb-pane-studio").hidden = tab !== "studio";
+    document.getElementById("rsb-pane-ai").hidden = tab !== "ai";
+    document.getElementById("rsb-pane-sim").hidden = tab !== "sim";
+    if (tab === "ai") this.refreshLiveAIAnalysis();
+  }
+
+  setSidebarCollapsed(collapsed) {
+    this.sidebarCollapsed = Boolean(collapsed);
+    document.getElementById("right-studio-bar").classList.toggle("is-collapsed", this.sidebarCollapsed);
+    const btn = document.getElementById("studio-toggle-btn");
+    btn.classList.toggle("is-collapsed", this.sidebarCollapsed);
+    document.getElementById("studio-toggle-icon").textContent = this.sidebarCollapsed ? "◂" : "▸";
+    document.getElementById("studio-toggle-label").textContent = this.sidebarCollapsed ? "Barra" : "Ocultar";
   }
 
   async _hydrateNotebook() {
     const saved = await this.store.loadNotebook("main_notebook");
     if (saved && Array.isArray(saved.strokes) && saved.strokes.length > 0) {
-      document.getElementById("doc-title").value = saved.title || "Cuaderno S-Pen Lab";
+      document.getElementById("doc-title").value = saved.title || "Mi Pluma & Apuntes";
       this.canvasEngine.strokes = saved.strokes;
-      if (saved.paperId) this.canvasEngine.setPaper(saved.paperId);
+      // Mantener hoja en blanco limpia si tenía el punteado antiguo o restaurar si eligió otra
+      if (saved.paperId && PAPER_BACKGROUNDS.some((p) => p.id === saved.paperId)) {
+        this.canvasEngine.setPaper(saved.paperId);
+      }
       this.canvasEngine.markStaticDirty();
       this.canvasEngine.requestRender();
       this.canvasEngine._emitState();
@@ -7027,7 +8282,7 @@ class SPenNotesLabApp {
     document.getElementById("status-save").textContent = "Guardando…";
     if (this._saveTimer) clearTimeout(this._saveTimer);
     this._saveTimer = setTimeout(async () => {
-      const title = document.getElementById("doc-title").value.trim() || "Cuaderno S-Pen Lab";
+      const title = document.getElementById("doc-title").value.trim() || "Mi Pluma & Apuntes";
       await this.store.saveNotebook({
         id: "main_notebook",
         title,
@@ -7035,17 +8290,29 @@ class SPenNotesLabApp {
         strokes: this.canvasEngine.strokes,
       });
       document.getElementById("status-save").textContent = `Guardado ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
-      this.refreshLiveAIAnalysis();
+      if (this.activeRightTab === "ai") this.refreshLiveAIAnalysis();
     }, 450);
   }
 
+  _syncPopupCustomizationUi() {
+    document.getElementById("chk-hover-popup").checked = Boolean(this.popupPrefs.hoverEnabled);
+    document.querySelectorAll("#seg-hover-ms button").forEach((b) => {
+      b.classList.toggle("is-active", Number(b.dataset.ms) === Number(this.popupPrefs.dwellMs));
+    });
+    document.querySelectorAll("#seg-popup-variant button").forEach((b) => {
+      b.classList.toggle("is-active", b.dataset.variant === this.popupPrefs.variant);
+    });
+    document.querySelectorAll("[data-pop-tab]").forEach((cb) => {
+      cb.checked = Boolean(this.popupPrefs.enabledTabs[cb.dataset.popTab]);
+    });
+  }
+
   _bindDomControls() {
-    // Track cursor for keyboard / thumb-button popup placement + live visual S-Pen follow when simulator rig is active
     document.addEventListener("pointermove", (e) => {
       if (e.target && e.target.id === "infinite-canvas") {
         this.lastCursor = { x: e.clientX, y: e.clientY };
-        const simPanelOpen = !document.getElementById("spen-sim-panel").hidden;
-        if (!this.simulator.running && simPanelOpen && this.simulator.showVisualRig) {
+        const simPaneVisible = !document.getElementById("rsb-pane-sim").hidden && !this.sidebarCollapsed;
+        if (!this.simulator.running && simPaneVisible && this.simulator.showVisualRig) {
           const isDown = (e.buttons & 1) !== 0;
           const hand = this.spenEngine.handedness === "left" ? "left" : "right";
           this.simulator.updateVisualAtClient(e.clientX, e.clientY, {
@@ -7059,43 +8326,15 @@ class SPenNotesLabApp {
       }
     });
 
-    // Top bar core tools
-    document.getElementById("btn-tool-eraser").addEventListener("click", () => {
-      const next = this.canvasEngine.toolMode === "eraser-stroke" ? "eraser-area" : "eraser-stroke";
-      this.canvasEngine.setPenConfig({ toolMode: next });
-      this.showToast(next === "eraser-stroke" ? "Borrador por Trazo completo" : "Borrador de Área (recorte parcial)");
+    // Barra derecha toggle y pestañas
+    document.getElementById("studio-toggle-btn").addEventListener("click", () => {
+      this.setSidebarCollapsed(!this.sidebarCollapsed);
     });
-    document.getElementById("btn-tool-lasso").addEventListener("click", () => {
-      this.canvasEngine.setPenConfig({ toolMode: "lasso" });
-      this.showToast("Lazo: rodea trazos para mover o cambiar color");
-    });
-    document.getElementById("btn-tool-shape").addEventListener("click", () => {
-      const order = ["arrow", "rect", "ellipse", "line"];
-      const nextShape =
-        this.canvasEngine.toolMode === "shape"
-          ? order[(order.indexOf(this.canvasEngine.shapeType) + 1) % order.length]
-          : this.canvasEngine.shapeType;
-      this.canvasEngine.setPenConfig({ toolMode: "shape", shapeType: nextShape });
-      const names = { arrow: "Flecha", rect: "Caja", ellipse: "Óvalo", line: "Línea" };
-      this.showToast(`Forma activa: ${names[nextShape]}`);
-    });
-    document.getElementById("btn-tool-tape").addEventListener("click", () => {
-      const next = this.canvasEngine.toolMode === "tape" ? "draw" : "tape";
-      this.canvasEngine.setPenConfig({ toolMode: next });
-      if (next === "tape") this.showToast("▦ Cinta de Estudio (M08): arrastra para cubrir, 1 toque para revelar");
-    });
-    document.getElementById("btn-tool-laser").addEventListener("click", () => {
-      const next = this.canvasEngine.toolMode === "laser" ? "draw" : "laser";
-      this.canvasEngine.setPenConfig({ toolMode: next });
-      if (next === "laser") this.showToast("✦ Puntero Láser (M08): trazo luminoso efímero 1.4 s");
-    });
-    document.getElementById("btn-tool-ruler").addEventListener("click", () => {
-      this.togglePrecisionRuler();
-    });
-    document.getElementById("btn-tool-pan").addEventListener("click", () => {
-      this.canvasEngine.setPenConfig({ toolMode: this.canvasEngine.toolMode === "pan" ? "draw" : "pan" });
+    document.querySelectorAll("[data-rsb-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => this.switchRightTab(btn.dataset.rsbTab));
     });
 
+    // Rincón discreto inferior izquierdo
     document.getElementById("btn-undo").addEventListener("click", () => this.canvasEngine.undo());
     document.getElementById("btn-redo").addEventListener("click", () => this.canvasEngine.redo());
     document.getElementById("btn-zoom-in").addEventListener("click", () => this.canvasEngine.setZoom(this.canvasEngine.camera.zoom * 1.25));
@@ -7107,155 +8346,149 @@ class SPenNotesLabApp {
         this.canvasEngine.resetView();
       }
     });
-
-    // Drawers
-    document.getElementById("btn-open-penlab").addEventListener("click", () => this.toggleDrawer("drawer-penlab"));
-    document.getElementById("btn-open-ai").addEventListener("click", () => {
-      this.toggleDrawer("drawer-ai");
-      this.refreshLiveAIAnalysis();
-    });
-    document.getElementById("btn-open-sim").addEventListener("click", () => this.toggleDrawer("spen-sim-panel"));
     document.getElementById("btn-open-crop").addEventListener("click", () => this.enterCropMode());
+    document.getElementById("btn-quick-ai-copy").addEventListener("click", async () => {
+      const cap = this.captureForAI(null, "Apunte HD", { openDrawer: true });
+      if (cap) {
+        const res = await copyDataUrlToClipboard(cap.dataUrl);
+        this.showToast(res.ok ? "📋 PNG HD copiado al portapapeles — pégalo con Ctrl+V" : "✓ Captura HD lista en pestaña Enviar IA");
+      }
+    });
 
-    document.querySelectorAll("[data-close-drawer]").forEach((btn) => {
+    // Gomas y Lazo en barra derecha
+    document.getElementById("btn-tool-eraser-stroke").addEventListener("click", () => {
+      this.canvasEngine.setPenConfig({ toolMode: "eraser-stroke" });
+      this.showToast("Goma por Trazo activa");
+    });
+    document.getElementById("btn-tool-eraser-area").addEventListener("click", () => {
+      this.canvasEngine.setPenConfig({ toolMode: "eraser-area" });
+      this.showToast("Goma de Precisión activa");
+    });
+    document.getElementById("btn-tool-lasso").addEventListener("click", () => {
+      this.canvasEngine.setPenConfig({ toolMode: "lasso" });
+      this.showToast("Lazo: rodea trazos para mover o cambiar color");
+    });
+
+    // Líneas rápidas y Formas
+    document.getElementById("btn-mode-draw").addEventListener("click", () => {
+      this.canvasEngine.setPenConfig({ toolMode: "draw" });
+    });
+    document.querySelectorAll("[data-quick-shape]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const target = document.getElementById(btn.dataset.closeDrawer);
-        if (target) target.hidden = true;
-        this.syncDrawerButtons();
+        this.canvasEngine.setPenConfig({ toolMode: "shape", shapeType: btn.dataset.quickShape });
       });
     });
-
-    // Thumb floating quick-popup trigger (for fast non-writing thumb access on tablet!)
-    document.getElementById("thumb-popup-fab").addEventListener("click", () => {
-      this.quickPopup.toggleAt(this.lastCursor.x, this.lastCursor.y, "thumb-fab");
+    document.getElementById("btn-tool-ruler").addEventListener("click", () => this.togglePrecisionRuler());
+    document.getElementById("btn-tool-pan").addEventListener("click", () => {
+      this.canvasEngine.setPenConfig({ toolMode: this.canvasEngine.toolMode === "pan" ? "draw" : "pan" });
     });
 
-    // Pen Lab Sliders
+    // Sliders Mi Pluma Perfecta
     document.getElementById("sl-pen-size").addEventListener("input", (e) => {
-      const val = Number(e.target.value);
-      this.canvasEngine.setPenConfig({ size: val });
-    });
-    document.getElementById("sl-pen-opacity").addEventListener("input", (e) => {
-      const val = Number(e.target.value) / 100;
-      this.canvasEngine.setPenConfig({ customParams: { opacity: val } });
-      document.getElementById("val-pen-opacity").textContent = `${Math.round(val * 100)}%`;
+      this.canvasEngine.setPenConfig({ size: Number(e.target.value) });
     });
     document.getElementById("sl-pen-pressure").addEventListener("input", (e) => {
       const val = Number(e.target.value) / 100;
       this.canvasEngine.setPenConfig({ customParams: { pressureInfluence: val } });
       document.getElementById("val-pen-pressure").textContent = `${Math.round(val * 100)}%`;
     });
-    document.getElementById("sl-pen-grain").addEventListener("input", (e) => {
-      const val = Number(e.target.value) / 100;
-      this.canvasEngine.setPenConfig({ customParams: { grain: val } });
-      document.getElementById("val-pen-grain").textContent = `${Math.round(val * 100)}%`;
-    });
     document.getElementById("sl-pen-smooth").addEventListener("input", (e) => {
       const val = Number(e.target.value) / 100;
       this.canvasEngine.setPenConfig({ customParams: { smoothing: val } });
       document.getElementById("val-pen-smooth").textContent = `${Math.round(val * 100)}%`;
     });
+    document.getElementById("sl-pen-opacity").addEventListener("input", (e) => {
+      const val = Number(e.target.value) / 100;
+      this.canvasEngine.setPenConfig({ customParams: { opacity: val } });
+      document.getElementById("val-pen-opacity").textContent = `${Math.round(val * 100)}%`;
+    });
+    document.getElementById("sl-pen-grain").addEventListener("input", (e) => {
+      const val = Number(e.target.value) / 100;
+      this.canvasEngine.setPenConfig({ customParams: { grain: val } });
+      document.getElementById("val-pen-grain").textContent = `${Math.round(val * 100)}%`;
+    });
 
-    // Samsung 4096 Pressure Curve Presets & Fine Gamma
     document.querySelectorAll("#seg-pressure-preset button").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.querySelectorAll("#seg-pressure-preset button").forEach((b) => b.classList.remove("is-active"));
         btn.classList.add("is-active");
         this.spenEngine.setPressurePreset(btn.dataset.preset);
-        this.renderPressureCurveSvg();
         this.showToast(`Curva EMR 4096: ${btn.textContent}`);
       });
     });
-    document.getElementById("sl-curve-gamma").addEventListener("input", (e) => {
-      const offset = Number(e.target.value) / 100;
-      this.spenEngine.setPressureGammaOffset(offset);
-      document.getElementById("val-curve-gamma").textContent = `${offset > 0 ? "+" : ""}${offset.toFixed(2)}`;
-      this.renderPressureCurveSvg();
+
+    document.getElementById("btn-save-my-pen").addEventListener("click", () => {
+      saveJson(MY_PEN_KEY, {
+        penId: this.canvasEngine.penId,
+        color: this.canvasEngine.color,
+        size: Number(this.canvasEngine.size.toFixed(2)),
+        customParams: this.canvasEngine.customParams,
+        pressurePreset: this.spenEngine.inkPressureEngine.presetId,
+      });
+      this.showToast(`★ «Mi Pluma Perfecta» guardada (${getPenProfile(this.canvasEngine.penId).shortLabel} · ${this.canvasEngine.size.toFixed(1)}px)`);
     });
 
+    // Toggles de escritura
     document.getElementById("chk-hold-snap").addEventListener("change", (e) => {
       this.canvasEngine.holdToSnap = e.target.checked;
     });
-    document.getElementById("chk-scribble-erase").addEventListener("change", (e) => {
-      this.canvasEngine.scribbleToErase = e.target.checked;
-      this.showToast(e.target.checked ? "⚡ Tachar para borrar (M07) activado" : "Tachar para borrar desactivado");
-    });
-    document.getElementById("chk-hl-straight").addEventListener("change", (e) => {
-      this.canvasEngine.setPenConfig({ customParams: { straightLock: e.target.checked } });
-    });
     document.getElementById("chk-pen-only").addEventListener("change", (e) => {
       this.canvasEngine.penOnlyDraw = e.target.checked;
-      this.showToast(e.target.checked ? "Modo Solo S-Pen: el dedo desplaza la hoja" : "Táctil + S-Pen habilitados");
+      this.showToast(e.target.checked ? "Solo lápiz: el dedo mueve la hoja" : "Dedo + Lápiz habilitados");
     });
     document.getElementById("chk-palm-guard").addEventListener("change", (e) => {
       this.spenEngine.palmRejectionEnabled = e.target.checked;
     });
 
-    // M08 Study Tape batch controls & M09 Ruler quick angles
-    document.getElementById("btn-tapes-hide").addEventListener("click", () => {
-      this.canvasEngine.studyTape.setAllRevealed(false);
-      this.canvasEngine.requestRender();
-      this.showToast("▦ Todas las cintas ocultas para autoevaluación");
+    // Personalización Ventana Emergente (Hover sin tocar)
+    document.getElementById("chk-hover-popup").addEventListener("change", (e) => {
+      this.popupPrefs.hoverEnabled = e.target.checked;
+      this.canvasEngine.hoverPopupEnabled = e.target.checked;
+      saveJson(POPUP_PREFS_KEY, this.popupPrefs);
     });
-    document.getElementById("btn-tapes-reveal").addEventListener("click", () => {
-      this.canvasEngine.studyTape.setAllRevealed(true);
-      this.canvasEngine.requestRender();
-      this.showToast("👁 Todas las cintas reveladas");
-    });
-    document.getElementById("btn-tapes-clear").addEventListener("click", () => {
-      this.canvasEngine.studyTape.clearAll();
-      this.canvasEngine.requestRender();
-      this.showToast("Cintas de estudio eliminadas");
-    });
-    document.querySelectorAll("#seg-ruler-angle button").forEach((btn) => {
+    document.querySelectorAll("#seg-hover-ms button").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const val = btn.dataset.angle;
-        if (val === "off") {
-          this.canvasEngine.ruler.setPose({ active: false });
-        } else {
-          this.canvasEngine.ruler.setPose({
-            active: true,
-            cx: this.canvasEngine.camera.x,
-            cy: this.canvasEngine.camera.y + 24,
-            angleDeg: Number(val),
-          });
-        }
-        this._syncRulerUi();
-        this.canvasEngine.requestRender();
+        const ms = Number(btn.dataset.ms) || 2000;
+        this.popupPrefs.dwellMs = ms;
+        this.canvasEngine.hoverDwellMs = ms;
+        saveJson(POPUP_PREFS_KEY, this.popupPrefs);
+        this._syncPopupCustomizationUi();
+        this.showToast(`Hover sin tocar ajustado a ${(ms / 1000).toFixed(1)} s`);
       });
     });
-
-    document.querySelectorAll("#seg-barrel-action button").forEach((btn) => {
+    document.querySelectorAll("#seg-popup-variant button").forEach((btn) => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll("#seg-barrel-action button").forEach((b) => b.classList.remove("is-active"));
+        this.popupPrefs.variant = btn.dataset.variant;
+        this.quickPopup.setCustomization({ variant: this.popupPrefs.variant });
+        saveJson(POPUP_PREFS_KEY, this.popupPrefs);
+        this._syncPopupCustomizationUi();
+      });
+    });
+    document.querySelectorAll("[data-pop-tab]").forEach((cb) => {
+      cb.addEventListener("change", () => {
+        this.popupPrefs.enabledTabs[cb.dataset.popTab] = cb.checked;
+        this.quickPopup.setCustomization({ enabledTabs: this.popupPrefs.enabledTabs });
+        saveJson(POPUP_PREFS_KEY, this.popupPrefs);
+      });
+    });
+    document.getElementById("btn-test-popup-now").addEventListener("click", () => {
+      this.quickPopup.openAt(Math.min(window.innerWidth * 0.42, window.innerWidth - 360), window.innerHeight * 0.52, "preview");
+    });
+    document.querySelectorAll("#seg-hand-mode button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#seg-hand-mode button").forEach((b) => b.classList.remove("is-active"));
         btn.classList.add("is-active");
-        this.canvasEngine.barrelAction = btn.dataset.barrel;
+        const hand = btn.dataset.hand;
+        this.spenEngine.setHandedness(hand);
+        this.spenEngine.telemetry.tiltX = hand === "left" ? -28 : 28;
+        this.showToast(`Modo ${hand === "left" ? "Mano Zurda" : "Mano Diestra"}`);
       });
-    });
-
-    document.getElementById("btn-save-favorite").addEventListener("click", () => {
-      const idx = this.favorites.findIndex((f) => f.id === this.activeFavoriteId);
-      if (idx >= 0) {
-        const prof = getPenProfile(this.canvasEngine.penId);
-        this.favorites[idx] = {
-          ...this.favorites[idx],
-          name: `${prof.shortLabel}`,
-          penId: this.canvasEngine.penId,
-          color: this.canvasEngine.color,
-          size: Number(this.canvasEngine.size.toFixed(2)),
-          semanticRole: getSemanticRoleForColor(this.canvasEngine.color),
-        };
-        saveFavorites(this.favorites);
-        this._renderFavoritesBar();
-        this.quickPopup.setFavorites(this.favorites);
-        this.showToast(`★ Receta guardada en Favorito #${idx + 1}`);
-      }
     });
 
     document.getElementById("btn-clear-canvas").addEventListener("click", () => {
       this.canvasEngine.clearAll();
       this.scheduleAutosave();
-      this.showToast("Hoja limpiada (puedes pulsar Deshacer ↶)");
+      this.showToast("Hoja en blanco limpiada (↶ para deshacer)");
     });
 
     // Selection mini bar
@@ -7276,19 +8509,19 @@ class SPenNotesLabApp {
       this.canvasEngine.setPenConfig({ toolMode: "draw" });
     });
 
-    // AI Drawer Actions
+    // AI Tab Actions
     document.getElementById("btn-ai-crop-area").addEventListener("click", () => this.enterCropMode());
-    document.getElementById("btn-ai-capture-all").addEventListener("click", () => this.captureForAI(null, "Hoja completa"));
+    document.getElementById("btn-ai-capture-all").addEventListener("click", () => this.captureForAI(null, "Apunte HD", { openDrawer: true }));
     document.getElementById("btn-copy-png").addEventListener("click", async () => {
       if (!this.latestAICapture) return;
       const res = await copyDataUrlToClipboard(this.latestAICapture.dataUrl);
-      this.showToast(res.ok ? "📋 PNG HD copiado al portapapeles (listo para pegar)" : `⚠ ${res.reason}`);
+      this.showToast(res.ok ? "📋 PNG HD copiado al portapapeles (pega con Ctrl+V)" : `⚠ ${res.reason}`);
     });
     document.getElementById("btn-copy-md").addEventListener("click", async () => {
       if (!this.latestAICapture) return;
       const payload = `${this.latestAICapture.markdown}\n\n\`\`\`json\n${JSON.stringify(this.latestAICapture.packet, null, 2)}\n\`\`\``;
       const res = await copyTextToClipboard(payload);
-      this.showToast(res.ok ? "⎘ Paquete estructurado AI-Ready copiado" : `⚠ ${res.reason}`);
+      this.showToast(res.ok ? "⎘ Mapa estructural AI-Ready copiado" : `⚠ ${res.reason}`);
     });
     document.getElementById("btn-dl-png").addEventListener("click", () => {
       if (!this.latestAICapture) return;
@@ -7299,19 +8532,7 @@ class SPenNotesLabApp {
       triggerDownload(`spen-ia-${Date.now()}.json`, JSON.stringify(this.latestAICapture.packet, null, 2), false);
     });
 
-    // Simulator Drawer Actions
-    document.querySelectorAll("#seg-sim-hand button").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll("#seg-sim-hand button").forEach((b) => b.classList.remove("is-active"));
-        btn.classList.add("is-active");
-        const hand = btn.dataset.hand;
-        this.spenEngine.setHandedness(hand);
-        this.spenEngine.telemetry.tiltX = hand === "left" ? -28 : 28;
-        // Move thumb FAB to the opposite non-writing side!
-        document.getElementById("thumb-popup-fab").classList.toggle("is-right-edge", hand === "left");
-        this.appendAuditLog(`Modo cambiado a Mano ${hand === "left" ? "Zurda" : "Diestra"} (botón pulgar reubicado al lado opuesto)`, "info");
-      });
-    });
+    // Simulator Tab Actions
     document.querySelectorAll("#seg-sim-speed button").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.querySelectorAll("#seg-sim-speed button").forEach((b) => b.classList.remove("is-active"));
@@ -7330,15 +8551,11 @@ class SPenNotesLabApp {
         onRunCropAI: (rect, opts) => this.captureForAI(rect, "Auditoría 10/10 AI-Ready", opts || { openDrawer: false }),
         onAuditLog: (msg, level) => this.appendAuditLog(msg, level),
       });
-      if (report) {
-        this.renderAuditScorecard(report);
-        this._syncRulerUi();
-      }
+      if (report) this.renderAuditScorecard(report);
     });
     document.getElementById("btn-sim-showcase").addEventListener("click", () => this.simulator.runFullShowcase());
     document.getElementById("btn-sim-pressure").addEventListener("click", () => this.simulator.runPressure4096Benchmark());
     document.getElementById("btn-sim-penlab").addEventListener("click", () => this.simulator.runPenLabComparison());
-    document.getElementById("btn-sim-audit").addEventListener("click", () => this.simulator.runOcclusionAndZoomAudit());
     document.getElementById("btn-sim-palm").addEventListener("click", () => this.simulator.runPalmRejectionAudit());
     document.getElementById("btn-sim-stop").addEventListener("click", () => {
       this.simulator.stop();
@@ -7346,7 +8563,7 @@ class SPenNotesLabApp {
       this.appendAuditLog("■ Simulación detenida", "info");
     });
 
-    // Keyboard shortcuts (Space = Quick Popup, 1..6 = Favorites, Ctrl+Z/Y = Undo/Redo)
+    // Atajos de teclado rápidos
     document.addEventListener("keydown", (e) => {
       if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
       if (e.code === "Space") {
@@ -7359,38 +8576,20 @@ class SPenNotesLabApp {
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") {
         e.preventDefault();
         this.canvasEngine.redo();
-      } else if (e.key >= "1" && e.key <= "6") {
-        const fav = this.favorites[Number(e.key) - 1];
-        if (fav) this.applyFavorite(fav);
       } else if (e.key.toLowerCase() === "e") {
         this.canvasEngine.setPenConfig({ toolMode: "eraser-stroke" });
-      } else if (e.key.toLowerCase() === "c") {
-        this.enterCropMode();
       } else if (e.key.toLowerCase() === "r") {
         this.togglePrecisionRuler();
-      } else if (e.key.toLowerCase() === "l") {
-        this.canvasEngine.setPenConfig({ toolMode: this.canvasEngine.toolMode === "laser" ? "draw" : "laser" });
       }
     });
   }
 
   togglePrecisionRuler() {
     const active = this.canvasEngine.ruler.toggle(this.canvasEngine.camera.x, this.canvasEngine.camera.y);
-    this._syncRulerUi();
-    this.canvasEngine.requestRender();
-    this.showToast(active ? "📐 Regla Imantada activa (M09): traza cerca del borde o rota con ↻" : "Regla Imantada oculta");
-  }
-
-  _syncRulerUi() {
-    const active = this.canvasEngine.ruler.active;
-    const deg = Math.round(this.canvasEngine.ruler.angleDeg);
     document.getElementById("btn-tool-ruler").classList.toggle("is-active", active);
     this.quickPopup.syncState({ rulerActive: active });
-    document.querySelectorAll("#seg-ruler-angle button").forEach((b) => {
-      const target = b.dataset.angle;
-      const isMatch = (!active && target === "off") || (active && Number(target) === deg);
-      b.classList.toggle("is-active", isMatch);
-    });
+    this.canvasEngine.requestRender();
+    this.showToast(active ? "📐 Regla Imantada activa" : "Regla oculta");
   }
 
   renderAuditScorecard(report) {
@@ -7408,51 +8607,13 @@ class SPenNotesLabApp {
       .join("");
   }
 
-  toggleDrawer(id) {
-    const target = document.getElementById(id);
-    if (!target) return;
-    const willOpen = target.hidden;
-    // Avoid overlapping right-side drawers
-    if (willOpen && (id === "drawer-ai" || id === "spen-sim-panel")) {
-      document.getElementById("drawer-ai").hidden = true;
-      document.getElementById("spen-sim-panel").hidden = true;
-    }
-    target.hidden = !willOpen;
-    this.syncDrawerButtons();
-  }
-
-  syncDrawerButtons() {
-    document.getElementById("btn-open-penlab").classList.toggle("is-active", !document.getElementById("drawer-penlab").hidden);
-    document.getElementById("btn-open-ai").classList.toggle("is-active", !document.getElementById("drawer-ai").hidden);
-    document.getElementById("btn-open-sim").classList.toggle("is-active", !document.getElementById("spen-sim-panel").hidden);
-  }
-
-  applyFavorite(fav) {
-    this.activeFavoriteId = fav.id;
-    const prof = getPenProfile(fav.penId);
-    this.canvasEngine.setPenConfig({
-      penId: fav.penId,
-      color: fav.color,
-      size: fav.size,
-      toolMode: "draw",
-      customParams: {
-        opacity: prof.opacity,
-        pressureInfluence: prof.pressureInfluence,
-        grain: prof.grain,
-        smoothing: prof.smoothing,
-      },
-    });
-    this._renderFavoritesBar();
-    this._syncPenLabSliders();
-  }
-
   enterCropMode() {
     this.canvasEngine.setPenConfig({ toolMode: "crop" });
-    this.showToast("✂ Arrastra sobre la hoja para recortar y enviar a Vista IA + Portapapeles");
+    this.showToast("✂ Arrastra sobre la hoja para recortar tu apunte HD");
   }
 
   captureForAI(worldRect = null, label = "Recorte", { openDrawer = true } = {}) {
-    const title = document.getElementById("doc-title").value.trim() || "Cuaderno S-Pen Lab";
+    const title = document.getElementById("doc-title").value.trim() || "Mi Pluma & Apuntes";
     const analysis = analyzeInkForAI(this.canvasEngine.strokes, worldRect, `${title} · ${label}`);
     const rendered = renderVectorCropToDataUrl(this.canvasEngine.strokes, worldRect, { mode: "ai-clean", scale: 2.5 });
 
@@ -7467,23 +8628,21 @@ class SPenNotesLabApp {
       markdown: analysis.markdown,
     };
 
-    // Save to local device crops gallery
     this.store.saveCrop({
       id: this.latestAICapture.id,
       label,
       createdAt: this.latestAICapture.createdAt,
       dataUrl: rendered.dataUrl,
-      summary: `${analysis.packet.metrics.blocksDetected} bloq. · ${analysis.packet.metrics.relationsDetected} flech. · ${rendered.widthPx}×${rendered.heightPx}px`,
+      summary: `${analysis.packet.metrics.blocksDetected} bloq. · ${rendered.widthPx}×${rendered.heightPx}px`,
       markdown: analysis.markdown,
       packet: analysis.packet,
     });
 
-    // Update UI immediately
     const img = document.getElementById("ai-preview-img");
     img.src = rendered.dataUrl;
     img.hidden = false;
     document.getElementById("ai-preview-empty").hidden = true;
-    document.getElementById("ai-preview-meta").textContent = `${label} · ${rendered.widthPx}×${rendered.heightPx}px (HD Vectorial)`;
+    document.getElementById("ai-preview-meta").textContent = `${label} · ${rendered.widthPx}×${rendered.heightPx}px`;
     document.getElementById("ai-semantic-preview").textContent = analysis.markdown;
 
     ["btn-copy-png", "btn-copy-md", "btn-dl-png", "btn-dl-json"].forEach((id) => {
@@ -7491,105 +8650,58 @@ class SPenNotesLabApp {
     });
 
     this._renderSavedCrops();
-
     if (openDrawer) {
       this.simulator.hideVisual();
-      document.getElementById("spen-sim-panel").hidden = true;
-      document.getElementById("drawer-ai").hidden = false;
-      this.syncDrawerButtons();
+      this.switchRightTab("ai");
     }
-
-    this.showToast(`✓ Recorte HD listo (${analysis.packet.metrics.blocksDetected} bloques para IA)`);
     return this.latestAICapture;
   }
 
   refreshLiveAIAnalysis() {
-    const title = document.getElementById("doc-title").value.trim() || "Cuaderno S-Pen Lab";
+    const title = document.getElementById("doc-title").value.trim() || "Mi Pluma & Apuntes";
     const analysis = analyzeInkForAI(this.canvasEngine.strokes, null, title);
     document.getElementById("ai-semantic-preview").textContent = analysis.markdown;
   }
 
-  _renderFavoritesBar() {
-    const host = document.getElementById("rail-favorites");
-    host.innerHTML = this.favorites
-      .map((fav) => {
-        const prof = getPenProfile(fav.penId);
-        const active = this.canvasEngine.toolMode === "draw" && this.activeFavoriteId === fav.id;
-        return `
-          <button type="button" class="fav-pill ${active ? "is-active" : ""}" data-fav-id="${fav.id}" title="${prof.label} · ${fav.size}px">
-            <span class="fav-dot" style="background:${fav.color};"></span>
-            <span>${prof.badge}</span>
-          </button>
-        `;
-      })
-      .join("");
-
-    host.querySelectorAll("[data-fav-id]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const fav = this.favorites.find((f) => f.id === btn.dataset.favId);
-        if (fav) this.applyFavorite(fav);
-      });
-    });
-  }
-
   _renderPenLabCatalog() {
     const host = document.getElementById("penlab-catalog");
+    if (!host) return;
     host.innerHTML = PEN_CATALOG.map((p) => {
-      const active = this.canvasEngine.penId === p.id;
+      const active = this.canvasEngine.toolMode === "draw" && this.canvasEngine.penId === p.id;
+      const svgCol = p.family === "highlighter" ? "#fde047" : this.canvasEngine.color;
       return `
-        <button type="button" class="pen-card ${active ? "is-active" : ""}" data-pen-id="${p.id}" title="${p.description}">
-          <div class="pen-card-top">
-            <span class="pen-badge">${p.badge}</span>
-            <small>${p.category}</small>
-          </div>
-          <strong>${p.shortLabel}</strong>
-        </button>
-      `;
+        <button type="button" class="vpen-btn ${active ? "is-active" : ""}" data-pen-id="${p.id}" title="${p.label}">
+          ${renderPenIllustrationSvg(p.id, svgCol, 42)}
+          <span>${getPenShortTag(p.id)}</span>
+        </button>`;
     }).join("");
 
     host.querySelectorAll("[data-pen-id]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const prof = getPenProfile(btn.dataset.penId);
-        this.canvasEngine.setPenConfig({
-          penId: prof.id,
-          size: prof.baseSize,
-          color: prof.family === "highlighter" ? "#fde047" : this.canvasEngine.color,
-          toolMode: "draw",
-          customParams: {
-            opacity: prof.opacity,
-            pressureInfluence: prof.pressureInfluence,
-            grain: prof.grain,
-            smoothing: prof.smoothing,
-          },
-        });
-        this._renderPenLabCatalog();
-        this._syncPenLabSliders();
-      });
+      btn.addEventListener("click", () => this.selectPenById(btn.dataset.penId));
     });
   }
 
   _renderSemanticColors() {
     const host = document.getElementById("penlab-colors");
+    if (!host) return;
     host.innerHTML = SEMANTIC_COLORS.map((c) => {
       const active = this.canvasEngine.color.toLowerCase() === c.hex.toLowerCase();
-      return `
-        <button type="button" class="sem-color-btn ${active ? "is-active" : ""}" data-hex="${c.hex}" title="${c.name} (${c.role})">
-          <span class="sem-color-dot" style="background:${c.hex};"></span>
-          <span>${c.shortRole}</span>
-        </button>
-      `;
+      return `<button type="button" class="rsb-swatch-btn ${active ? "is-active" : ""}" data-hex="${c.hex}" style="background:${c.hex};" title="${c.name}"></button>`;
     }).join("");
 
     host.querySelectorAll("[data-hex]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        this.canvasEngine.setPenConfig({ color: btn.dataset.hex, toolMode: this.canvasEngine.toolMode === "shape" ? "shape" : "draw" });
-        this._renderSemanticColors();
+        this.canvasEngine.setPenConfig({
+          color: btn.dataset.hex,
+          toolMode: this.canvasEngine.toolMode === "shape" ? "shape" : "draw",
+        });
       });
     });
   }
 
   _renderPaperPicker() {
     const host = document.getElementById("paper-picker");
+    if (!host) return;
     host.innerHTML = PAPER_BACKGROUNDS.map(
       (p) => `<button type="button" class="paper-btn ${this.canvasEngine.paperId === p.id ? "is-active" : ""}" data-paper="${p.id}">${p.label}</button>`
     ).join("");
@@ -7620,7 +8732,7 @@ class SPenNotesLabApp {
           <small>${c.summary}</small>
           <div class="crop-item-actions">
             <button type="button" class="crop-mini-btn" data-crop-copy="${c.id}">📋 Copiar</button>
-            <button type="button" class="crop-mini-btn" data-crop-view="${c.id}">Ver IA</button>
+            <button type="button" class="crop-mini-btn" data-crop-view="${c.id}">Ver</button>
             <button type="button" class="crop-mini-btn" data-crop-del="${c.id}">✕</button>
           </div>
         </div>
@@ -7668,6 +8780,7 @@ class SPenNotesLabApp {
     const gr = this.canvasEngine.customParams.grain ?? prof.grain;
     const sm = this.canvasEngine.customParams.smoothing ?? prof.smoothing;
 
+    document.getElementById("rsb-pen-name").textContent = prof.label;
     document.getElementById("sl-pen-size").value = String(sz);
     document.getElementById("val-pen-size").textContent = `${sz.toFixed(1)} px`;
     document.getElementById("sl-pen-opacity").value = String(Math.round(op * 100));
@@ -7678,6 +8791,13 @@ class SPenNotesLabApp {
     document.getElementById("val-pen-grain").textContent = `${Math.round(gr * 100)}%`;
     document.getElementById("sl-pen-smooth").value = String(Math.round(sm * 100));
     document.getElementById("val-pen-smooth").textContent = `${Math.round(sm * 100)}%`;
+
+    const pv = document.getElementById("rsb-preview-path");
+    if (pv) {
+      pv.setAttribute("stroke", this.canvasEngine.color);
+      pv.setAttribute("stroke-width", String(Math.min(18, Math.max(0.8, sz))));
+      pv.setAttribute("opacity", String(op));
+    }
   }
 
   syncUiFromCanvas(st) {
@@ -7685,14 +8805,17 @@ class SPenNotesLabApp {
     document.getElementById("btn-undo").disabled = !st.canUndo;
     document.getElementById("btn-redo").disabled = !st.canRedo;
 
-    document.getElementById("btn-tool-eraser").classList.toggle("is-active", st.toolMode === "eraser-stroke" || st.toolMode === "eraser-area");
+    document.getElementById("btn-tool-eraser-stroke").classList.toggle("is-active", st.toolMode === "eraser-stroke");
+    document.getElementById("btn-tool-eraser-area").classList.toggle("is-active", st.toolMode === "eraser-area");
     document.getElementById("btn-tool-lasso").classList.toggle("is-active", st.toolMode === "lasso");
-    document.getElementById("btn-tool-shape").classList.toggle("is-active", st.toolMode === "shape");
-    document.getElementById("btn-tool-tape").classList.toggle("is-active", st.toolMode === "tape");
-    document.getElementById("btn-tool-laser").classList.toggle("is-active", st.toolMode === "laser");
+    document.getElementById("btn-mode-draw").classList.toggle("is-active", st.toolMode === "draw");
     document.getElementById("btn-tool-ruler").classList.toggle("is-active", this.canvasEngine.ruler.active);
     document.getElementById("btn-tool-pan").classList.toggle("is-active", st.toolMode === "pan");
     document.getElementById("btn-open-crop").classList.toggle("is-active", st.toolMode === "crop");
+
+    document.querySelectorAll("[data-quick-shape]").forEach((btn) => {
+      btn.classList.toggle("is-active", st.toolMode === "shape" && this.canvasEngine.shapeType === btn.dataset.quickShape);
+    });
 
     const canvasEl = document.getElementById("infinite-canvas");
     canvasEl.classList.toggle("cursor-pan", st.toolMode === "pan");
@@ -7711,10 +8834,9 @@ class SPenNotesLabApp {
       rulerActive: this.canvasEngine.ruler.active,
     });
 
-    const uiKey = `${st.penId}|${st.color}|${st.size.toFixed(2)}|${st.toolMode}|${this.activeFavoriteId}`;
+    const uiKey = `${st.penId}|${st.color}|${st.size.toFixed(2)}|${st.toolMode}`;
     if (this._lastUiKey !== uiKey) {
       this._lastUiKey = uiKey;
-      this._renderFavoritesBar();
       this._renderPenLabCatalog();
       this._renderSemanticColors();
       this._syncPenLabSliders();
@@ -7725,11 +8847,9 @@ class SPenNotesLabApp {
   updateStatusDock() {
     const prof = getPenProfile(this.canvasEngine.penId);
     const modeNames = {
-      "eraser-stroke": "Borrador trazo",
-      "eraser-area": "Borrador área",
-      lasso: "Lazo selección",
-      tape: "Cinta Estudio (M08)",
-      laser: "Puntero Láser (M08)",
+      "eraser-stroke": "Goma Trazo",
+      "eraser-area": "Goma Precisión",
+      lasso: "Lazo",
       pan: "Mover hoja",
       crop: "Recorte IA",
     };
@@ -7745,50 +8865,14 @@ class SPenNotesLabApp {
     document.getElementById("status-palm").textContent = `Palmas bloq.: ${this.spenEngine.palmGuard.rejectedCount}`;
   }
 
-  renderPressureCurveSvg() {
-    const pathEl = document.getElementById("pc-curve-path");
-    const fillEl = document.getElementById("pc-curve-fill");
-    if (!pathEl || !fillEl || !this.spenEngine?.inkPressureEngine) return;
-    const eng = this.spenEngine.inkPressureEngine;
-    const x0 = 20, x1 = 208, y0 = 76, y1 = 12;
-    const pts = [];
-    for (let i = 0; i <= 40; i++) {
-      const raw = i / 40;
-      const out = eng.mapStatic(raw);
-      const x = x0 + raw * (x1 - x0);
-      const y = y0 - out * (y0 - y1);
-      pts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
-    }
-    const lineD = `M ${pts[0]} L ${pts.slice(1).join(" L ")}`;
-    pathEl.setAttribute("d", lineD);
-    fillEl.setAttribute("d", `${lineD} L ${x1},${y0} L ${x0},${y0} Z`);
-  }
-
-  updatePressureCurveDot(rawPressure, inkPressure = null, level4096 = null) {
-    const dot = document.getElementById("pc-live-dot");
-    const meter = document.getElementById("pc-live-level");
-    const eng = this.spenEngine?.inkPressureEngine;
-    const raw = Math.max(0, Math.min(1, Number(rawPressure) || 0));
-    const eff = inkPressure != null ? inkPressure : eng ? eng.mapStatic(raw) : raw;
-    const lvl = level4096 != null ? level4096 : Math.round(raw * 4096);
-    if (dot) {
-      const x = 20 + raw * (208 - 20);
-      const y = 76 - eff * (76 - 12);
-      dot.setAttribute("cx", x.toFixed(1));
-      dot.setAttribute("cy", y.toFixed(1));
-    }
-    if (meter) {
-      meter.textContent = `${lvl} / 4096`;
-    }
-  }
-
   updateSimTelemetry(v) {
     document.getElementById("tel-xy").textContent = `${v.clientX}, ${v.clientY}`;
     document.getElementById("tel-press").textContent = v.level4096 ? `${v.level4096}` : `${v.pressurePct}%`;
     document.getElementById("tel-tilt").textContent = `${v.tiltX > 0 ? "+" : ""}${Math.round(v.tiltX)}°, +${Math.round(v.tiltY)}°`;
     document.getElementById("tel-fps").textContent = String(this.canvasEngine.fps || 60);
     if (typeof v.rawPressure === "number") {
-      this.updatePressureCurveDot(v.rawPressure, null, v.level4096);
+      const meter = document.getElementById("pc-live-level");
+      if (meter) meter.textContent = `${v.level4096 ?? Math.round(v.rawPressure * 4096)} / 4096`;
     }
   }
 
@@ -7811,7 +8895,9 @@ class SPenNotesLabApp {
   }
 }
 
-new SPenNotesLabApp();
+window.addEventListener("DOMContentLoaded", () => {
+  new SPenNotesLabApp();
+});
 
 })();
 </script>

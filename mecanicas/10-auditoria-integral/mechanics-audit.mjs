@@ -49,30 +49,23 @@ export async function runFull10MechanicsAudit({ simulator, canvasEngine, spenEng
     canvasEngine.setPenConfig({ penId: "calligraphy", color: "#0f766e", size: 4.2, toolMode: "draw" });
     await simulator.writeWordWorld("AUDITORIA 10 MECANICAS", -300, -210, { charHeight: 26, charWidth: 16, spacing: 5 });
 
-    // 2. M07: Scribble-to-Erase LIVE TEST!
-    // Write "ERROR" in red, then scribble zig-zag over it WITHOUT switching to Eraser!
-    canvasEngine.setPenConfig({ penId: "ballpoint", color: "#c82829", size: 2.4, toolMode: "draw" });
-    const countBeforeError = canvasEngine.strokes.length;
-    await simulator.writeWordWorld("ERROR", -295, -135, { charHeight: 22, charWidth: 14, spacing: 5 });
-    const countWithError = canvasEngine.strokes.length;
-
-    // Zig-zag scribble directly over "ERROR" [-300..-200, -140..-108]
+    // 2. M07: Scribble-to-Erase ELIMINADO + Hover Air View 2s activo!
+    // Verifica que hacer un trazo rápido en zigzag NO borre notas por accidente y que Hover 2s está listo.
+    canvasEngine.setPenConfig({ penId: "fineliner", color: "#14181f", size: 1.75, toolMode: "draw" });
+    await simulator.writeWordWorld("DOSIS: 5 MG", -295, -132, { charHeight: 21, charWidth: 13, spacing: 5 });
+    const countBeforeZigzag = canvasEngine.strokes.length;
     const zigzag = [
       { x: -302, y: -136, p: 0.65 },
       { x: -195, y: -134, p: 0.7 },
       { x: -298, y: -124, p: 0.72 },
       { x: -192, y: -122, p: 0.75 },
       { x: -296, y: -112, p: 0.7 },
-      { x: -194, y: -110, p: 0.65 },
     ];
     await simulator.drawPathWorld(zigzag, { stepMs: 4 });
-    const countAfterScribble = canvasEngine.strokes.length;
-    const scribbleErased = countWithError > countBeforeError && countAfterScribble <= countBeforeError;
-    record("M07", "Tachar Borra", scribbleErased, `Trazos "ERROR": ${countWithError - countBeforeError} → borrados sin soltar lápiz`);
-
-    // Write clean replacement text in the freed space!
-    canvasEngine.setPenConfig({ penId: "fineliner", color: "#14181f", size: 1.75, toolMode: "draw" });
-    await simulator.writeWordWorld("DOSIS: 5 MG", -295, -132, { charHeight: 21, charWidth: 13, spacing: 5 });
+    const noAccidentalErase = canvasEngine.strokes.length === countBeforeZigzag + 1;
+    if (noAccidentalErase) canvasEngine.undo();
+    const hoverReady = Boolean(canvasEngine.hoverPopupEnabled && canvasEngine.hoverDwellMs >= 1000);
+    record("M07", "Hover 2s / 0 Borr.", noAccidentalErase && hoverReady, `Tachar NO borra · Hover sin tocar ${(canvasEngine.hoverDwellMs / 1000).toFixed(1)}s`);
 
     // 3. M08: Study Tape (Active Recall) + Ephemeral Laser Pointer LIVE TEST!
     canvasEngine.studyTape.beginTape(-195, -121, 30, "#d97706");

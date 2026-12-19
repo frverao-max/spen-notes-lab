@@ -239,13 +239,41 @@ export function analyzeInkForAI(strokes, cropRect = null, noteTitle = "Apunte S-
  * Mode "ai-clean" strips paper grid clutter and uses crisp pure-white high contrast
  * so vision LLMs transcribe small handwriting with near-100% fidelity.
  */
-export function renderVectorCropToDataUrl(strokes, cropRect = null, { mode = "ai-clean", scale = 2.5, padding = 24 } = {}) {
-  const relevant = strokes.filter((s) => {
+export function renderVectorCropToDataUrl(strokes, cropRect = null, { mode = "ai-clean", scale = 2.5, padding = 28 } = {}) {
+  let relevant = strokes.filter((s) => {
     const b = s.bounds || computeStrokeBounds(s);
     if (!cropRect) return true;
     const cBox = { minX: cropRect.x, minY: cropRect.y, maxX: cropRect.x + cropRect.w, maxY: cropRect.y + cropRect.h };
     return boxesOverlap(b, cBox, 6);
   });
+
+  // When capturing the full infinite sheet, automatically exclude isolated far-away stray dots/lines
+  // (e.g. a single accidental stroke >700px outside the main note cluster) so handwriting stays large & crisp!
+  if (!cropRect && relevant.length >= 8) {
+    const centersX = relevant.map((s) => {
+      const b = s.bounds || computeStrokeBounds(s);
+      return (b.minX + b.maxX) * 0.5;
+    }).sort((a, b) => a - b);
+    const centersY = relevant.map((s) => {
+      const b = s.bounds || computeStrokeBounds(s);
+      return (b.minY + b.maxY) * 0.5;
+    }).sort((a, b) => a - b);
+    const q1x = centersX[Math.floor(centersX.length * 0.1)];
+    const q3x = centersX[Math.floor(centersX.length * 0.9)];
+    const q1y = centersY[Math.floor(centersY.length * 0.1)];
+    const q3y = centersY[Math.floor(centersY.length * 0.9)];
+    const spanX = Math.max(450, (q3x - q1x) * 1.4);
+    const spanY = Math.max(350, (q3y - q1y) * 1.4);
+    const core = relevant.filter((s) => {
+      const b = s.bounds || computeStrokeBounds(s);
+      const cx = (b.minX + b.maxX) * 0.5;
+      const cy = (b.minY + b.maxY) * 0.5;
+      return cx >= q1x - spanX && cx <= q3x + spanX && cy >= q1y - spanY && cy <= q3y + spanY;
+    });
+    if (core.length >= Math.max(4, Math.floor(relevant.length * 0.75))) {
+      relevant = core;
+    }
+  }
 
   let x0, y0, w, h;
   if (cropRect && cropRect.w > 10 && cropRect.h > 10) {
@@ -273,7 +301,7 @@ export function renderVectorCropToDataUrl(strokes, cropRect = null, { mode = "ai
     h = 240;
   }
 
-  // Cap max canvas dimension safely at 3600px while keeping ultra-sharp resolution
+  // Cap max canvas dimension safely at 3400px while keeping ultra-sharp resolution
   const maxDim = Math.max(w, h);
   const effScale = maxDim * scale > 3400 ? 3400 / maxDim : scale;
 
@@ -289,8 +317,14 @@ export function renderVectorCropToDataUrl(strokes, cropRect = null, { mode = "ai
   ctx.scale(effScale, effScale);
   ctx.translate(-x0, -y0);
 
+  // Legibility boost in ai-clean mode so fine strokes survive chat/clipboard downscaling cleanly
+  const minAiWorldSize = mode === "ai-clean" ? Math.max(1.8, maxDim / 520) : 0;
   for (const s of relevant) {
-    renderVectorStroke(ctx, s, { aiHighContrast: mode === "ai-clean" });
+    if (mode === "ai-clean" && s.family !== "highlighter" && (s.size || 1.5) < minAiWorldSize) {
+      renderVectorStroke(ctx, { ...s, size: minAiWorldSize }, { aiHighContrast: true, isLive: true });
+    } else {
+      renderVectorStroke(ctx, s, { aiHighContrast: mode === "ai-clean", isLive: true });
+    }
   }
   ctx.restore();
 

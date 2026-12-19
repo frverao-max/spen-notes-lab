@@ -23,13 +23,13 @@ import {
   smoothWorldPoints,
 } from "../03-motor-lapices/pen-engine.mjs";
 import { isStylusBarrelPressed } from "../01-spen-fisica/spen-physics-engine.mjs";
-import { detectScribbleToErase } from "../07-gestos-tinta-nebo/ink-gestures.mjs";
 import { StudyTapeManager, LaserPointerManager } from "../08-cinta-estudio-y-laser/study-tools.mjs";
 import { PrecisionRuler } from "../09-regla-y-precision-concepts/precision-ruler.mjs";
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 
 export const PAPER_BACKGROUNDS = [
+  { id: "paper-blank", label: "Hoja en Blanco", bg: "#ffffff", line: "rgba(100,116,139,0.08)", dark: false },
   { id: "paper-warm", label: "Papel Cálido", bg: "#fbfaf6", line: "rgba(100,116,139,0.14)", dark: false },
   { id: "dotted", label: "Punteado", bg: "#fcfbf8", line: "rgba(71,85,105,0.28)", dark: false },
   { id: "lined", label: "Rayado", bg: "#fcfbf8", line: "rgba(59,130,246,0.16)", dark: false },
@@ -41,7 +41,7 @@ export const PAPER_BACKGROUNDS = [
 export class InfiniteVectorCanvas {
   constructor(
     canvasEl,
-    { spenEngine, onStrokeAdded, onStateChange, onQuickPopupRequest, onTelemetry, onScribbleErased, onTapeToggled } = {}
+    { spenEngine, onStrokeAdded, onStateChange, onQuickPopupRequest, onTelemetry, onTapeToggled, onHoverDwell, isPopupOpen } = {}
   ) {
     this.canvas = canvasEl;
     this.ctx = canvasEl.getContext("2d", { alpha: false, desynchronized: true });
@@ -50,16 +50,17 @@ export class InfiniteVectorCanvas {
     this.onStateChange = onStateChange || null;
     this.onQuickPopupRequest = onQuickPopupRequest || null;
     this.onTelemetry = onTelemetry || null;
-    this.onScribbleErased = onScribbleErased || null;
     this.onTapeToggled = onTapeToggled || null;
+    this.onHoverDwell = onHoverDwell || null;
+    this.isPopupOpen = isPopupOpen || (() => false);
 
     // Camera (world -> screen: sx = (wx - cam.x) * zoom + vw/2)
     this.camera = { x: 0, y: 0, zoom: 1.0 };
     this.minZoom = 0.18;
     this.maxZoom = 8.0;
 
-    // Paper & Document State
-    this.paperId = "dotted";
+    // Paper & Document State — Hoja en blanco infinita por defecto!
+    this.paperId = "paper-blank";
     this.strokes = [];
     this.undoStack = [];
     this.redoStack = [];
@@ -67,10 +68,10 @@ export class InfiniteVectorCanvas {
 
     // Active Tool State
     this.toolMode = "draw"; // "draw" | "eraser-stroke" | "eraser-area" | "shape" | "lasso" | "pan" | "crop" | "tape" | "laser"
-    this.shapeType = "arrow"; // "line" | "arrow" | "rect" | "ellipse"
-    this.penId = "fineliner";
+    this.shapeType = "line"; // "line" | "arrow" | "rect" | "ellipse"
+    this.penId = "fountain";
     this.color = "#14181f";
-    this.size = 1.65;
+    this.size = 2.6;
     this.customParams = {
       opacity: null,
       pressureInfluence: null,
@@ -79,9 +80,17 @@ export class InfiniteVectorCanvas {
       straightLock: false,
     };
     this.holdToSnap = true;
-    this.scribbleToErase = true;
+    this.scribbleToErase = false; // Eliminado definitivamente a petición del usuario
     this.penOnlyDraw = false; // When true: only pointerType==='pen' draws; touch always pans
     this.barrelAction = "popup"; // "popup" | "eraser" | "pan"
+
+    // Hover Air View 2s (sin tocar pantalla) para abrir la ventana emergente rectangular
+    this.hoverPopupEnabled = true;
+    this.hoverDwellMs = 2000;
+    this._hoverRaf = null;
+    this._hoverOrigin = null;
+    this._hoverStart = 0;
+    this._hoverCooldownOrigin = null;
 
     // Reverse-Engineered Pro Mechanics (M08 + M09)
     this.studyTape = new StudyTapeManager();
@@ -410,22 +419,6 @@ export class InfiniteVectorCanvas {
       }
     }
 
-    // M07 · Scribble-to-Erase (evaluated on raw stroke before smoothing for crisp corner detection!)
-    if (this.scribbleToErase && !wasRulerLocked && !stroke.shapeType && stroke.family !== "highlighter") {
-      const sc = detectScribbleToErase(stroke, this.strokes);
-      if (sc.isScribble && sc.targetIds.length > 0) {
-        this.pushUndoSnapshot();
-        const idSet = new Set(sc.targetIds);
-        this.strokes = this.strokes.filter((s) => !idSet.has(s.id));
-        this.selectedIds.clear();
-        this._staticDirty = true;
-        if (this.onScribbleErased) this.onScribbleErased(sc);
-        this._emitState();
-        this.requestRender();
-        return null;
-      }
-    }
-
     if (!wasRulerLocked && !stroke.shapeType && stroke.points.length >= 3 && (stroke.smoothing ?? 0) > 0.05) {
       stroke.points = smoothWorldPoints(stroke.points, stroke.smoothing);
     }
@@ -711,7 +704,59 @@ export class InfiniteVectorCanvas {
       { passive: false }
     );
 
+    const cancelHoverDwell = () => {
+      if (this._hoverRaf) {
+        cancelAnimationFrame(this._hoverRaf);
+        this._hoverRaf = null;
+      }
+      this._hoverOrigin = null;
+      if (this.onHoverDwell) this.onHoverDwell({ active: false, progress: 0, remainingSec: 0, x: 0, y: 0 });
+    };
+
+    const startHoverDwell = (cx, cy) => {
+      cancelHoverDwell();
+      this._hoverOrigin = { x: cx, y: cy };
+      this._hoverStart = performance.now();
+      const graceMs = 260;
+
+      const tick = (now) => {
+        if (!this._hoverOrigin || !this.hoverPopupEnabled || this.isPopupOpen()) {
+          cancelHoverDwell();
+          return;
+        }
+        const elapsed = now - this._hoverStart;
+        const dwellMs = Math.max(600, Number(this.hoverDwellMs) || 2000);
+        if (elapsed >= graceMs && this.onHoverDwell) {
+          const frac = Math.min(1, (elapsed - graceMs) / Math.max(200, dwellMs - graceMs));
+          this.onHoverDwell({
+            active: true,
+            progress: frac,
+            remainingSec: Math.max(0, (dwellMs - elapsed) / 1000),
+            x: this._hoverOrigin.x,
+            y: this._hoverOrigin.y,
+          });
+        }
+        if (elapsed >= dwellMs) {
+          const ox = this._hoverOrigin.x;
+          const oy = this._hoverOrigin.y;
+          cancelHoverDwell();
+          this._hoverCooldownOrigin = { x: ox, y: oy };
+          if (this.onQuickPopupRequest) this.onQuickPopupRequest(ox, oy, "hover-dwell");
+          return;
+        }
+        this._hoverRaf = requestAnimationFrame(tick);
+      };
+      this._hoverRaf = requestAnimationFrame(tick);
+    };
+
+    this.cancelHoverDwell = cancelHoverDwell;
+    this.canvas.addEventListener("pointerleave", cancelHoverDwell);
+
     this.canvas.addEventListener("pointerdown", (e) => {
+      cancelHoverDwell();
+      this._hoverCooldownOrigin = { x: e.clientX, y: e.clientY };
+      // If floating popup is open, tapping outside dismisses it cleanly (no stray ink dot!)
+      if (this.isPopupOpen()) return;
       // 1. Multi-touch pinch-zoom & Palm rejection on touch events
       if (e.pointerType === "touch") {
         if (this.spenEngine) {
@@ -879,6 +924,33 @@ export class InfiniteVectorCanvas {
     });
 
     this.canvas.addEventListener("pointermove", (e) => {
+      // Hover Air View 2s (sin tocar pantalla ni presionar botones) -> abre ventana emergente rectangular
+      if (
+        this.hoverPopupEnabled &&
+        e.pointerType !== "touch" &&
+        (!e.buttons || e.buttons === 0) &&
+        (e.pointerType !== "pen" || (e.pressure || 0) <= 0.01) &&
+        activeDrawPointerId === null &&
+        !this._panStart &&
+        !this._rulerPointerId &&
+        !this.isPopupOpen()
+      ) {
+        if (this._hoverCooldownOrigin) {
+          if (Math.hypot(e.clientX - this._hoverCooldownOrigin.x, e.clientY - this._hoverCooldownOrigin.y) >= 18) {
+            this._hoverCooldownOrigin = null;
+          }
+        }
+        if (!this._hoverCooldownOrigin) {
+          if (!this._hoverOrigin) {
+            startHoverDwell(e.clientX, e.clientY);
+          } else if (Math.hypot(e.clientX - this._hoverOrigin.x, e.clientY - this._hoverOrigin.y) > 10) {
+            startHoverDwell(e.clientX, e.clientY);
+          }
+        }
+      } else if (this._hoverOrigin) {
+        cancelHoverDwell();
+      }
+
       // Multi-touch pinch-zoom (expand / shrink) + simultaneous 2-finger pan anchored under fingertips!
       if (e.pointerType === "touch") {
         if (this._activeTouches.has(e.pointerId)) {
@@ -1435,7 +1507,7 @@ export class InfiniteVectorCanvas {
   }
 
   _drawInfinitePaperPattern(ctx, paper, minX, maxX, minY, maxY, zoom) {
-    if (paper.id === "paper-warm") return;
+    if (paper.id === "paper-blank" || paper.id === "paper-warm") return;
 
     // 1 single GPU fillRect call using a cached 2× retina repeating CanvasPattern!
     const pattern = this._getPaperPattern(ctx, paper, zoom);

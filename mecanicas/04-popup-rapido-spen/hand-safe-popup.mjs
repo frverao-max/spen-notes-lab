@@ -1,32 +1,128 @@
 /**
- * Mecánica 04 — Ventana Emergente Rápida Hand-Safe junto a la punta del S-Pen
+ * Mecánica 04 — Ventana Emergente Rectangular Hover 2s (Air View) + Lápices y Goma Visuales Reales
  *
- * Diseñada para velocidad máxima en tablet sin cruzar la pantalla:
- * - Consulta `HandOcclusionModel.computeHandSafeAnchor()` (Mecánica 01) para posicionarse
- *   SIEMPRE en el cuadrante abierto (arriba-izquierda si eres diestro, arriba-derecha si eres zurdo).
- * - Mide en vivo si existe cualquier solapamiento (px²) con la silueta de la mano y lo reporta al auditor.
- * - Permite en 1 toque:
- *     * Cambiar entre 6 lápices favoritos (presets personalizables tipo Samsung Notes / WiseNote)
- *     * Cambiar color semántico (Negro Base, Grafito, Azul Dato, Verde Clave, Rojo Alerta, Ámbar Duda, Destacadores)
- *     * Cambiar grosor rápido (XS / S / M / L / XL) o ajuste fino
- *     * Activar Borrador (trazo / área), Lazo, Formas rápidas (Línea, Flecha, Caja, Elipse) y Recorte IA
+ * - Activada dejando el S-Pen (o cursor) quieto 2s en el aire SIN tocar pantalla (también clic derecho / Espacio)
+ * - Rectángulo horizontal limpio con desplegables (Opción A) o Estuche 2-en-1 con 3 puntas asomando (Opción B)
+ * - Ilustraciones SVG realistas de los 9 lápices/tintas y de la goma bicapa (sin pills de texto genéricas)
+ * - Totalmente personalizable desde la Barra Derecha (qué desplegables mostrar, Opción A/B, tiempo 1.0/1.5/2.0s)
+ * - Posicionamiento anti-oclusión de mano (0 px² bajo la mano diestra o zurda)
  */
 
-import { SEMANTIC_COLORS, getPenProfile } from "../03-motor-lapices/pen-engine.mjs";
+import { PEN_CATALOG, SEMANTIC_COLORS, getPenProfile } from "../03-motor-lapices/pen-engine.mjs";
 
-const QUICK_SIZES = [
-  { label: "XS", value: 1.0, dot: 4 },
-  { label: "S", value: 1.8, dot: 6 },
-  { label: "M", value: 3.0, dot: 8 },
-  { label: "L", value: 5.2, dot: 11 },
-  { label: "XL", value: 12.0, dot: 14 },
+const VISUAL_META = {
+  "graphite-fine": { kind: "pencil", body: "#d6b27c", tip: "#8b929e", tag: "2H" },
+  "graphite-mid": { kind: "pencil", body: "#c49a62", tip: "#4b5563", tag: "HB" },
+  "graphite-thick": { kind: "pencil-wide", body: "#4b5563", tip: "#1f2937", tag: "6B" },
+  fineliner: { kind: "fineliner", body: "#334155", tip: null, tag: "0.4" },
+  ballpoint: { kind: "ballpoint", body: "#1e3a5f", tip: null, tag: "Boli" },
+  fountain: { kind: "fountain", body: "#1e293b", tip: null, tag: "Pluma" },
+  calligraphy: { kind: "chisel", body: "#374151", tip: null, tag: "Bisel" },
+  "brush-ink": { kind: "brush", body: "#27272a", tip: null, tag: "Pincel" },
+  highlighter: { kind: "highlighter", body: "#fde047", tip: "#facc15", tag: "Dest." },
+};
+
+/**
+ * Ilustración SVG realista de cada lápiz/pluma/grafito/destacador por su punta real.
+ */
+export function renderPenIllustrationSvg(penId, inkColor = "#155e8a", height = 52) {
+  const meta = VISUAL_META[penId] || VISUAL_META.fountain;
+  const col = meta.tip || inkColor || "#155e8a";
+  const w = Math.max(12, Math.round(height * 0.46));
+
+  if (meta.kind === "pencil" || meta.kind === "pencil-wide") {
+    const tipW = meta.kind === "pencil-wide" ? 6 : 2.6;
+    return `<svg width="${w}" height="${height}" viewBox="0 0 28 60" fill="none" aria-hidden="true">
+      <polygon points="14,3 22,19 6,19" fill="#f3dfc1" stroke="#cbd5e1" stroke-width="0.6"/>
+      <polygon points="14,3 ${14 + tipW},10 ${14 - tipW},10" fill="${col}"/>
+      <rect x="6" y="19" width="16" height="41" rx="2" fill="${meta.body}"/>
+      <rect x="11" y="19" width="6" height="41" fill="rgba(255,255,255,0.16)"/>
+      <rect x="6" y="19" width="16" height="3" fill="rgba(0,0,0,0.12)"/>
+    </svg>`;
+  }
+  if (meta.kind === "fineliner") {
+    return `<svg width="${w}" height="${height}" viewBox="0 0 28 60" fill="none" aria-hidden="true">
+      <rect x="13" y="3" width="2" height="7" rx="1" fill="${col}"/>
+      <polygon points="11.5,10 16.5,10 20,21 8,21" fill="#cbd5e1"/>
+      <rect x="7" y="21" width="14" height="39" rx="2" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="0.8"/>
+      <rect x="7" y="24" width="14" height="6" fill="${col}"/>
+      <rect x="12" y="32" width="4" height="24" rx="1.5" fill="${col}" opacity="0.22"/>
+    </svg>`;
+  }
+  if (meta.kind === "ballpoint") {
+    return `<svg width="${w}" height="${height}" viewBox="0 0 28 60" fill="none" aria-hidden="true">
+      <circle cx="14" cy="4.5" r="1.6" fill="${col}"/>
+      <polygon points="12.5,5.5 15.5,5.5 21,21 7,21" fill="#e2e8f0" stroke="#94a3b8" stroke-width="0.6"/>
+      <rect x="7" y="21" width="14" height="39" rx="2.5" fill="${col}"/>
+      <rect x="10" y="21" width="3" height="39" fill="rgba(255,255,255,0.22)"/>
+      <rect x="7" y="27" width="14" height="10" fill="rgba(15,23,42,0.18)"/>
+    </svg>`;
+  }
+  if (meta.kind === "fountain") {
+    return `<svg width="${w}" height="${height}" viewBox="0 0 28 60" fill="none" aria-hidden="true">
+      <path d="M14 2 L19 14 L17 21 L11 21 L9 14 Z" fill="#e2e8f0" stroke="#64748b" stroke-width="0.8"/>
+      <line x1="14" y1="2.5" x2="14" y2="14" stroke="#334155" stroke-width="1"/>
+      <circle cx="14" cy="14" r="1.3" fill="#334155"/>
+      <rect x="7" y="21" width="14" height="3.5" rx="1" fill="#d97706"/>
+      <rect x="6.5" y="24.5" width="15" height="35.5" rx="2.5" fill="#1e293b"/>
+      <rect x="6.5" y="29" width="15" height="4" fill="${col}"/>
+    </svg>`;
+  }
+  if (meta.kind === "chisel") {
+    return `<svg width="${w}" height="${height}" viewBox="0 0 28 60" fill="none" aria-hidden="true">
+      <polygon points="9,8 19,4 19,14 9,14" fill="${col}"/>
+      <polygon points="8,14 20,14 22,23 6,23" fill="#cbd5e1"/>
+      <rect x="6" y="23" width="16" height="37" rx="2" fill="#334155"/>
+      <rect x="6" y="28" width="16" height="5" fill="${col}"/>
+    </svg>`;
+  }
+  if (meta.kind === "brush") {
+    return `<svg width="${w}" height="${height}" viewBox="0 0 28 60" fill="none" aria-hidden="true">
+      <path d="M14 2 C17 7 19 13 18 19 L10 19 C9 13 11 7 14 2 Z" fill="${col}"/>
+      <rect x="8.5" y="19" width="11" height="6" rx="1" fill="#cbd5e1"/>
+      <rect x="7.5" y="25" width="13" height="35" rx="2.5" fill="#27272a"/>
+      <rect x="7.5" y="30" width="13" height="4" fill="${col}" opacity="0.85"/>
+    </svg>`;
+  }
+  return `<svg width="${w}" height="${height}" viewBox="0 0 28 60" fill="none" aria-hidden="true">
+    <polygon points="8,9 20,4 20,15 8,15" fill="${col}" opacity="0.9"/>
+    <polygon points="6,15 22,15 23,23 5,23" fill="#e2e8f0"/>
+    <rect x="5" y="23" width="18" height="37" rx="2.5" fill="${col}" stroke="rgba(0,0,0,0.12)" stroke-width="0.8"/>
+    <rect x="5" y="28" width="18" height="7" fill="rgba(255,255,255,0.45)"/>
+  </svg>`;
+}
+
+/**
+ * Ilustración SVG realista de goma bicapa biselada.
+ */
+export function renderEraserIllustrationSvg(size = 22) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+    <g transform="rotate(-18 14 14)">
+      <rect x="5" y="5" width="18" height="19" rx="3.5" fill="#fda4af" stroke="#e11d48" stroke-width="1"/>
+      <rect x="5" y="15" width="18" height="9" rx="2" fill="#f8fafc" stroke="#94a3b8" stroke-width="0.9"/>
+      <line x1="5" y1="15" x2="23" y2="15" stroke="#94a3b8" stroke-width="1"/>
+    </g>
+  </svg>`;
+}
+
+export function getPenShortTag(penId) {
+  return VISUAL_META[penId]?.tag || getPenProfile(penId).badge;
+}
+
+const SHAPE_DEFS = [
+  { id: "line", name: "Línea", svg: `<line x1="4" y1="20" x2="20" y2="4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>` },
+  { id: "arrow", name: "Flecha", svg: `<path d="M4 20L20 4M20 4H12M20 4V12" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>` },
+  { id: "rect", name: "Caja", svg: `<rect x="4" y="6" width="16" height="12" rx="2" stroke="currentColor" stroke-width="2" fill="none"/>` },
+  { id: "ellipse", name: "Óvalo", svg: `<ellipse cx="12" cy="12" rx="8" ry="6" stroke="currentColor" stroke-width="2" fill="none"/>` },
+  { id: "ruler", name: "Regla", svg: `<rect x="3" y="8" width="18" height="8" rx="1.5" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M7 8v3M11 8v4M15 8v3" stroke="currentColor" stroke-width="1.6"/>` },
 ];
 
 export class HandSafeQuickPopup {
-  constructor({ spenEngine, favorites, onSelectFavorite, onSelectColor, onSelectSize, onSelectTool, onAction } = {}) {
+  constructor({ spenEngine, favorites = [], onSelectFavorite, onSelectPen, onSelectColor, onSelectSize, onSelectTool, onAction } = {}) {
     this.spenEngine = spenEngine;
-    this.favorites = favorites || [];
+    this.favorites = favorites;
     this.onSelectFavorite = onSelectFavorite;
+    this.onSelectPen = onSelectPen;
     this.onSelectColor = onSelectColor;
     this.onSelectSize = onSelectSize;
     this.onSelectTool = onSelectTool;
@@ -34,33 +130,44 @@ export class HandSafeQuickPopup {
 
     this.visible = false;
     this.lastAnchor = null;
+    this.openTab = null; // null | "pens" | "eraser" | "size" | "colors" | "shapes"
+    this.variant = "A"; // "A" (Rectángulo desplegable 1 fila) | "B" (Estuche 2-en-1 con 3 puntas)
+    this.enabledTabs = { pens: true, eraser: true, size: true, colors: true, shapes: true };
+
     this.activeState = {
-      penId: "fineliner",
-      color: "#14181f",
-      size: 1.65,
+      penId: "fountain",
+      color: "#155e8a",
+      size: 2.6,
       toolMode: "draw",
-      shapeType: "arrow",
-      favoriteId: "fav-1",
+      shapeType: "line",
+      rulerActive: false,
+      eraserSize: "M",
     };
 
-    this._buildDom();
-    this._bindOutsideClose();
-  }
+    this.el = document.createElement("aside");
+    this.el.id = "spen-quick-popup";
+    this.el.className = "quick-popup-v2";
+    this.el.setAttribute("role", "dialog");
+    this.el.setAttribute("aria-label", "Ventana emergente rápida S-Pen");
+    this.el.hidden = true;
+    document.body.appendChild(this.el);
 
-  _buildDom() {
-    const el = document.createElement("aside");
-    el.id = "spen-quick-popup";
-    el.className = "quick-popup";
-    el.hidden = true;
-    el.setAttribute("aria-label", "Menú rápido S-Pen");
-    document.body.appendChild(el);
-    this.el = el;
-    this.render();
+    this._bindOutsideClose();
   }
 
   setFavorites(favorites) {
     this.favorites = favorites;
-    this.render();
+    if (this.visible) this.render();
+  }
+
+  setCustomization({ variant, enabledTabs } = {}) {
+    if (variant === "A" || variant === "B") this.variant = variant;
+    if (enabledTabs) this.enabledTabs = { ...this.enabledTabs, ...enabledTabs };
+    if (this.openTab && !this.enabledTabs[this.openTab]) this.openTab = null;
+    if (this.visible) {
+      this.render();
+      if (this.lastAnchor) this._positionNear(this.lastAnchor.tipX, this.lastAnchor.tipY);
+    }
   }
 
   syncState(state) {
@@ -68,38 +175,41 @@ export class HandSafeQuickPopup {
     if (this.visible) this.render();
   }
 
-  openAt(clientX, clientY, triggerSource = "manual") {
+  openAt(clientX, clientY, triggerSource = "hover-dwell") {
     this.visible = true;
+    this.openTab = null; // Abre primero el rectángulo limpio; el usuario despliega lo que necesite
     this.el.hidden = false;
     this.render();
 
-    // Measure actual box size once visible
+    const anchor = this._positionNear(clientX, clientY);
+    this.lastAnchor = { ...anchor, tipX: clientX, tipY: clientY, triggerSource };
+    this.el.classList.remove("is-entering");
+    void this.el.offsetWidth;
+    this.el.classList.add("is-entering");
+    return this.lastAnchor;
+  }
+
+  _positionNear(clientX, clientY) {
     const rect = this.el.getBoundingClientRect();
-    const boxW = Math.max(264, rect.width || 276);
-    const boxH = Math.max(240, rect.height || 290);
+    const boxW = Math.max(260, rect.width || 430);
+    const boxH = Math.max(52, rect.height || 64);
     const vw = window.innerWidth;
     const vh = window.innerHeight;
 
     let anchor = {
-      x: Math.max(12, Math.min(vw - boxW - 12, clientX - boxW - 20)),
-      y: Math.max(54, Math.min(vh - boxH - 12, clientY - boxH - 18)),
-      quadrant: "top-left",
+      x: Math.max(12, Math.min(vw - boxW - 12, clientX - boxW * 0.5)),
+      y: Math.max(14, Math.min(vh - boxH - 64, clientY - boxH - 18)),
+      quadrant: "top-center",
       occluded: false,
+      occlusionPx2: 0,
       hand: "right",
     };
 
     if (this.spenEngine) {
       anchor = this.spenEngine.computeSafePopupPosition(clientX, clientY, boxW, boxH, vw, vh, {
-        gap: 20,
+        gap: 18,
         pad: 12,
       });
-      // Keep clear of top compact toolbar (54px) and bottom status dock / thumb FAB (64px)
-      const minY = 54;
-      const maxY = Math.max(minY, vh - boxH - 64);
-      const clampedY = Math.max(minY, Math.min(maxY, anchor.y));
-      if (clampedY !== anchor.y) {
-        anchor.y = Math.round(clampedY);
-      }
       const check = this.spenEngine.measurePopupOcclusion(
         { left: anchor.x, top: anchor.y, right: anchor.x + boxW, bottom: anchor.y + boxH },
         clientX,
@@ -109,25 +219,15 @@ export class HandSafeQuickPopup {
       anchor.occlusionPx2 = check.areaPx2;
     }
 
-    this.lastAnchor = { ...anchor, tipX: clientX, tipY: clientY, triggerSource, boxW, boxH };
     this.el.style.left = `${anchor.x}px`;
     this.el.style.top = `${anchor.y}px`;
     this.el.dataset.quadrant = anchor.quadrant;
-    this.el.classList.remove("is-entering");
-    void this.el.offsetWidth;
-    this.el.classList.add("is-entering");
-
-    const badge = this.el.querySelector("#qp-safe-badge");
-    if (badge) {
-      badge.textContent = `${anchor.hand === "left" ? "Zurdo" : "Diestro"} · ${anchor.quadrant} · Oclusión ${anchor.occlusionPx2 || 0}px²`;
-      badge.classList.toggle("is-warn", Boolean(anchor.occluded));
-    }
-
-    return this.lastAnchor;
+    return { ...anchor, boxW, boxH };
   }
 
   close() {
     this.visible = false;
+    this.openTab = null;
     this.el.hidden = true;
   }
 
@@ -143,117 +243,288 @@ export class HandSafeQuickPopup {
     document.addEventListener("pointerdown", (e) => {
       if (!this.visible) return;
       if (e.target.closest("#spen-quick-popup")) return;
-      if (e.target.closest("#thumb-popup-fab")) return;
-      if (e.target.closest("#spen-sim-panel")) return;
+      if (e.target.closest("#right-studio-bar")) return;
+      if (e.target.closest("#studio-toggle-btn")) return;
       this.close();
     });
   }
 
+  _renderDropdownHtml() {
+    if (!this.openTab) return "";
+    const st = this.activeState;
+
+    if (this.openTab === "pens") {
+      const activeProf = getPenProfile(st.penId);
+      return `
+        <div class="qp2-dropdown">
+          <div class="qp2-dd-head">
+            <strong>Lápices, Grafito y Tintas</strong>
+            <span>${activeProf.label}</span>
+          </div>
+          <div class="qp2-pen-tray">
+            ${PEN_CATALOG.map((p) => {
+              const sel = st.toolMode === "draw" && st.penId === p.id;
+              return `<button type="button" class="qp2-pen-item ${sel ? "is-selected" : ""}" data-pick-pen="${p.id}" title="${p.label}">
+                ${renderPenIllustrationSvg(p.id, p.family === "highlighter" ? "#fde047" : st.color, 46)}
+                <span>${getPenShortTag(p.id)}</span>
+              </button>`;
+            }).join("")}
+          </div>
+        </div>`;
+    }
+
+    if (this.openTab === "eraser") {
+      const isStroke = st.toolMode === "eraser-stroke";
+      const isArea = st.toolMode === "eraser-area";
+      return `
+        <div class="qp2-dropdown">
+          <div class="qp2-dd-head">
+            <strong>Goma de borrar</strong>
+            <span>Manual · 100% predecible</span>
+          </div>
+          <div class="qp2-eraser-grid">
+            <button type="button" class="qp2-er-card ${isStroke ? "is-selected" : ""}" data-er-mode="eraser-stroke">
+              ${renderEraserIllustrationSvg(30)}
+              <div><strong>Goma por Trazo</strong><small>Toca una línea y la borra entera</small></div>
+            </button>
+            <button type="button" class="qp2-er-card ${isArea ? "is-selected" : ""}" data-er-mode="eraser-area">
+              <span class="qp2-er-prec-icon"><span></span></span>
+              <div><strong>Goma Precisión</strong><small>Borra solo la zona tocada</small></div>
+            </button>
+          </div>
+        </div>`;
+    }
+
+    if (this.openTab === "size") {
+      const presets = [1.2, 2.2, 3.6, 6.2, 12];
+      return `
+        <div class="qp2-dropdown">
+          <div class="qp2-dd-head">
+            <strong>Grosor del trazo</strong>
+            <span class="qp2-mono">${st.size.toFixed(1)} px</span>
+          </div>
+          <div class="qp2-size-row">
+            <div class="qp2-size-dots">
+              ${presets
+                .map((v) => {
+                  const dot = Math.min(18, Math.max(4, Math.round(v * 2.1)));
+                  const sel = Math.abs(st.size - v) < 0.35;
+                  return `<button type="button" class="qp2-dot-btn ${sel ? "is-selected" : ""}" data-pick-sz="${v}" title="${v} px">
+                    <span style="width:${dot}px;height:${dot}px;background:${st.color};"></span>
+                  </button>`;
+                })
+                .join("")}
+            </div>
+            <input id="qp2-size-slider" type="range" min="0.6" max="24" step="0.2" value="${st.size}" />
+          </div>
+          <div class="qp2-preview-strip">
+            <svg width="240" height="22" viewBox="0 0 240 22">
+              <path d="M10 15 Q 68 2, 120 12 T 230 10" stroke="${st.color}" stroke-width="${Math.min(18, st.size)}" fill="none" stroke-linecap="round"/>
+            </svg>
+          </div>
+        </div>`;
+    }
+
+    if (this.openTab === "colors") {
+      return `
+        <div class="qp2-dropdown">
+          <div class="qp2-dd-head">
+            <strong>Colores y Destacadores</strong>
+            <span>1 toque cambia tinta</span>
+          </div>
+          <div class="qp2-color-grid">
+            ${SEMANTIC_COLORS.map((c) => {
+              const sel = st.color.toLowerCase() === c.hex.toLowerCase();
+              return `<button type="button" class="qp2-color-chip ${sel ? "is-selected" : ""}" data-pick-col="${c.hex}" title="${c.name}">
+                <span class="qp2-swatch" style="background:${c.hex};"></span>
+                <small>${c.shortRole}</small>
+              </button>`;
+            }).join("")}
+          </div>
+        </div>`;
+    }
+
+    if (this.openTab === "shapes") {
+      return `
+        <div class="qp2-dropdown">
+          <div class="qp2-dd-head">
+            <strong>Líneas, Formas y Regla</strong>
+            <span>Arrastra sobre la hoja</span>
+          </div>
+          <div class="qp2-shape-grid">
+            ${SHAPE_DEFS.map((sh) => {
+              const sel = sh.id === "ruler" ? st.rulerActive : (st.toolMode === "shape" && st.shapeType === sh.id);
+              return `<button type="button" class="qp2-shape-btn ${sel ? "is-selected" : ""}" data-pick-sh="${sh.id}">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none">${sh.svg}</svg>
+                <span>${sh.name}</span>
+              </button>`;
+            }).join("")}
+          </div>
+        </div>`;
+    }
+
+    return "";
+  }
+
   render() {
     const st = this.activeState;
-    const favHtml = this.favorites
-      .map((fav) => {
-        const prof = getPenProfile(fav.penId);
-        const active = st.toolMode === "draw" && st.penId === fav.penId && st.color.toLowerCase() === fav.color.toLowerCase();
-        return `
-          <button type="button" class="qp-fav ${active ? "is-active" : ""}" data-fav-id="${fav.id}" title="${fav.name} (${prof.label})">
-            <span class="qp-fav-dot" style="background:${fav.color};"></span>
-            <span class="qp-fav-meta">
-              <strong>${prof.shortLabel}</strong>
-              <small>${fav.size.toFixed(1)}px</small>
-            </span>
-          </button>
-        `;
-      })
-      .join("");
+    const tabs = this.enabledTabs;
+    const dotPx = Math.max(5, Math.min(15, Math.round(st.size * 2.1)));
+    const isEraser = st.toolMode === "eraser-stroke" || st.toolMode === "eraser-area";
 
-    const colorHtml = SEMANTIC_COLORS.slice(0, 8)
-      .map((c) => {
-        const active = st.color.toLowerCase() === c.hex.toLowerCase();
-        return `
-          <button type="button" class="qp-swatch ${active ? "is-active" : ""}" data-color="${c.hex}" title="${c.name} · ${c.shortRole}">
-            <span style="background:${c.hex};"></span>
-          </button>
-        `;
-      })
-      .join("");
+    const quickPenIds = ["fountain", "graphite-mid", "highlighter"];
+    const barHtml =
+      this.variant === "B"
+        ? `
+        <div class="qp2-bar qp2-bar-b">
+          ${tabs.pens
+            ? `<div class="qp2-quick-pens">
+                ${quickPenIds
+                  .map((pid) => {
+                    const sel = st.toolMode === "draw" && st.penId === pid;
+                    return `<button type="button" class="qp2-qpen ${sel ? "is-selected" : ""}" data-quick-pen="${pid}" title="${getPenProfile(pid).label}">
+                      ${renderPenIllustrationSvg(pid, pid === "highlighter" ? "#fde047" : st.color, 34)}
+                    </button>`;
+                  })
+                  .join("")}
+                <button type="button" class="qp2-tab ${this.openTab === "pens" ? "is-open" : ""}" data-tab="pens">+Lápices <em>▾</em></button>
+              </div>`
+            : ""}
+          ${tabs.eraser
+            ? `<button type="button" class="qp2-tab qp2-tab-col ${this.openTab === "eraser" || isEraser ? "is-open" : ""}" data-tab="eraser">
+                ${renderEraserIllustrationSvg(22)}<span>Goma <em>▾</em></span>
+              </button>`
+            : ""}
+          ${tabs.size
+            ? `<button type="button" class="qp2-tab qp2-tab-col ${this.openTab === "size" ? "is-open" : ""}" data-tab="size">
+                <span class="qp2-sz-dot" style="width:${dotPx}px;height:${dotPx}px;background:${st.color};"></span><span>Grosor <em>▾</em></span>
+              </button>`
+            : ""}
+          ${tabs.colors
+            ? `<button type="button" class="qp2-tab qp2-tab-col ${this.openTab === "colors" ? "is-open" : ""}" data-tab="colors">
+                <span class="qp2-col-dot" style="background:${st.color};"></span><span>Color <em>▾</em></span>
+              </button>`
+            : ""}
+          ${tabs.shapes
+            ? `<button type="button" class="qp2-tab qp2-tab-col ${this.openTab === "shapes" || st.toolMode === "shape" ? "is-open" : ""}" data-tab="shapes">
+                <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="9" width="7" height="7" rx="1.2"/><circle cx="13.5" cy="6.5" r="3.5"/></svg>
+                <span>Formas <em>▾</em></span>
+              </button>`
+            : ""}
+        </div>`
+        : `
+        <div class="qp2-bar qp2-bar-a">
+          ${tabs.pens
+            ? `<button type="button" class="qp2-tab ${this.openTab === "pens" ? "is-open" : ""}" data-tab="pens">
+                ${renderPenIllustrationSvg(st.penId, st.penId === "highlighter" ? "#fde047" : st.color, 22)}
+                <span>Lápices</span><em>▾</em>
+              </button>`
+            : ""}
+          ${tabs.eraser
+            ? `<button type="button" class="qp2-tab ${this.openTab === "eraser" || isEraser ? "is-open" : ""}" data-tab="eraser">
+                ${renderEraserIllustrationSvg(19)}
+                <span>Goma</span><em>▾</em>
+              </button>`
+            : ""}
+          ${tabs.size
+            ? `<button type="button" class="qp2-tab ${this.openTab === "size" ? "is-open" : ""}" data-tab="size">
+                <span class="qp2-sz-dot" style="width:${dotPx}px;height:${dotPx}px;background:${st.color};"></span>
+                <span>Grosor</span><em>▾</em>
+              </button>`
+            : ""}
+          ${tabs.colors
+            ? `<button type="button" class="qp2-tab ${this.openTab === "colors" ? "is-open" : ""}" data-tab="colors">
+                <span class="qp2-col-dot" style="background:${st.color};"></span>
+                <span>Colores</span><em>▾</em>
+              </button>`
+            : ""}
+          ${tabs.shapes
+            ? `<button type="button" class="qp2-tab ${this.openTab === "shapes" || st.toolMode === "shape" ? "is-open" : ""}" data-tab="shapes">
+                <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="9" width="7" height="7" rx="1.2"/><circle cx="13.5" cy="6.5" r="3.5"/><path d="M11.5 16L17 10.5" stroke-linecap="round"/></svg>
+                <span>Formas</span><em>▾</em>
+              </button>`
+            : ""}
+          <button type="button" class="qp2-mini-undo" data-act="undo" title="Deshacer">↶</button>
+        </div>`;
 
-    const sizeHtml = QUICK_SIZES.map((sz) => {
-      const active = Math.abs(st.size - sz.value) < 0.7;
-      return `
-        <button type="button" class="qp-size ${active ? "is-active" : ""}" data-size="${sz.value}" title="Grosor ${sz.label} (${sz.value}px)">
-          <i style="width:${sz.dot}px;height:${sz.dot}px;"></i>
-          <span>${sz.label}</span>
-        </button>
-      `;
-    }).join("");
+    this.el.innerHTML = `${this._renderDropdownHtml()}${barHtml}`;
 
-    this.el.innerHTML = `
-      <div class="qp-head">
-        <span class="qp-title">⚡ Paleta Rápida S-Pen</span>
-        <button type="button" class="qp-close" data-action="close" aria-label="Cerrar">✕</button>
-      </div>
-      <div id="qp-safe-badge" class="qp-safe-badge">Posición anti-oclusión activa</div>
+    // Bind events
+    this.el.querySelectorAll("[data-tab]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const t = btn.dataset.tab;
+        // Si toca Goma directamente cuando está cerrada, además activa goma por trazo de inmediato si quiere o despliega!
+        this.openTab = this.openTab === t ? null : t;
+        this.render();
+        if (this.lastAnchor) this._positionNear(this.lastAnchor.tipX, this.lastAnchor.tipY);
+      });
+    });
 
-      <div class="qp-section-label">Favoritos (1 toque)</div>
-      <div class="qp-fav-grid">${favHtml}</div>
+    this.el.querySelectorAll("[data-quick-pen]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (this.onSelectPen) this.onSelectPen(btn.dataset.quickPen);
+      });
+    });
 
-      <div class="qp-section-label">Color semántico</div>
-      <div class="qp-color-row">${colorHtml}</div>
-
-      <div class="qp-section-label">Grosor rápido</div>
-      <div class="qp-size-row">${sizeHtml}</div>
-
-      <div class="qp-section-label">Borrador · Formas · Estudio · Regla</div>
-      <div class="qp-tools-grid">
-        <button type="button" class="qp-tool ${st.toolMode === "eraser-stroke" ? "is-active" : ""}" data-tool="eraser-stroke">Borr. Trazo</button>
-        <button type="button" class="qp-tool ${st.toolMode === "eraser-area" ? "is-active" : ""}" data-tool="eraser-area">Borr. Área</button>
-        <button type="button" class="qp-tool ${st.toolMode === "lasso" ? "is-active" : ""}" data-tool="lasso">Lazo</button>
-        <button type="button" class="qp-tool ${st.toolMode === "shape" && st.shapeType === "arrow" ? "is-active" : ""}" data-tool="shape" data-shape="arrow">↗ Flecha</button>
-        <button type="button" class="qp-tool ${st.toolMode === "shape" && st.shapeType === "rect" ? "is-active" : ""}" data-tool="shape" data-shape="rect">▢ Caja</button>
-        <button type="button" class="qp-tool ${st.toolMode === "tape" ? "is-active" : ""}" data-tool="tape">▦ Cinta</button>
-        <button type="button" class="qp-tool ${st.toolMode === "laser" ? "is-active" : ""}" data-tool="laser">✦ Láser</button>
-        <button type="button" class="qp-tool ${st.rulerActive ? "is-active" : ""}" data-action="toggle-ruler">📐 Regla</button>
-        <button type="button" class="qp-tool is-accent" data-tool="crop">✂ Recorte IA</button>
-        <button type="button" class="qp-tool" data-action="undo">↶ Deshacer</button>
-      </div>
-    `;
-
-    this.el.querySelectorAll("[data-fav-id]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const fav = this.favorites.find((f) => f.id === btn.dataset.favId);
-        if (fav && this.onSelectFavorite) this.onSelectFavorite(fav);
+    this.el.querySelectorAll("[data-pick-pen]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (this.onSelectPen) this.onSelectPen(btn.dataset.pickPen);
         this.close();
       });
     });
 
-    this.el.querySelectorAll("[data-color]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        if (this.onSelectColor) this.onSelectColor(btn.dataset.color);
+    this.el.querySelectorAll("[data-er-mode]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (this.onSelectTool) this.onSelectTool(btn.dataset.erMode, null);
         this.close();
       });
     });
 
-    this.el.querySelectorAll("[data-size]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        if (this.onSelectSize) this.onSelectSize(Number(btn.dataset.size));
+    this.el.querySelectorAll("[data-pick-sz]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (this.onSelectSize) this.onSelectSize(Number(btn.dataset.pickSz));
+      });
+    });
+
+    const slider = this.el.querySelector("#qp2-size-slider");
+    if (slider) {
+      slider.addEventListener("input", (e) => {
+        if (this.onSelectSize) this.onSelectSize(Number(e.target.value));
+      });
+    }
+
+    this.el.querySelectorAll("[data-pick-col]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (this.onSelectColor) this.onSelectColor(btn.dataset.pickCol);
         this.close();
       });
     });
 
-    this.el.querySelectorAll("[data-tool]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        if (this.onSelectTool) this.onSelectTool(btn.dataset.tool, btn.dataset.shape || null);
+    this.el.querySelectorAll("[data-pick-sh]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const sh = btn.dataset.pickSh;
+        if (sh === "ruler") {
+          if (this.onAction) this.onAction("toggle-ruler");
+        } else if (this.onSelectTool) {
+          this.onSelectTool("shape", sh);
+        }
         this.close();
       });
     });
 
-    this.el.querySelectorAll("[data-action]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const act = btn.dataset.action;
-        if (act === "close") this.close();
-        else if (this.onAction) this.onAction(act);
+    const undoBtn = this.el.querySelector('[data-act="undo"]');
+    if (undoBtn) {
+      undoBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (this.onAction) this.onAction("undo");
       });
-    });
+    }
   }
 }

@@ -7,7 +7,7 @@
  * - Modo Hover 2s opcional desde Hoja ▾
  */
 
-import { PEN_CATALOG, SEMANTIC_COLORS, getPenProfile } from "../03-motor-lapices/pen-engine.mjs?v=8";
+import { PEN_CATALOG, SEMANTIC_COLORS, getPenProfile } from "../03-motor-lapices/pen-engine.mjs?v=9";
 
 const VISUAL_META = {
   "graphite-fine": { kind: "pencil", body: "#d6b27c", tip: "#8b929e", tag: "2H" },
@@ -380,9 +380,26 @@ export function buildDropdownPanelHtml(tab, st) {
             <button type="button" class="${st.handedness === "left" ? "is-selected" : ""}" data-hand="left">Zurdo</button>
           </div>
         </div>
-        <div class="qp2-sheet-actions">
-          <button type="button" class="qp2-act-btn is-teal" data-act="copy-ai">📋 Copiar HD IA</button>
+        ${
+          mode === "triple-tap"
+            ? `<div class="qp2-hover-row">
+                <span class="qp2-trigger-lbl">Ritmo 3x:</span>
+                <div class="qp2-seg">
+                  <button type="button" class="${(st.tripleTapPreset || "balanced") === "fast" ? "is-selected" : ""}" data-tap-preset="fast">Rápido</button>
+                  <button type="button" class="${(st.tripleTapPreset || "balanced") === "balanced" ? "is-selected" : ""}" data-tap-preset="balanced">Balanceado</button>
+                  <button type="button" class="${(st.tripleTapPreset || "balanced") === "relaxed" ? "is-selected" : ""}" data-tap-preset="relaxed">Relajado</button>
+                </div>
+                <div class="qp2-seg">
+                  <button type="button" class="${(st.popupLayoutMode || "express") === "express" ? "is-selected" : ""}" data-pop-layout="express">Express</button>
+                  <button type="button" class="${(st.popupLayoutMode || "express") === "compact" ? "is-selected" : ""}" data-pop-layout="compact">Compacto</button>
+                </div>
+              </div>`
+            : ""
+        }
+        <div class="qp2-sheet-actions qp2-sheet-actions-4">
+          <button type="button" class="qp2-act-btn is-teal" data-act="copy-ai">📋 Copiar IA</button>
           <button type="button" class="qp2-act-btn" data-act="crop-ai">✂ Recortar</button>
+          <button type="button" class="qp2-act-btn is-sim" data-act="run-3tap-sim" title="Probar automáticamente la mecánica de 3 toques con el S-Pen simulado">▶ Test S-Pen</button>
           <button type="button" class="qp2-act-btn is-danger" data-act="clear-sheet">Limpiar</button>
         </div>
       </div>`;
@@ -537,6 +554,20 @@ export function bindDropdownPanelEvents(container, cb = {}, onAutoClose = null, 
     });
   });
 
+  container.querySelectorAll("[data-tap-preset]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (cb.onUpdateTrigger) cb.onUpdateTrigger({ tripleTapPreset: btn.dataset.tapPreset });
+    });
+  });
+
+  container.querySelectorAll("[data-pop-layout]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (cb.onUpdateTrigger) cb.onUpdateTrigger({ popupLayoutMode: btn.dataset.popLayout });
+    });
+  });
+
   container.querySelectorAll("[data-act]").forEach((btn) => {
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -575,6 +606,8 @@ export class HandSafeQuickPopup {
       taper: 0.68,
       opacity: 0.98,
       popupTriggerMode: "triple-tap",
+      tripleTapPreset: "balanced",
+      popupLayoutMode: "express",
       holdToSnap: true,
       handedness: "right",
       canUndo: false,
@@ -604,6 +637,8 @@ export class HandSafeQuickPopup {
         dot.style.width = `${dotPx}px`;
         dot.style.height = `${dotPx}px`;
       }
+      const exSz = this.el.querySelector("[data-express-sz]");
+      if (exSz) exSz.textContent = this.activeState.size.toFixed(1);
       return;
     }
     this.render();
@@ -612,7 +647,6 @@ export class HandSafeQuickPopup {
   openAt(clientX, clientY, triggerSource = "triple-tap") {
     this.visible = true;
     this.openTab = null;
-    // Si abres cerca de la mitad superior de la hoja, los desplegables abren hacia ABAJO para nunca tapar el menú ni recortarse
     this.openBelow = clientY < Math.max(300, window.innerHeight * 0.45);
     this.el.hidden = false;
     this.render();
@@ -627,8 +661,8 @@ export class HandSafeQuickPopup {
 
   _positionNear(clientX, clientY) {
     const rect = this.el.getBoundingClientRect();
-    const boxW = Math.max(260, rect.width || 480);
-    const boxH = Math.max(50, rect.height || 58);
+    const boxW = Math.max(260, rect.width || 500);
+    const boxH = Math.max(50, rect.height || 92);
     const vw = window.innerWidth;
     const vh = window.innerHeight;
 
@@ -655,7 +689,9 @@ export class HandSafeQuickPopup {
         pad: 12,
       });
       anchor.x = Math.max(12, Math.min(vw - boxW - 12, safe.x));
-      anchor.y = Math.max(66, Math.min(vh - boxH - 14, this.openBelow ? Math.max(66, clientY + 14) : safe.y));
+      // Respetar el cuadrante hand-safe siempre que no choque con el menú fijo superior (y >= 66)
+      const safeY = Math.max(66, Math.min(vh - boxH - 14, safe.y));
+      anchor.y = safeY;
       anchor.quadrant = safe.quadrant;
       const check = this.spenEngine.measurePopupOcclusion(
         { left: anchor.x, top: anchor.y, right: anchor.x + boxW, bottom: anchor.y + boxH },
@@ -698,40 +734,120 @@ export class HandSafeQuickPopup {
     const st = this.activeState;
     const dotPx = Math.max(5, Math.min(15, Math.round(st.size * 2.1)));
     const isEraser = st.toolMode === "eraser-stroke" || st.toolMode === "eraser-area";
+    const isNotDraw = st.toolMode !== "draw";
+    const isExpress = (st.popupLayoutMode || "express") === "express";
+    const topFavs = (st.favorites || []).slice(0, 3);
+    const quickColors = ["#14181f", "#155e8a", "#0f766e", "#c82829"];
+
+    const expressHtml = isExpress
+      ? `<div class="qp2-express-strip" aria-label="Acciones rápidas en 1 toque">
+          <button type="button" class="qp2-ex-toggle ${isNotDraw ? "is-return-pen" : "is-to-eraser"}" data-ex-toggle="1" title="${isNotDraw ? "Volver al lápiz activo en 1 toque" : "Cambiar a goma en 1 toque"}">
+            ${
+              isNotDraw
+                ? `${renderPenIllustrationSvg(st.penId, st.penId === "highlighter" ? "#fde047" : st.color, 18)}<span>${getPenShortTag(st.penId)}</span>`
+                : `${renderEraserIllustrationSvg(17)}<span>Goma</span>`
+            }
+          </button>
+          <span class="top-dd-sep"></span>
+          <div class="qp2-ex-favs">
+            ${topFavs
+              .map(
+                (f) => `<button type="button" class="qp2-ex-fav ${st.activeFavId === f.id && st.toolMode === "draw" ? "is-selected" : ""}" data-ex-fav="${f.id}" title="Cargar ${f.name} en 1 toque">
+                  <span class="qp2-fav-dot" style="background:${f.color};"></span><span>${f.name}</span>
+                </button>`
+              )
+              .join("")}
+          </div>
+          <span class="top-dd-sep"></span>
+          <div class="qp2-ex-colors">
+            ${quickColors
+              .map(
+                (hex) => `<button type="button" class="qp2-ex-col ${st.color.toLowerCase() === hex ? "is-selected" : ""}" data-ex-col="${hex}" style="background:${hex};" title="Color rápido"></button>`
+              )
+              .join("")}
+          </div>
+          <span class="top-dd-sep"></span>
+          <div class="qp2-ex-size">
+            <button type="button" class="qp2-ex-step" data-ex-step="-0.2" title="Más fino">−</button>
+            <span data-express-sz>${st.size.toFixed(1)}</span>
+            <button type="button" class="qp2-ex-step" data-ex-step="0.2" title="Más grueso">+</button>
+          </div>
+        </div>`
+      : "";
 
     const barHtml = `
-      <div class="qp2-bar qp2-bar-a">
-        <button type="button" class="qp2-tab ${this.openTab === "pens" ? "is-open" : ""}" data-tab="pens">
-          ${renderPenIllustrationSvg(st.penId, st.penId === "highlighter" ? "#fde047" : st.color, 22)}
-          <span>Lápices</span><em>▾</em>
-        </button>
-        <button type="button" class="qp2-tab ${this.openTab === "eraser" || isEraser ? "is-open" : ""}" data-tab="eraser">
-          ${renderEraserIllustrationSvg(19)}
-          <span>Goma</span><em>▾</em>
-        </button>
-        <button type="button" class="qp2-tab ${this.openTab === "size" ? "is-open" : ""}" data-tab="size">
-          <span class="qp2-sz-dot" style="width:${dotPx}px;height:${dotPx}px;background:${st.color};"></span>
-          <span>Grosor</span><em>▾</em>
-        </button>
-        <button type="button" class="qp2-tab ${this.openTab === "colors" ? "is-open" : ""}" data-tab="colors">
-          <span class="qp2-col-dot" style="background:${st.color};"></span>
-          <span>Colores</span><em>▾</em>
-        </button>
-        <button type="button" class="qp2-tab ${this.openTab === "shapes" || st.toolMode === "shape" ? "is-open" : ""}" data-tab="shapes">
-          <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="9" width="7" height="7" rx="1.2"/><circle cx="13.5" cy="6.5" r="3.5"/><path d="M11.5 16L17 10.5" stroke-linecap="round"/></svg>
-          <span>Formas</span><em>▾</em>
-        </button>
-        <button type="button" class="qp2-tab ${this.openTab === "sheet" ? "is-open" : ""}" data-tab="sheet">
-          <span>Hoja</span><em>▾</em>
-        </button>
-        <span class="top-dd-sep"></span>
-        <button type="button" class="mini-icon-btn" data-pop-act="undo" ${st.canUndo ? "" : "disabled"} title="Deshacer">↶</button>
-        <button type="button" class="mini-icon-btn" data-pop-act="close" title="Cerrar ventana">✕</button>
+      <div class="qp2-shell-card">
+        ${expressHtml}
+        <div class="qp2-bar qp2-bar-a">
+          <button type="button" class="qp2-tab ${this.openTab === "pens" ? "is-open" : ""}" data-tab="pens">
+            ${renderPenIllustrationSvg(st.penId, st.penId === "highlighter" ? "#fde047" : st.color, 20)}
+            <span>Lápices</span><em>▾</em>
+          </button>
+          <button type="button" class="qp2-tab ${this.openTab === "eraser" || isEraser ? "is-open" : ""}" data-tab="eraser">
+            ${renderEraserIllustrationSvg(18)}
+            <span>Goma</span><em>▾</em>
+          </button>
+          <button type="button" class="qp2-tab ${this.openTab === "size" ? "is-open" : ""}" data-tab="size">
+            <span class="qp2-sz-dot" style="width:${dotPx}px;height:${dotPx}px;background:${st.color};"></span>
+            <span>Grosor</span><em>▾</em>
+          </button>
+          <button type="button" class="qp2-tab ${this.openTab === "colors" ? "is-open" : ""}" data-tab="colors">
+            <span class="qp2-col-dot" style="background:${st.color};"></span>
+            <span>Colores</span><em>▾</em>
+          </button>
+          <button type="button" class="qp2-tab ${this.openTab === "shapes" || st.toolMode === "shape" ? "is-open" : ""}" data-tab="shapes">
+            <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="9" width="7" height="7" rx="1.2"/><circle cx="13.5" cy="6.5" r="3.5"/><path d="M11.5 16L17 10.5" stroke-linecap="round"/></svg>
+            <span>Formas</span><em>▾</em>
+          </button>
+          <button type="button" class="qp2-tab ${this.openTab === "sheet" ? "is-open" : ""}" data-tab="sheet">
+            <span>Hoja</span><em>▾</em>
+          </button>
+          <span class="top-dd-sep"></span>
+          <button type="button" class="mini-icon-btn" data-pop-act="undo" ${st.canUndo ? "" : "disabled"} title="Deshacer">↶</button>
+          <button type="button" class="mini-icon-btn" data-pop-act="close" title="Cerrar ventana">✕</button>
+        </div>
       </div>`;
 
     const ddHtml = buildDropdownPanelHtml(this.openTab, st);
     this.el.classList.toggle("is-below", this.openBelow);
     this.el.innerHTML = this.openBelow ? `${barHtml}${ddHtml}` : `${ddHtml}${barHtml}`;
+
+    // Bind Express 1-tap strip actions (auto-close immediately for fluid writing!)
+    const exToggle = this.el.querySelector("[data-ex-toggle]");
+    if (exToggle) {
+      exToggle.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (isNotDraw) {
+          if (this.callbacks.onSelectTool) this.callbacks.onSelectTool("draw", null);
+        } else {
+          if (this.callbacks.onSelectTool) this.callbacks.onSelectTool("eraser-stroke", null);
+        }
+        this.close();
+      });
+    }
+
+    this.el.querySelectorAll("[data-ex-fav]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (this.callbacks.onLoadFavorite) this.callbacks.onLoadFavorite(btn.dataset.exFav);
+        this.close();
+      });
+    });
+
+    this.el.querySelectorAll("[data-ex-col]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (this.callbacks.onSelectColor) this.callbacks.onSelectColor(btn.dataset.exCol);
+        this.close();
+      });
+    });
+
+    this.el.querySelectorAll("[data-ex-step]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (this.callbacks.onStepSize) this.callbacks.onStepSize(Number(btn.dataset.exStep));
+      });
+    });
 
     this.el.querySelectorAll("[data-tab]").forEach((btn) => {
       btn.addEventListener("click", (e) => {

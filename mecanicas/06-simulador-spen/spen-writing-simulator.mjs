@@ -552,4 +552,226 @@ export class SPenWritingSimulator {
       this.rigEls.palmToast.hidden = true;
     }
   }
+
+  /**
+   * Dispatches real PointerEvents (pointerType: "pen") onto #infinite-canvas while animating the visual S-Pen rig!
+   */
+  async simulateRealTapAtClient(clientX, clientY, { pointerType = "pen", durMs = 45, slipX = 0, slipY = 0, pointerId = 701 } = {}) {
+    const canvas = this.canvasEngine.canvas;
+    this.updateVisualAtClient(clientX, clientY, { phase: "contact", pressure: 0.48, color: this.canvasEngine.color });
+    const downEv = new PointerEvent("pointerdown", {
+      bubbles: true,
+      cancelable: true,
+      pointerId,
+      pointerType,
+      isPrimary: true,
+      button: 0,
+      buttons: 1,
+      clientX,
+      clientY,
+      pressure: 0.48,
+      tiltX: 24,
+      tiltY: 20,
+    });
+    canvas.dispatchEvent(downEv);
+    await sleep(Math.max(12, durMs * 0.5));
+
+    if (slipX !== 0 || slipY !== 0) {
+      const moveEv = new PointerEvent("pointermove", {
+        bubbles: true,
+        cancelable: true,
+        pointerId,
+        pointerType,
+        isPrimary: true,
+        buttons: 1,
+        clientX: clientX + slipX,
+        clientY: clientY + slipY,
+        pressure: 0.45,
+        tiltX: 24,
+        tiltY: 20,
+      });
+      canvas.dispatchEvent(moveEv);
+    }
+    await sleep(Math.max(12, durMs * 0.5));
+
+    const upEv = new PointerEvent("pointerup", {
+      bubbles: true,
+      cancelable: true,
+      pointerId,
+      pointerType,
+      isPrimary: true,
+      button: 0,
+      buttons: 0,
+      clientX: clientX + slipX,
+      clientY: clientY + slipY,
+      pressure: 0,
+      tiltX: 24,
+      tiltY: 20,
+    });
+    window.dispatchEvent(upEv);
+    this.updateVisualAtClient(clientX + slipX, clientY + slipY, { phase: "air-view", pressure: 0, color: this.canvasEngine.color });
+  }
+
+  async simulateTripleTapAtClient(clientX, clientY, { gapMs = 115, jitterPx = 6, durMs = 42, pointerType = "pen" } = {}) {
+    const offsets = [
+      [0, 0],
+      [jitterPx, -Math.round(jitterPx * 0.5)],
+      [-Math.round(jitterPx * 0.4), Math.round(jitterPx * 0.6)],
+    ];
+    for (let i = 0; i < 3; i++) {
+      if (this.cancelRequested) return;
+      const [dx, dy] = offsets[i];
+      await this.simulateRealTapAtClient(clientX + dx, clientY + dy, { pointerType, durMs, pointerId: 710 + i });
+      if (i < 2) await sleep(gapMs);
+    }
+  }
+
+  /**
+   * Comprehensive 9-Scenario Live Audit for the Universal 3-Tap Mechanic (M04):
+   * Tests Draw, Eraser-Stroke OVER INK (0 erasure!), Eraser-Area OVER INK (0 erasure!),
+   * Shapes, Lasso, Pan, Outer Margin, Top-Left & Bottom-Right positioning,
+   * Anti-False-Positive Ellipsis ("...") guard, and Express 1-Tap Goma<->Pen flow.
+   */
+  async runTripleTapBenchmark() {
+    if (this.running) return null;
+    this.running = true;
+    this.cancelRequested = false;
+    const results = [];
+    const record = (id, name, pass, detail) => {
+      results.push({ id, name, pass: Boolean(pass), detail });
+      this.onAuditLog(`${pass ? "✓ PASS" : "✕ FAIL"} · ${id} ${name}: ${detail}`, pass ? "pass" : "warn");
+    };
+
+    try {
+      this.quickPopup.close();
+      this.canvasEngine.clearAll();
+      this.canvasEngine.resetView();
+      this.canvasEngine.popupTriggerMode = "triple-tap";
+      this.canvasEngine.setPenConfig({ penId: "fountain", color: "#14181f", size: 1.8, toolMode: "draw" });
+
+      // Write sample heading near Top-Left Inicio so we have REAL ink to test eraser 3-tap protection over!
+      await this.writeWordWorld("TEST 3X", 55, 55, { charHeight: 28, charWidth: 18, spacing: 6 });
+      const baseCount = this.canvasEngine.strokes.length;
+      const baseUndo = this.canvasEngine.undoStack.length;
+
+      // T1: 3-Tap in Draw mode (Fountain pen) -> opens popup with 0 stray dots & 0 extra undo
+      const p1 = this.canvasEngine.worldToScreen(260, 220);
+      await this.simulateTripleTapAtClient(p1.clientX, p1.clientY, { gapMs: 110, jitterPx: 7 });
+      await sleep(80);
+      const t1Ok = this.quickPopup.visible && this.canvasEngine.strokes.length === baseCount && this.canvasEngine.undoStack.length === baseUndo;
+      record("T1", "3x en Lápiz (Pluma)", t1Ok, `popup=${this.quickPopup.visible}, trazos=${this.canvasEngine.strokes.length}/${baseCount}, undo=${this.canvasEngine.undoStack.length}/${baseUndo}`);
+      this.quickPopup.close();
+      await sleep(120);
+
+      // T2: 3-Tap in Goma por Trazo DIRECTLY ON TOP OF WRITTEN INK -> opens popup & 0 erased strokes!
+      this.canvasEngine.setPenConfig({ toolMode: "eraser-stroke" });
+      const onInk = this.canvasEngine.worldToScreen(68, 68);
+      await this.simulateTripleTapAtClient(onInk.clientX, onInk.clientY, { gapMs: 110, jitterPx: 4 });
+      await sleep(80);
+      const t2Ok = this.quickPopup.visible && this.canvasEngine.strokes.length === baseCount;
+      record("T2", "3x en Goma Trazo sobre tinta", t2Ok, `popup=${this.quickPopup.visible}, tinta intacta=${this.canvasEngine.strokes.length}/${baseCount}`);
+      this.quickPopup.close();
+      await sleep(120);
+
+      // T3: 3-Tap in Goma Precisión DIRECTLY ON TOP OF WRITTEN INK -> opens popup & 0 trimmed strokes!
+      this.canvasEngine.setPenConfig({ toolMode: "eraser-area" });
+      const onInk2 = this.canvasEngine.worldToScreen(112, 68);
+      await this.simulateTripleTapAtClient(onInk2.clientX, onInk2.clientY, { gapMs: 110, jitterPx: 4 });
+      await sleep(80);
+      const t3Ok = this.quickPopup.visible && this.canvasEngine.strokes.length === baseCount;
+      record("T3", "3x en Goma Precisión sobre tinta", t3Ok, `popup=${this.quickPopup.visible}, tinta intacta=${this.canvasEngine.strokes.length}/${baseCount}`);
+      this.quickPopup.close();
+      await sleep(120);
+
+      // T4: 3-Tap in Formas (Rect) -> opens popup & 0 micro-shapes
+      this.canvasEngine.setPenConfig({ toolMode: "shape", shapeType: "rect" });
+      const p4 = this.canvasEngine.worldToScreen(320, 260);
+      await this.simulateTripleTapAtClient(p4.clientX, p4.clientY, { gapMs: 115, jitterPx: 6 });
+      await sleep(80);
+      const t4Ok = this.quickPopup.visible && this.canvasEngine.strokes.length === baseCount;
+      record("T4", "3x en Formas (Caja)", t4Ok, `popup=${this.quickPopup.visible}, micro-formas=0 (${this.canvasEngine.strokes.length}/${baseCount})`);
+      this.quickPopup.close();
+      await sleep(120);
+
+      // T5: 3-Tap in Lazo & Pan & Crop & Margen gris -> universal across ALL modes
+      let allUniversal = true;
+      for (const m of ["lasso", "pan", "crop"]) {
+        this.canvasEngine.setPenConfig({ toolMode: m });
+        const pm = this.canvasEngine.worldToScreen(350, 240);
+        await this.simulateTripleTapAtClient(pm.clientX, pm.clientY, { gapMs: 105, jitterPx: 5 });
+        await sleep(60);
+        if (!this.quickPopup.visible) allUniversal = false;
+        this.quickPopup.close();
+        await sleep(90);
+      }
+      // Also test 3-tap on outer gray left margin!
+      this.canvasEngine.setPenConfig({ toolMode: "draw" });
+      await this.simulateTripleTapAtClient(16, 260, { gapMs: 105, jitterPx: 3 });
+      await sleep(60);
+      const marginOk = this.quickPopup.visible && this.canvasEngine.strokes.length === baseCount;
+      this.quickPopup.close();
+      await sleep(100);
+      record("T5", "3x Universal (Lazo/Pan/Recorte/Margen)", allUniversal && marginOk, `herramientas=${allUniversal}, margenGris=${marginOk}`);
+
+      // T6: 3-Tap near Top-Left Inicio -> opens cleanly without clipping top bar (y >= 66)
+      const pTopLeft = this.canvasEngine.worldToScreen(90, 95);
+      await this.simulateTripleTapAtClient(pTopLeft.clientX, pTopLeft.clientY, { gapMs: 110, jitterPx: 5 });
+      await sleep(80);
+      const rTop = this.quickPopup.el.getBoundingClientRect();
+      const t6Ok = this.quickPopup.visible && rTop.top >= 64 && rTop.left >= 8;
+      record("T6", "3x en Esquina Inicio (arriba-izq)", t6Ok, `top=${Math.round(rTop.top)}px (>=64), isBelow=${this.quickPopup.openBelow}`);
+      this.quickPopup.close();
+      await sleep(120);
+
+      // T7: 3-Tap near Bottom-Right -> stays inside viewport with 0 overflow
+      const brX = Math.max(200, window.innerWidth - 140);
+      const brY = Math.max(260, window.innerHeight - 130);
+      await this.simulateTripleTapAtClient(brX, brY, { gapMs: 110, jitterPx: 5 });
+      await sleep(80);
+      const rBr = this.quickPopup.el.getBoundingClientRect();
+      const t7Ok = this.quickPopup.visible && rBr.right <= window.innerWidth - 4 && rBr.bottom <= window.innerHeight - 4;
+      record("T7", "3x en Esquina Inferior-Derecha", t7Ok, `rect=(${Math.round(rBr.left)},${Math.round(rBr.top)}..${Math.round(rBr.right)},${Math.round(rBr.bottom)})`);
+      this.quickPopup.close();
+      await sleep(120);
+
+      // T8: Anti-False-Positive Ellipsis ("...") -> 3 dots moving rightward +16px each MUST NOT open popup & MUST KEEP 3 dots!
+      this.canvasEngine.setPenConfig({ toolMode: "draw" });
+      const ell = this.canvasEngine.worldToScreen(260, 145);
+      await this.simulateRealTapAtClient(ell.clientX, ell.clientY, { durMs: 42, pointerId: 751 });
+      await sleep(110);
+      await this.simulateRealTapAtClient(ell.clientX + 16, ell.clientY, { durMs: 42, pointerId: 752 });
+      await sleep(110);
+      await this.simulateRealTapAtClient(ell.clientX + 32, ell.clientY, { durMs: 42, pointerId: 753 });
+      await sleep(80);
+      const t8Ok = !this.quickPopup.visible && this.canvasEngine.strokes.length === baseCount + 3;
+      record("T8", 'Anti-Falso-Positivo "..." (puntos suspensivos)', t8Ok, `popupCerrado=${!this.quickPopup.visible}, puntosConservados=${this.canvasEngine.strokes.length - baseCount}/3`);
+      await sleep(120);
+
+      // T9: Express 1-Tap Goma <-> Lápiz workflow from 3-Tap popup
+      const p9 = this.canvasEngine.worldToScreen(340, 320);
+      await this.simulateTripleTapAtClient(p9.clientX, p9.clientY, { gapMs: 105, jitterPx: 6 });
+      await sleep(80);
+      const toggleBtn1 = this.quickPopup.el.querySelector("[data-ex-toggle]");
+      if (toggleBtn1) toggleBtn1.click();
+      await sleep(80);
+      const switchedToEraser = !this.quickPopup.visible && this.canvasEngine.toolMode === "eraser-stroke";
+      await this.simulateTripleTapAtClient(p9.clientX, p9.clientY, { gapMs: 105, jitterPx: 6 });
+      await sleep(80);
+      const toggleBtn2 = this.quickPopup.el.querySelector("[data-ex-toggle]");
+      if (toggleBtn2) toggleBtn2.click();
+      await sleep(80);
+      const switchedBackToPen = !this.quickPopup.visible && this.canvasEngine.toolMode === "draw";
+      record("T9", "Flujo Express 1-Toque Lápiz ↔ Goma", switchedToEraser && switchedBackToPen, `aGoma=${switchedToEraser}, volverLapiz=${switchedBackToPen}`);
+
+      // Leave popup open cleanly at center-right so user can inspect the Express popup after benchmark!
+      const pEnd = this.canvasEngine.worldToScreen(420, 260);
+      await this.simulateTripleTapAtClient(pEnd.clientX, pEnd.clientY, { gapMs: 105, jitterPx: 5 });
+
+      const passed = results.filter((r) => r.pass).length;
+      return { passed, total: results.length, results };
+    } finally {
+      this.hideVisual();
+      this.running = false;
+    }
+  }
 }

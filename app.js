@@ -4,9 +4,9 @@
  * + Sin "Tachar para borrar" + Copia HD Auto-Encuadre para IA
  */
 
-import { StylusPhysicsEngine } from "./mecanicas/01-spen-fisica/spen-physics-engine.mjs?v=8";
-import { InfiniteVectorCanvas } from "./mecanicas/02-hoja-infinita/infinite-canvas.mjs?v=8";
-import { DEFAULT_FAVORITE_PRESETS, SEMANTIC_COLORS, getPenProfile } from "./mecanicas/03-motor-lapices/pen-engine.mjs?v=8";
+import { StylusPhysicsEngine } from "./mecanicas/01-spen-fisica/spen-physics-engine.mjs?v=9";
+import { InfiniteVectorCanvas } from "./mecanicas/02-hoja-infinita/infinite-canvas.mjs?v=9";
+import { DEFAULT_FAVORITE_PRESETS, SEMANTIC_COLORS, getPenProfile } from "./mecanicas/03-motor-lapices/pen-engine.mjs?v=9";
 import {
   HandSafeQuickPopup,
   bindDropdownPanelEvents,
@@ -15,13 +15,14 @@ import {
   renderEraserIllustrationSvg,
   renderPenIllustrationSvg,
   syncLiveSliderReadouts,
-} from "./mecanicas/04-popup-rapido-spen/hand-safe-popup.mjs?v=8";
+} from "./mecanicas/04-popup-rapido-spen/hand-safe-popup.mjs?v=9";
 import {
   LabNotebookStore,
   analyzeInkForAI,
   copyDataUrlToClipboard,
   renderVectorCropToDataUrl,
-} from "./mecanicas/05-recorte-ia-export/ai-ink-bridge.mjs?v=8";
+} from "./mecanicas/05-recorte-ia-export/ai-ink-bridge.mjs?v=9";
+import { SPenWritingSimulator } from "./mecanicas/06-simulador-spen/spen-writing-simulator.mjs?v=9";
 
 const RING_CIRC = 131.95;
 const LS_PROFILES_KEY = "spen_lab_pen_profiles_v2";
@@ -61,6 +62,8 @@ class SPenNotesLabApp {
       paperOpacity: 1.0,
       showMarginLine: false,
       popupTriggerMode: "triple-tap",
+      tripleTapPreset: "balanced",
+      popupLayoutMode: "express",
       handedness: "right",
       lastPenId: "fountain",
     });
@@ -130,14 +133,24 @@ class SPenNotesLabApp {
         safeWriteJson(LS_SHEET_KEY, this.sheetPrefs);
         this.canvasEngine.setPaperConfig(patch);
       },
-      onUpdateTrigger: ({ popupTriggerMode, handedness }) => {
+      onUpdateTrigger: ({ popupTriggerMode, handedness, tripleTapPreset, popupLayoutMode }) => {
         if (popupTriggerMode) {
           this.canvasEngine.popupTriggerMode = popupTriggerMode;
           this.canvasEngine.hoverPopupEnabled = popupTriggerMode === "hover-2s";
           this.sheetPrefs.popupTriggerMode = popupTriggerMode;
           if (this.canvasEngine.cancelHoverDwell) this.canvasEngine.cancelHoverDwell();
-          const labels = { "triple-tap": "3 toques rápidos con el lápiz", "hover-2s": "Hover 2s sin tocar", off: "Solo menú superior" };
+          const labels = { "triple-tap": "3 toques universales (en todo)", "hover-2s": "Hover 2s sin tocar", off: "Solo menú superior" };
           this.showToast(`Ventana emergente: ${labels[popupTriggerMode] || popupTriggerMode}`);
+        }
+        if (tripleTapPreset) {
+          this.canvasEngine.tripleTapPreset = tripleTapPreset;
+          this.sheetPrefs.tripleTapPreset = tripleTapPreset;
+          const pLbl = { fast: "Rápido (620ms)", balanced: "Balanceado (840ms)", relaxed: "Relajado (1100ms)" };
+          this.showToast(`Ritmo 3 toques: ${pLbl[tripleTapPreset] || tripleTapPreset}`);
+        }
+        if (popupLayoutMode) {
+          this.sheetPrefs.popupLayoutMode = popupLayoutMode;
+          this.showToast(`Ventana 3 toques: ${popupLayoutMode === "express" ? "Express + Menú" : "Compacto"}`);
         }
         if (handedness) {
           this.spenEngine.setHandedness(handedness);
@@ -155,6 +168,7 @@ class SPenNotesLabApp {
         else if (act === "zoom-in") this.canvasEngine.setZoom(this.canvasEngine.camera.zoom * 1.25);
         else if (act === "zoom-out") this.canvasEngine.setZoom(this.canvasEngine.camera.zoom / 1.25);
         else if (act === "zoom-origin") this.canvasEngine.resetView();
+        else if (act === "run-3tap-sim") await this.runTripleTapSimTest();
         else if (act === "toggle-ruler") {
           const active = this.canvasEngine.ruler.toggle(this.canvasEngine.camera.x, this.canvasEngine.camera.y);
           this.canvasEngine.requestRender();
@@ -192,6 +206,7 @@ class SPenNotesLabApp {
       },
     });
     this.canvasEngine.popupTriggerMode = this.sheetPrefs.popupTriggerMode || "triple-tap";
+    this.canvasEngine.tripleTapPreset = this.sheetPrefs.tripleTapPreset || "balanced";
     this.canvasEngine.hoverPopupEnabled = this.canvasEngine.popupTriggerMode === "hover-2s";
     this.canvasEngine.hoverDwellMs = 2000;
 
@@ -199,8 +214,15 @@ class SPenNotesLabApp {
       await this.copyCaptureForAI(worldRect, "Recorte libre");
     };
 
-    // 4. Floating Popup (opened cleanly by 3 quick stylus taps in the same spot, right-click, or Space)
+    // 4. Floating Popup (Universal 3-Tap across ALL tools, Express + Menu)
     this.quickPopup = new HandSafeQuickPopup(this.menuCallbacks);
+
+    // 5. Real Animated Simulated S-Pen Engine (for live testing of 3-Tap Universal Mechanic!)
+    this.simulator = new SPenWritingSimulator({
+      canvasEngine: this.canvasEngine,
+      spenEngine: this.spenEngine,
+      quickPopup: this.quickPopup,
+    });
 
     this._bindGlobalControls();
     this.canvasEngine.setPaperConfig({
@@ -314,6 +336,8 @@ class SPenNotesLabApp {
       taper: this.canvasEngine.customParams.taper ?? prof.taperEnd ?? 0.4,
       opacity: this.canvasEngine.customParams.opacity ?? prof.opacity ?? 0.98,
       popupTriggerMode: this.canvasEngine.popupTriggerMode,
+      tripleTapPreset: this.canvasEngine.tripleTapPreset || "balanced",
+      popupLayoutMode: this.sheetPrefs.popupLayoutMode || "express",
       holdToSnap: this.canvasEngine.holdToSnap,
       handedness: this.spenEngine.handedness,
       zoom: this.canvasEngine.camera.zoom,
@@ -457,21 +481,59 @@ class SPenNotesLabApp {
       el.className = "tap-pulse-ring";
       document.body.appendChild(el);
     }
-    if (count === 3) {
-      el.hidden = true;
-      return;
-    }
-    el.textContent = `${count}/3`;
     el.style.left = `${Math.round(x)}px`;
     el.style.top = `${Math.round(y)}px`;
     el.hidden = false;
-    el.classList.remove("is-pop");
+    el.classList.remove("is-pop", "is-burst");
     void el.offsetWidth;
+    if (count === 3) {
+      el.textContent = "✓";
+      el.classList.add("is-burst");
+      if (this._tapPulseTimer) clearTimeout(this._tapPulseTimer);
+      this._tapPulseTimer = setTimeout(() => {
+        el.hidden = true;
+      }, 340);
+      return;
+    }
+    el.textContent = `${count}/3`;
     el.classList.add("is-pop");
     if (this._tapPulseTimer) clearTimeout(this._tapPulseTimer);
     this._tapPulseTimer = setTimeout(() => {
       el.hidden = true;
     }, 520);
+  }
+
+  async runTripleTapSimTest() {
+    this.closeTopDropdown();
+    this.showToast("▶ S-Pen Simulado probando 9 escenarios de 3 toques universales...");
+    const report = await this.simulator.runTripleTapBenchmark();
+    if (!report) return null;
+    this.latestTripleTapReport = report;
+
+    let card = document.getElementById("sim-3tap-report");
+    if (!card) {
+      card = document.createElement("aside");
+      card.id = "sim-3tap-report";
+      card.className = "sim-3tap-report";
+      document.body.appendChild(card);
+    }
+    card.hidden = false;
+    card.innerHTML = `
+      <div class="sim-3tap-head">
+        <strong>🧪 Auditoría S-Pen · 3 Toques Universales (${report.passed}/${report.total})</strong>
+        <button type="button" class="mini-icon-btn" id="btn-close-3tap-report" title="Cerrar">✕</button>
+      </div>
+      <ul class="sim-3tap-list">
+        ${report.results
+          .map(
+            (r) => `<li class="${r.pass ? "is-pass" : "is-fail"}"><span>${r.pass ? "✓" : "✕"} <b>${r.id}</b> ${r.name}</span><small>${r.detail}</small></li>`
+          )
+          .join("")}
+      </ul>`;
+    const closeBtn = card.querySelector("#btn-close-3tap-report");
+    if (closeBtn) closeBtn.addEventListener("click", () => { card.hidden = true; });
+    this.showToast(`✓ Test S-Pen 3-Toques: ${report.passed}/${report.total} pruebas aprobadas`);
+    return report;
   }
 
   resetBlankSheet() {

@@ -1314,7 +1314,7 @@ input[type="range"] {
 
 .toast-banner {
   position: fixed;
-  top: 56px;
+  bottom: 18px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 95;
@@ -2605,4 +2605,204 @@ body {
   0% { transform: translate(-50%, -50%) scale(0.72); opacity: 0.5; }
   60% { transform: translate(-50%, -50%) scale(1.08); opacity: 1; }
   100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+}
+
+/* ==========================================================================
+   V9 · Ventana Emergente Express (3 Toques Universales) & Auditoría S-Pen
+   ========================================================================== */
+.tap-pulse-ring.is-burst {
+  background: var(--teal);
+  color: #fff;
+  animation: tapBurstOut 0.34s ease-out forwards;
+}
+
+@keyframes tapBurstOut {
+  0% { transform: translate(-50%, -50%) scale(0.85); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1.55); opacity: 0; }
+}
+
+.qp2-shell-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.qp2-express-strip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  background: rgba(255, 255, 255, 0.97);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(15, 118, 110, 0.25);
+  border-radius: 13px;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.12);
+  max-width: calc(100vw - 24px);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.qp2-express-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.qp2-ex-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(15, 118, 110, 0.3);
+  background: var(--teal-soft);
+  color: var(--teal);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.qp2-ex-toggle.is-return-pen {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: #fff;
+}
+
+.qp2-ex-favs,
+.qp2-ex-colors,
+.qp2-ex-size {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.qp2-ex-fav {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.qp2-ex-fav.is-selected {
+  border-color: var(--teal);
+  background: var(--teal-soft);
+  color: var(--teal);
+}
+
+.qp2-ex-col {
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.2);
+  cursor: pointer;
+}
+
+.qp2-ex-col.is-selected {
+  box-shadow: 0 0 0 2px var(--teal);
+  transform: scale(1.1);
+}
+
+.qp2-ex-step {
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.qp2-ex-size span {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink);
+  min-width: 24px;
+  text-align: center;
+}
+
+.qp2-sheet-actions-4 {
+  grid-template-columns: 1.2fr 0.9fr 1.05fr 0.85fr;
+}
+
+.qp2-act-btn.is-sim {
+  background: #f0f9ff;
+  border-color: rgba(21, 94, 138, 0.3);
+  color: #155e8a;
+}
+
+.sim-3tap-report {
+  position: fixed;
+  left: 44px;
+  bottom: 18px;
+  z-index: 82;
+  width: min(390px, calc(100vw - 56px));
+  max-height: 55vh;
+  overflow-y: auto;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.97);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(15, 118, 110, 0.28);
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
+}
+
+.sim-3tap-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+  font-size: 12px;
+  color: var(--ink);
+}
+
+.sim-3tap-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sim-3tap-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 4px 7px;
+  border-radius: 7px;
+  font-size: 11px;
+}
+
+.sim-3tap-list li.is-pass {
+  background: var(--teal-soft);
+  color: #0b5d56;
+}
+
+.sim-3tap-list li.is-fail {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.sim-3tap-list small {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  opacity: 0.85;
 }

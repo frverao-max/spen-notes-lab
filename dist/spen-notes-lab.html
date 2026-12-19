@@ -1323,7 +1323,7 @@ input[type="range"] {
 
 .toast-banner {
   position: fixed;
-  top: 56px;
+  bottom: 18px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 95;
@@ -2614,6 +2614,206 @@ body {
   0% { transform: translate(-50%, -50%) scale(0.72); opacity: 0.5; }
   60% { transform: translate(-50%, -50%) scale(1.08); opacity: 1; }
   100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+}
+
+/* ==========================================================================
+   V9 · Ventana Emergente Express (3 Toques Universales) & Auditoría S-Pen
+   ========================================================================== */
+.tap-pulse-ring.is-burst {
+  background: var(--teal);
+  color: #fff;
+  animation: tapBurstOut 0.34s ease-out forwards;
+}
+
+@keyframes tapBurstOut {
+  0% { transform: translate(-50%, -50%) scale(0.85); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1.55); opacity: 0; }
+}
+
+.qp2-shell-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.qp2-express-strip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  background: rgba(255, 255, 255, 0.97);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(15, 118, 110, 0.25);
+  border-radius: 13px;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.12);
+  max-width: calc(100vw - 24px);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.qp2-express-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.qp2-ex-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(15, 118, 110, 0.3);
+  background: var(--teal-soft);
+  color: var(--teal);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.qp2-ex-toggle.is-return-pen {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: #fff;
+}
+
+.qp2-ex-favs,
+.qp2-ex-colors,
+.qp2-ex-size {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.qp2-ex-fav {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.qp2-ex-fav.is-selected {
+  border-color: var(--teal);
+  background: var(--teal-soft);
+  color: var(--teal);
+}
+
+.qp2-ex-col {
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.2);
+  cursor: pointer;
+}
+
+.qp2-ex-col.is-selected {
+  box-shadow: 0 0 0 2px var(--teal);
+  transform: scale(1.1);
+}
+
+.qp2-ex-step {
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.qp2-ex-size span {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink);
+  min-width: 24px;
+  text-align: center;
+}
+
+.qp2-sheet-actions-4 {
+  grid-template-columns: 1.2fr 0.9fr 1.05fr 0.85fr;
+}
+
+.qp2-act-btn.is-sim {
+  background: #f0f9ff;
+  border-color: rgba(21, 94, 138, 0.3);
+  color: #155e8a;
+}
+
+.sim-3tap-report {
+  position: fixed;
+  left: 44px;
+  bottom: 18px;
+  z-index: 82;
+  width: min(390px, calc(100vw - 56px));
+  max-height: 55vh;
+  overflow-y: auto;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.97);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(15, 118, 110, 0.28);
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
+}
+
+.sim-3tap-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+  font-size: 12px;
+  color: var(--ink);
+}
+
+.sim-3tap-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sim-3tap-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 4px 7px;
+  border-radius: 7px;
+  font-size: 11px;
+}
+
+.sim-3tap-list li.is-pass {
+  background: var(--teal-soft);
+  color: #0b5d56;
+}
+
+.sim-3tap-list li.is-fail {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.sim-3tap-list small {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  opacity: 0.85;
 }
 
 </style>
@@ -4773,6 +4973,35 @@ class PrecisionRuler {
 
 
 
+const TRIPLE_TAP_PRESETS = {
+  fast: {
+    id: "fast",
+    label: "Rápido",
+    windowMs: 620,
+    maxGapMs: 320,
+    maxTapDurMs: 220,
+    maxSlipPx: 11,
+    clusterRadiusPx: 30,
+  },
+  balanced: {
+    id: "balanced",
+    label: "Balanceado",
+    windowMs: 840,
+    maxGapMs: 420,
+    maxTapDurMs: 260,
+    maxSlipPx: 14,
+    clusterRadiusPx: 36,
+  },
+  relaxed: {
+    id: "relaxed",
+    label: "Relajado",
+    windowMs: 1100,
+    maxGapMs: 560,
+    maxTapDurMs: 320,
+    maxSlipPx: 18,
+    clusterRadiusPx: 44,
+  },
+};
 const PAPER_BACKGROUNDS = [
   { id: "paper-blank", label: "Hoja en Blanco", bg: "#ffffff", line: "rgba(100,116,139,0.08)", dark: false },
   { id: "paper-warm", label: "Papel Cálido", bg: "#fbfaf6", line: "rgba(100,116,139,0.14)", dark: false },
@@ -4839,9 +5068,9 @@ class InfiniteVectorCanvas {
     this.penOnlyDraw = false; // When true: only pointerType==='pen' draws; touch always pans
     this.barrelAction = "popup"; // "popup" | "eraser" | "pan"
 
-    // Disparador de Ventana Emergente:
-    // "triple-tap" (3 toques rápidos en el mismo punto — 0 aperturas fantasma!) | "hover-2s" (opcional) | "off"
+    // Disparador Universal de Ventana Emergente (funciona con Lápiz, Goma, Formas, Lazo, Pan, Recorte — 0 efectos secundarios!)
     this.popupTriggerMode = "triple-tap";
+    this.tripleTapPreset = "balanced"; // "fast" | "balanced" | "relaxed"
     this.hoverPopupEnabled = false;
     this.hoverDwellMs = 2000;
     this._hoverRaf = null;
@@ -4849,7 +5078,8 @@ class InfiniteVectorCanvas {
     this._hoverStart = 0;
     this._hoverCooldownOrigin = null;
     this._tapHistory = [];
-    this._downScreenInfo = null;
+    this._universalTapDown = null;
+    this._tripleTapStats = { triggered: 0, ellipsisBlocked: 0, sideEffectsReverted: 0 };
 
     // Reverse-Engineered Pro Mechanics (M08 + M09)
     this.studyTape = new StudyTapeManager();
@@ -5086,7 +5316,7 @@ class InfiniteVectorCanvas {
         return clone;
       })
     );
-    if (this.undoStack.length > 60) this.undoStack.shift();
+    if (this.undoStack.length > 60 && this._tapHistory.length === 0) this.undoStack.shift();
     this.redoStack = [];
   }
 
@@ -5461,6 +5691,8 @@ class InfiniteVectorCanvas {
       this._panStart = null;
       this._tapeDown = null;
       this._rulerPointerId = null;
+      this._universalTapDown = null;
+      this._tapHistory = [];
     };
 
     const startPinchAnchor = () => {
@@ -5590,16 +5822,140 @@ class InfiniteVectorCanvas {
     this.cancelHoverDwell = cancelHoverDwell;
     this.canvas.addEventListener("pointerleave", cancelHoverDwell);
 
+    const resetUniversalTap = () => {
+      this._universalTapDown = null;
+      this._tapHistory = [];
+    };
+
+    const getTripleTapCfg = () => TRIPLE_TAP_PRESETS[this.tripleTapPreset] || TRIPLE_TAP_PRESETS.balanced;
+
+    const evaluateUniversalTripleTap = (e, createdStrokeId = null) => {
+      const tapDown = this._universalTapDown;
+      if (!tapDown || tapDown.pointerId !== e.pointerId) return false;
+      this._universalTapDown = null;
+
+      if (this.popupTriggerMode !== "triple-tap" || this._inMultiTouchGesture) {
+        this._tapHistory = [];
+        return false;
+      }
+
+      const cfg = getTripleTapCfg();
+      const now = performance.now();
+      const dur = now - tapDown.t;
+      const moveDist = Math.max(tapDown.maxMove, Math.hypot(e.clientX - tapDown.x, e.clientY - tapDown.y));
+
+      if (dur > cfg.maxTapDurMs || moveDist > cfg.maxSlipPx) {
+        this._tapHistory = [];
+        return false;
+      }
+
+      // Prune expired taps or taps too far from previous tap / anchor
+      const lastPrev = this._tapHistory[this._tapHistory.length - 1];
+      if (lastPrev && now - lastPrev.t > cfg.maxGapMs) {
+        this._tapHistory = [];
+      }
+      this._tapHistory = this._tapHistory.filter(
+        (tp) => now - tp.t <= cfg.windowMs && Math.hypot(tp.x - tapDown.x, tp.y - tapDown.y) <= cfg.clusterRadiusPx
+      );
+
+      this._tapHistory.push({
+        x: tapDown.x,
+        y: tapDown.y,
+        t: now,
+        strokeId: createdStrokeId,
+        undoLenBefore: tapDown.undoLenBefore,
+        toolMode: tapDown.toolMode,
+      });
+
+      // Guard anti-falso-positivo: puntos suspensivos "..." (3 puntos avanzando linealmente en la misma dirección)
+      if (this._tapHistory.length >= 3) {
+        const [t1, t2, t3] = this._tapHistory.slice(-3);
+        const v1x = t2.x - t1.x;
+        const v1y = t2.y - t1.y;
+        const v2x = t3.x - t2.x;
+        const v2y = t3.y - t2.y;
+        const d1 = Math.hypot(v1x, v1y);
+        const d2 = Math.hypot(v2x, v2y);
+        const d13 = Math.hypot(t3.x - t1.x, t3.y - t1.y);
+        if (d1 >= 9 && d2 >= 9 && d13 >= 20) {
+          const cos = (v1x * v2x + v1y * v2y) / (d1 * d2);
+          if (cos > 0.72) {
+            // Es un "..." o línea punteada deliberada -> conservar tinta y NO abrir popup!
+            this._tapHistory = [];
+            this._tripleTapStats.ellipsisBlocked++;
+            return false;
+          }
+        }
+      }
+
+      // Feedback táctil sutil en el toque 2/3 (solo si es compacto y no un paso largo)
+      if (this._tapHistory.length === 2) {
+        const [t1, t2] = this._tapHistory;
+        if (Math.hypot(t2.x - t1.x, t2.y - t1.y) <= Math.min(26, cfg.clusterRadiusPx * 0.75) && this.onTapProgress) {
+          this.onTapProgress({ count: 2, x: tapDown.x, y: tapDown.y });
+        }
+        return false;
+      }
+
+      if (this._tapHistory.length >= 3) {
+        const taps = this._tapHistory.slice(-3);
+        const firstTap = taps[0];
+        const tapIds = new Set(taps.map((tp) => tp.strokeId).filter(Boolean));
+        this._tapHistory = [];
+
+        // Reversión universal 0 efectos secundarios:
+        // - En Lápiz/Formas: borra los 3 puntitos/microformas y sus 3 snapshots de Undo
+        // - En Goma (Trazo o Precisión): RESTAURA cualquier trazo tocado accidentalmente al hacer los 3 toques!
+        let reverted = false;
+        if (this.undoStack.length > firstTap.undoLenBefore) {
+          const restored = this.undoStack[firstTap.undoLenBefore];
+          if (Array.isArray(restored)) {
+            this.strokes = restored;
+            this.undoStack.length = firstTap.undoLenBefore;
+            this.redoStack = [];
+            reverted = true;
+          }
+        } else if (tapIds.size > 0) {
+          this.strokes = this.strokes.filter((s) => !tapIds.has(s.id));
+          reverted = true;
+        }
+
+        if (reverted) {
+          this._tripleTapStats.sideEffectsReverted++;
+          this.selectedIds.clear();
+          this._staticDirty = true;
+        }
+
+        // Si estaba en modo recorte y solo hizo 3 toques rápidos, conservar el modo limpio
+        if (firstTap.toolMode === "crop" && this.toolMode === "draw") {
+          this.toolMode = "crop";
+        }
+
+        this._tripleTapStats.triggered++;
+        this._emitState();
+        this.requestRender();
+        if (this.onTapProgress) this.onTapProgress({ count: 3, x: tapDown.x, y: tapDown.y });
+        if (this.onQuickPopupRequest) this.onQuickPopupRequest(tapDown.x, tapDown.y, "triple-tap");
+        return true;
+      }
+
+      return false;
+    };
+
     this.canvas.addEventListener("pointerdown", (e) => {
       cancelHoverDwell();
       this._hoverCooldownOrigin = { x: e.clientX, y: e.clientY };
       // If floating popup is open, tapping outside dismisses it cleanly (no stray ink dot!)
-      if (this.isPopupOpen()) return;
+      if (this.isPopupOpen()) {
+        resetUniversalTap();
+        return;
+      }
       // 1. Multi-touch pinch-zoom & Palm rejection on touch events
       if (e.pointerType === "touch") {
         if (this.spenEngine) {
           const palm = this.spenEngine.checkPalmRejection(e);
           if (palm.reject) {
+            resetUniversalTap();
             if (this.onTelemetry) this.onTelemetry({ palmRejected: true, reason: palm.reason });
             return;
           }
@@ -5619,16 +5975,13 @@ class InfiniteVectorCanvas {
         if (this._inMultiTouchGesture) {
           return;
         }
-        if (this.penOnlyDraw) {
-          this._panStart = { pointerId: e.pointerId, sx: e.clientX, sy: e.clientY, camX: this.camera.x, camY: this.camera.y };
-          return;
-        }
       }
 
       // 2. S-Pen barrel button handling
       const isPen = e.pointerType === "pen";
       const barrel = isPen ? isStylusBarrelPressed(e, e.button) : (e.button === 2);
       if (barrel) {
+        resetUniversalTap();
         if (this.barrelAction === "popup") {
           if (this.onQuickPopupRequest) this.onQuickPopupRequest(e.clientX, e.clientY, "barrel-button");
           return;
@@ -5643,8 +5996,28 @@ class InfiniteVectorCanvas {
         }
       }
 
+      // Registro universal de candidato a 3 toques (aplica a TODOS los modos: Lápiz, Goma, Formas, Lazo, Pan, Recorte, margen!)
+      if (e.button === 0 || isPen || e.pointerType === "touch") {
+        this._universalTapDown = {
+          pointerId: e.pointerId,
+          x: e.clientX,
+          y: e.clientY,
+          t: performance.now(),
+          maxMove: 0,
+          undoLenBefore: this.undoStack.length,
+          toolMode: this.toolMode,
+          pointerType: e.pointerType,
+        };
+      }
+
+      if (e.pointerType === "touch" && this.penOnlyDraw) {
+        this._panStart = { pointerId: e.pointerId, sx: e.clientX, sy: e.clientY, camX: this.camera.x, camY: this.camera.y };
+        return;
+      }
+
       // Middle mouse or Pan mode -> Pan
       if (e.button === 1 || this.toolMode === "pan") {
+        if (e.button === 1) resetUniversalTap();
         this._panStart = { pointerId: e.pointerId, sx: e.clientX, sy: e.clientY, camX: this.camera.x, camY: this.camera.y };
         try { this.canvas.setPointerCapture(e.pointerId); } catch {}
         return;
@@ -5655,6 +6028,7 @@ class InfiniteVectorCanvas {
         const w = this.screenToWorld(e.clientX, e.clientY);
         const rHit = this.ruler.hitTestHandle(w.x, w.y);
         if (rHit) {
+          resetUniversalTap();
           this.ruler.beginInteraction(rHit, w.x, w.y);
           this._rulerPointerId = e.pointerId;
           try { this.canvas.setPointerCapture(e.pointerId); } catch {}
@@ -5724,6 +6098,7 @@ class InfiniteVectorCanvas {
 
       // 6. Standard Drawing / Shape with OneEuroFilter2D & 4096-Level Samsung Pressure
       // Si el toque cae fuera del límite izquierdo o superior (en el margen gris), no ensucia la hoja
+      // (pero _universalTapDown sigue activo para permitir 3 toques también desde el margen!)
       const wProbe = this.screenToWorld(e.clientX, e.clientY);
       if (wProbe.x < -2 || wProbe.y < -2) return;
 
@@ -5761,16 +6136,15 @@ class InfiniteVectorCanvas {
         }
       }
 
-      this._downScreenInfo = { x: e.clientX, y: e.clientY, t: performance.now(), maxMove: 0 };
       const w = this.screenToWorld(cx, cy);
       this.beginStrokeAtWorld(w.x, w.y, { pressure: effPressure, tiltX, tiltY, timeStamp: sampleTs });
     });
 
     this.canvas.addEventListener("pointermove", (e) => {
-      if (this._downScreenInfo && activeDrawPointerId === e.pointerId) {
-        this._downScreenInfo.maxMove = Math.max(
-          this._downScreenInfo.maxMove,
-          Math.hypot(e.clientX - this._downScreenInfo.x, e.clientY - this._downScreenInfo.y)
+      if (this._universalTapDown && this._universalTapDown.pointerId === e.pointerId) {
+        this._universalTapDown.maxMove = Math.max(
+          this._universalTapDown.maxMove,
+          Math.hypot(e.clientX - this._universalTapDown.x, e.clientY - this._universalTapDown.y)
         );
       }
 
@@ -5986,6 +6360,8 @@ class InfiniteVectorCanvas {
 
       if (this._panStart && this._panStart.pointerId === e.pointerId) {
         this._panStart = null;
+        evaluateUniversalTripleTap(e, null);
+        return;
       }
 
       if (this._rulerPointerId === e.pointerId) {
@@ -6005,15 +6381,21 @@ class InfiniteVectorCanvas {
           if (hit && this.onTapeToggled) this.onTapeToggled(hit);
         }
         this.requestRender();
+        evaluateUniversalTripleTap(e, null);
         return;
       }
 
-      if (activeDrawPointerId !== e.pointerId) return;
+      if (activeDrawPointerId !== e.pointerId) {
+        // Permite 3 toques incluso sobre el margen gris exterior!
+        evaluateUniversalTripleTap(e, null);
+        return;
+      }
       activeDrawPointerId = null;
 
       if (this.toolMode === "laser") {
         this.laser.end();
         this.requestRender();
+        evaluateUniversalTripleTap(e, null);
         return;
       }
 
@@ -6021,11 +6403,15 @@ class InfiniteVectorCanvas {
         const rect = { ...this.cropRectWorld };
         this.cropDragStart = null;
         this.cropRectWorld = null;
-        this.toolMode = "draw";
-        this._emitState();
-        this.requestRender();
-        if (rect.w > 12 && rect.h > 12 && this.onCropFinished) {
-          this.onCropFinished(rect);
+        const isRealCrop = rect.w > 12 && rect.h > 12;
+        if (isRealCrop) {
+          this.toolMode = "draw";
+          this._emitState();
+          this.requestRender();
+          if (this.onCropFinished) this.onCropFinished(rect);
+        } else {
+          this.requestRender();
+          evaluateUniversalTripleTap(e, null);
         }
         return;
       }
@@ -6038,6 +6424,7 @@ class InfiniteVectorCanvas {
         this.lassoDragging = null;
         this._emitState();
         this.requestRender();
+        evaluateUniversalTripleTap(e, null);
         return;
       }
 
@@ -6046,6 +6433,7 @@ class InfiniteVectorCanvas {
         this.eraserCursor = null;
         this._erasingPushedUndo = false;
         this.requestRender();
+        evaluateUniversalTripleTap(e, null);
         return;
       }
 
@@ -6053,36 +6441,7 @@ class InfiniteVectorCanvas {
         this.spenEngine.ingestPenSample({ pointerId: e.pointerId, phase: "up", x: e.clientX, y: e.clientY, pressure: 0, now: e.timeStamp || performance.now() });
       }
       const finished = this.finishActiveStroke();
-      const downInfo = this._downScreenInfo;
-      this._downScreenInfo = null;
-
-      // 3 toques rápidos con el lápiz/dedo/clic en el mismo punto -> borra los 3 puntitos y abre Ventana Emergente!
-      if (this.popupTriggerMode === "triple-tap" && finished && downInfo && !finished.shapeType) {
-        const now = performance.now();
-        const dur = now - downInfo.t;
-        if (dur <= 280 && downInfo.maxMove <= 14) {
-          this._tapHistory = this._tapHistory.filter(
-            (tp) => now - tp.t <= 850 && Math.hypot(tp.x - downInfo.x, tp.y - downInfo.y) <= 42
-          );
-          this._tapHistory.push({ x: downInfo.x, y: downInfo.y, t: now, strokeId: finished.id });
-          if (this._tapHistory.length === 2 && this.onTapProgress) {
-            this.onTapProgress({ count: 2, x: downInfo.x, y: downInfo.y });
-          }
-          if (this._tapHistory.length >= 3) {
-            const tapIds = new Set(this._tapHistory.map((tp) => tp.strokeId));
-            this._tapHistory = [];
-            this.strokes = this.strokes.filter((s) => !tapIds.has(s.id));
-            for (let k = 0; k < 3 && this.undoStack.length > 0; k++) this.undoStack.pop();
-            this._staticDirty = true;
-            this._emitState();
-            this.requestRender();
-            if (this.onTapProgress) this.onTapProgress({ count: 3, x: downInfo.x, y: downInfo.y });
-            if (this.onQuickPopupRequest) this.onQuickPopupRequest(downInfo.x, downInfo.y, "triple-tap");
-          }
-        } else {
-          this._tapHistory = [];
-        }
-      }
+      evaluateUniversalTripleTap(e, finished ? finished.id : null);
     };
 
     window.addEventListener("pointerup", endPointer);
@@ -6096,8 +6455,7 @@ class InfiniteVectorCanvas {
       this._activeTouches.clear();
       this._panStart = null;
       activeDrawPointerId = null;
-      this._downScreenInfo = null;
-      this._tapHistory = [];
+      resetUniversalTap();
     });
   }
 
@@ -6986,9 +7344,26 @@ function buildDropdownPanelHtml(tab, st) {
             <button type="button" class="${st.handedness === "left" ? "is-selected" : ""}" data-hand="left">Zurdo</button>
           </div>
         </div>
-        <div class="qp2-sheet-actions">
-          <button type="button" class="qp2-act-btn is-teal" data-act="copy-ai">📋 Copiar HD IA</button>
+        ${
+          mode === "triple-tap"
+            ? `<div class="qp2-hover-row">
+                <span class="qp2-trigger-lbl">Ritmo 3x:</span>
+                <div class="qp2-seg">
+                  <button type="button" class="${(st.tripleTapPreset || "balanced") === "fast" ? "is-selected" : ""}" data-tap-preset="fast">Rápido</button>
+                  <button type="button" class="${(st.tripleTapPreset || "balanced") === "balanced" ? "is-selected" : ""}" data-tap-preset="balanced">Balanceado</button>
+                  <button type="button" class="${(st.tripleTapPreset || "balanced") === "relaxed" ? "is-selected" : ""}" data-tap-preset="relaxed">Relajado</button>
+                </div>
+                <div class="qp2-seg">
+                  <button type="button" class="${(st.popupLayoutMode || "express") === "express" ? "is-selected" : ""}" data-pop-layout="express">Express</button>
+                  <button type="button" class="${(st.popupLayoutMode || "express") === "compact" ? "is-selected" : ""}" data-pop-layout="compact">Compacto</button>
+                </div>
+              </div>`
+            : ""
+        }
+        <div class="qp2-sheet-actions qp2-sheet-actions-4">
+          <button type="button" class="qp2-act-btn is-teal" data-act="copy-ai">📋 Copiar IA</button>
           <button type="button" class="qp2-act-btn" data-act="crop-ai">✂ Recortar</button>
+          <button type="button" class="qp2-act-btn is-sim" data-act="run-3tap-sim" title="Probar automáticamente la mecánica de 3 toques con el S-Pen simulado">▶ Test S-Pen</button>
           <button type="button" class="qp2-act-btn is-danger" data-act="clear-sheet">Limpiar</button>
         </div>
       </div>`;
@@ -7142,6 +7517,20 @@ function bindDropdownPanelEvents(container, cb = {}, onAutoClose = null, { autoC
     });
   });
 
+  container.querySelectorAll("[data-tap-preset]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (cb.onUpdateTrigger) cb.onUpdateTrigger({ tripleTapPreset: btn.dataset.tapPreset });
+    });
+  });
+
+  container.querySelectorAll("[data-pop-layout]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (cb.onUpdateTrigger) cb.onUpdateTrigger({ popupLayoutMode: btn.dataset.popLayout });
+    });
+  });
+
   container.querySelectorAll("[data-act]").forEach((btn) => {
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -7179,6 +7568,8 @@ class HandSafeQuickPopup {
       taper: 0.68,
       opacity: 0.98,
       popupTriggerMode: "triple-tap",
+      tripleTapPreset: "balanced",
+      popupLayoutMode: "express",
       holdToSnap: true,
       handedness: "right",
       canUndo: false,
@@ -7208,6 +7599,8 @@ class HandSafeQuickPopup {
         dot.style.width = `${dotPx}px`;
         dot.style.height = `${dotPx}px`;
       }
+      const exSz = this.el.querySelector("[data-express-sz]");
+      if (exSz) exSz.textContent = this.activeState.size.toFixed(1);
       return;
     }
     this.render();
@@ -7216,7 +7609,6 @@ class HandSafeQuickPopup {
   openAt(clientX, clientY, triggerSource = "triple-tap") {
     this.visible = true;
     this.openTab = null;
-    // Si abres cerca de la mitad superior de la hoja, los desplegables abren hacia ABAJO para nunca tapar el menú ni recortarse
     this.openBelow = clientY < Math.max(300, window.innerHeight * 0.45);
     this.el.hidden = false;
     this.render();
@@ -7231,8 +7623,8 @@ class HandSafeQuickPopup {
 
   _positionNear(clientX, clientY) {
     const rect = this.el.getBoundingClientRect();
-    const boxW = Math.max(260, rect.width || 480);
-    const boxH = Math.max(50, rect.height || 58);
+    const boxW = Math.max(260, rect.width || 500);
+    const boxH = Math.max(50, rect.height || 92);
     const vw = window.innerWidth;
     const vh = window.innerHeight;
 
@@ -7259,7 +7651,9 @@ class HandSafeQuickPopup {
         pad: 12,
       });
       anchor.x = Math.max(12, Math.min(vw - boxW - 12, safe.x));
-      anchor.y = Math.max(66, Math.min(vh - boxH - 14, this.openBelow ? Math.max(66, clientY + 14) : safe.y));
+      // Respetar el cuadrante hand-safe siempre que no choque con el menú fijo superior (y >= 66)
+      const safeY = Math.max(66, Math.min(vh - boxH - 14, safe.y));
+      anchor.y = safeY;
       anchor.quadrant = safe.quadrant;
       const check = this.spenEngine.measurePopupOcclusion(
         { left: anchor.x, top: anchor.y, right: anchor.x + boxW, bottom: anchor.y + boxH },
@@ -7302,40 +7696,120 @@ class HandSafeQuickPopup {
     const st = this.activeState;
     const dotPx = Math.max(5, Math.min(15, Math.round(st.size * 2.1)));
     const isEraser = st.toolMode === "eraser-stroke" || st.toolMode === "eraser-area";
+    const isNotDraw = st.toolMode !== "draw";
+    const isExpress = (st.popupLayoutMode || "express") === "express";
+    const topFavs = (st.favorites || []).slice(0, 3);
+    const quickColors = ["#14181f", "#155e8a", "#0f766e", "#c82829"];
+
+    const expressHtml = isExpress
+      ? `<div class="qp2-express-strip" aria-label="Acciones rápidas en 1 toque">
+          <button type="button" class="qp2-ex-toggle ${isNotDraw ? "is-return-pen" : "is-to-eraser"}" data-ex-toggle="1" title="${isNotDraw ? "Volver al lápiz activo en 1 toque" : "Cambiar a goma en 1 toque"}">
+            ${
+              isNotDraw
+                ? `${renderPenIllustrationSvg(st.penId, st.penId === "highlighter" ? "#fde047" : st.color, 18)}<span>${getPenShortTag(st.penId)}</span>`
+                : `${renderEraserIllustrationSvg(17)}<span>Goma</span>`
+            }
+          </button>
+          <span class="top-dd-sep"></span>
+          <div class="qp2-ex-favs">
+            ${topFavs
+              .map(
+                (f) => `<button type="button" class="qp2-ex-fav ${st.activeFavId === f.id && st.toolMode === "draw" ? "is-selected" : ""}" data-ex-fav="${f.id}" title="Cargar ${f.name} en 1 toque">
+                  <span class="qp2-fav-dot" style="background:${f.color};"></span><span>${f.name}</span>
+                </button>`
+              )
+              .join("")}
+          </div>
+          <span class="top-dd-sep"></span>
+          <div class="qp2-ex-colors">
+            ${quickColors
+              .map(
+                (hex) => `<button type="button" class="qp2-ex-col ${st.color.toLowerCase() === hex ? "is-selected" : ""}" data-ex-col="${hex}" style="background:${hex};" title="Color rápido"></button>`
+              )
+              .join("")}
+          </div>
+          <span class="top-dd-sep"></span>
+          <div class="qp2-ex-size">
+            <button type="button" class="qp2-ex-step" data-ex-step="-0.2" title="Más fino">−</button>
+            <span data-express-sz>${st.size.toFixed(1)}</span>
+            <button type="button" class="qp2-ex-step" data-ex-step="0.2" title="Más grueso">+</button>
+          </div>
+        </div>`
+      : "";
 
     const barHtml = `
-      <div class="qp2-bar qp2-bar-a">
-        <button type="button" class="qp2-tab ${this.openTab === "pens" ? "is-open" : ""}" data-tab="pens">
-          ${renderPenIllustrationSvg(st.penId, st.penId === "highlighter" ? "#fde047" : st.color, 22)}
-          <span>Lápices</span><em>▾</em>
-        </button>
-        <button type="button" class="qp2-tab ${this.openTab === "eraser" || isEraser ? "is-open" : ""}" data-tab="eraser">
-          ${renderEraserIllustrationSvg(19)}
-          <span>Goma</span><em>▾</em>
-        </button>
-        <button type="button" class="qp2-tab ${this.openTab === "size" ? "is-open" : ""}" data-tab="size">
-          <span class="qp2-sz-dot" style="width:${dotPx}px;height:${dotPx}px;background:${st.color};"></span>
-          <span>Grosor</span><em>▾</em>
-        </button>
-        <button type="button" class="qp2-tab ${this.openTab === "colors" ? "is-open" : ""}" data-tab="colors">
-          <span class="qp2-col-dot" style="background:${st.color};"></span>
-          <span>Colores</span><em>▾</em>
-        </button>
-        <button type="button" class="qp2-tab ${this.openTab === "shapes" || st.toolMode === "shape" ? "is-open" : ""}" data-tab="shapes">
-          <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="9" width="7" height="7" rx="1.2"/><circle cx="13.5" cy="6.5" r="3.5"/><path d="M11.5 16L17 10.5" stroke-linecap="round"/></svg>
-          <span>Formas</span><em>▾</em>
-        </button>
-        <button type="button" class="qp2-tab ${this.openTab === "sheet" ? "is-open" : ""}" data-tab="sheet">
-          <span>Hoja</span><em>▾</em>
-        </button>
-        <span class="top-dd-sep"></span>
-        <button type="button" class="mini-icon-btn" data-pop-act="undo" ${st.canUndo ? "" : "disabled"} title="Deshacer">↶</button>
-        <button type="button" class="mini-icon-btn" data-pop-act="close" title="Cerrar ventana">✕</button>
+      <div class="qp2-shell-card">
+        ${expressHtml}
+        <div class="qp2-bar qp2-bar-a">
+          <button type="button" class="qp2-tab ${this.openTab === "pens" ? "is-open" : ""}" data-tab="pens">
+            ${renderPenIllustrationSvg(st.penId, st.penId === "highlighter" ? "#fde047" : st.color, 20)}
+            <span>Lápices</span><em>▾</em>
+          </button>
+          <button type="button" class="qp2-tab ${this.openTab === "eraser" || isEraser ? "is-open" : ""}" data-tab="eraser">
+            ${renderEraserIllustrationSvg(18)}
+            <span>Goma</span><em>▾</em>
+          </button>
+          <button type="button" class="qp2-tab ${this.openTab === "size" ? "is-open" : ""}" data-tab="size">
+            <span class="qp2-sz-dot" style="width:${dotPx}px;height:${dotPx}px;background:${st.color};"></span>
+            <span>Grosor</span><em>▾</em>
+          </button>
+          <button type="button" class="qp2-tab ${this.openTab === "colors" ? "is-open" : ""}" data-tab="colors">
+            <span class="qp2-col-dot" style="background:${st.color};"></span>
+            <span>Colores</span><em>▾</em>
+          </button>
+          <button type="button" class="qp2-tab ${this.openTab === "shapes" || st.toolMode === "shape" ? "is-open" : ""}" data-tab="shapes">
+            <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="9" width="7" height="7" rx="1.2"/><circle cx="13.5" cy="6.5" r="3.5"/><path d="M11.5 16L17 10.5" stroke-linecap="round"/></svg>
+            <span>Formas</span><em>▾</em>
+          </button>
+          <button type="button" class="qp2-tab ${this.openTab === "sheet" ? "is-open" : ""}" data-tab="sheet">
+            <span>Hoja</span><em>▾</em>
+          </button>
+          <span class="top-dd-sep"></span>
+          <button type="button" class="mini-icon-btn" data-pop-act="undo" ${st.canUndo ? "" : "disabled"} title="Deshacer">↶</button>
+          <button type="button" class="mini-icon-btn" data-pop-act="close" title="Cerrar ventana">✕</button>
+        </div>
       </div>`;
 
     const ddHtml = buildDropdownPanelHtml(this.openTab, st);
     this.el.classList.toggle("is-below", this.openBelow);
     this.el.innerHTML = this.openBelow ? `${barHtml}${ddHtml}` : `${ddHtml}${barHtml}`;
+
+    // Bind Express 1-tap strip actions (auto-close immediately for fluid writing!)
+    const exToggle = this.el.querySelector("[data-ex-toggle]");
+    if (exToggle) {
+      exToggle.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (isNotDraw) {
+          if (this.callbacks.onSelectTool) this.callbacks.onSelectTool("draw", null);
+        } else {
+          if (this.callbacks.onSelectTool) this.callbacks.onSelectTool("eraser-stroke", null);
+        }
+        this.close();
+      });
+    }
+
+    this.el.querySelectorAll("[data-ex-fav]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (this.callbacks.onLoadFavorite) this.callbacks.onLoadFavorite(btn.dataset.exFav);
+        this.close();
+      });
+    });
+
+    this.el.querySelectorAll("[data-ex-col]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (this.callbacks.onSelectColor) this.callbacks.onSelectColor(btn.dataset.exCol);
+        this.close();
+      });
+    });
+
+    this.el.querySelectorAll("[data-ex-step]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (this.callbacks.onStepSize) this.callbacks.onStepSize(Number(btn.dataset.exStep));
+      });
+    });
 
     this.el.querySelectorAll("[data-tab]").forEach((btn) => {
       btn.addEventListener("click", (e) => {
@@ -8386,6 +8860,228 @@ class SPenWritingSimulator {
       this.rigEls.palmToast.hidden = true;
     }
   }
+
+  /**
+   * Dispatches real PointerEvents (pointerType: "pen") onto #infinite-canvas while animating the visual S-Pen rig!
+   */
+  async simulateRealTapAtClient(clientX, clientY, { pointerType = "pen", durMs = 45, slipX = 0, slipY = 0, pointerId = 701 } = {}) {
+    const canvas = this.canvasEngine.canvas;
+    this.updateVisualAtClient(clientX, clientY, { phase: "contact", pressure: 0.48, color: this.canvasEngine.color });
+    const downEv = new PointerEvent("pointerdown", {
+      bubbles: true,
+      cancelable: true,
+      pointerId,
+      pointerType,
+      isPrimary: true,
+      button: 0,
+      buttons: 1,
+      clientX,
+      clientY,
+      pressure: 0.48,
+      tiltX: 24,
+      tiltY: 20,
+    });
+    canvas.dispatchEvent(downEv);
+    await sleep(Math.max(12, durMs * 0.5));
+
+    if (slipX !== 0 || slipY !== 0) {
+      const moveEv = new PointerEvent("pointermove", {
+        bubbles: true,
+        cancelable: true,
+        pointerId,
+        pointerType,
+        isPrimary: true,
+        buttons: 1,
+        clientX: clientX + slipX,
+        clientY: clientY + slipY,
+        pressure: 0.45,
+        tiltX: 24,
+        tiltY: 20,
+      });
+      canvas.dispatchEvent(moveEv);
+    }
+    await sleep(Math.max(12, durMs * 0.5));
+
+    const upEv = new PointerEvent("pointerup", {
+      bubbles: true,
+      cancelable: true,
+      pointerId,
+      pointerType,
+      isPrimary: true,
+      button: 0,
+      buttons: 0,
+      clientX: clientX + slipX,
+      clientY: clientY + slipY,
+      pressure: 0,
+      tiltX: 24,
+      tiltY: 20,
+    });
+    window.dispatchEvent(upEv);
+    this.updateVisualAtClient(clientX + slipX, clientY + slipY, { phase: "air-view", pressure: 0, color: this.canvasEngine.color });
+  }
+
+  async simulateTripleTapAtClient(clientX, clientY, { gapMs = 115, jitterPx = 6, durMs = 42, pointerType = "pen" } = {}) {
+    const offsets = [
+      [0, 0],
+      [jitterPx, -Math.round(jitterPx * 0.5)],
+      [-Math.round(jitterPx * 0.4), Math.round(jitterPx * 0.6)],
+    ];
+    for (let i = 0; i < 3; i++) {
+      if (this.cancelRequested) return;
+      const [dx, dy] = offsets[i];
+      await this.simulateRealTapAtClient(clientX + dx, clientY + dy, { pointerType, durMs, pointerId: 710 + i });
+      if (i < 2) await sleep(gapMs);
+    }
+  }
+
+  /**
+   * Comprehensive 9-Scenario Live Audit for the Universal 3-Tap Mechanic (M04):
+   * Tests Draw, Eraser-Stroke OVER INK (0 erasure!), Eraser-Area OVER INK (0 erasure!),
+   * Shapes, Lasso, Pan, Outer Margin, Top-Left & Bottom-Right positioning,
+   * Anti-False-Positive Ellipsis ("...") guard, and Express 1-Tap Goma<->Pen flow.
+   */
+  async runTripleTapBenchmark() {
+    if (this.running) return null;
+    this.running = true;
+    this.cancelRequested = false;
+    const results = [];
+    const record = (id, name, pass, detail) => {
+      results.push({ id, name, pass: Boolean(pass), detail });
+      this.onAuditLog(`${pass ? "✓ PASS" : "✕ FAIL"} · ${id} ${name}: ${detail}`, pass ? "pass" : "warn");
+    };
+
+    try {
+      this.quickPopup.close();
+      this.canvasEngine.clearAll();
+      this.canvasEngine.resetView();
+      this.canvasEngine.popupTriggerMode = "triple-tap";
+      this.canvasEngine.setPenConfig({ penId: "fountain", color: "#14181f", size: 1.8, toolMode: "draw" });
+
+      // Write sample heading near Top-Left Inicio so we have REAL ink to test eraser 3-tap protection over!
+      await this.writeWordWorld("TEST 3X", 55, 55, { charHeight: 28, charWidth: 18, spacing: 6 });
+      const baseCount = this.canvasEngine.strokes.length;
+      const baseUndo = this.canvasEngine.undoStack.length;
+
+      // T1: 3-Tap in Draw mode (Fountain pen) -> opens popup with 0 stray dots & 0 extra undo
+      const p1 = this.canvasEngine.worldToScreen(260, 220);
+      await this.simulateTripleTapAtClient(p1.clientX, p1.clientY, { gapMs: 110, jitterPx: 7 });
+      await sleep(80);
+      const t1Ok = this.quickPopup.visible && this.canvasEngine.strokes.length === baseCount && this.canvasEngine.undoStack.length === baseUndo;
+      record("T1", "3x en Lápiz (Pluma)", t1Ok, `popup=${this.quickPopup.visible}, trazos=${this.canvasEngine.strokes.length}/${baseCount}, undo=${this.canvasEngine.undoStack.length}/${baseUndo}`);
+      this.quickPopup.close();
+      await sleep(120);
+
+      // T2: 3-Tap in Goma por Trazo DIRECTLY ON TOP OF WRITTEN INK -> opens popup & 0 erased strokes!
+      this.canvasEngine.setPenConfig({ toolMode: "eraser-stroke" });
+      const onInk = this.canvasEngine.worldToScreen(68, 68);
+      await this.simulateTripleTapAtClient(onInk.clientX, onInk.clientY, { gapMs: 110, jitterPx: 4 });
+      await sleep(80);
+      const t2Ok = this.quickPopup.visible && this.canvasEngine.strokes.length === baseCount;
+      record("T2", "3x en Goma Trazo sobre tinta", t2Ok, `popup=${this.quickPopup.visible}, tinta intacta=${this.canvasEngine.strokes.length}/${baseCount}`);
+      this.quickPopup.close();
+      await sleep(120);
+
+      // T3: 3-Tap in Goma Precisión DIRECTLY ON TOP OF WRITTEN INK -> opens popup & 0 trimmed strokes!
+      this.canvasEngine.setPenConfig({ toolMode: "eraser-area" });
+      const onInk2 = this.canvasEngine.worldToScreen(112, 68);
+      await this.simulateTripleTapAtClient(onInk2.clientX, onInk2.clientY, { gapMs: 110, jitterPx: 4 });
+      await sleep(80);
+      const t3Ok = this.quickPopup.visible && this.canvasEngine.strokes.length === baseCount;
+      record("T3", "3x en Goma Precisión sobre tinta", t3Ok, `popup=${this.quickPopup.visible}, tinta intacta=${this.canvasEngine.strokes.length}/${baseCount}`);
+      this.quickPopup.close();
+      await sleep(120);
+
+      // T4: 3-Tap in Formas (Rect) -> opens popup & 0 micro-shapes
+      this.canvasEngine.setPenConfig({ toolMode: "shape", shapeType: "rect" });
+      const p4 = this.canvasEngine.worldToScreen(320, 260);
+      await this.simulateTripleTapAtClient(p4.clientX, p4.clientY, { gapMs: 115, jitterPx: 6 });
+      await sleep(80);
+      const t4Ok = this.quickPopup.visible && this.canvasEngine.strokes.length === baseCount;
+      record("T4", "3x en Formas (Caja)", t4Ok, `popup=${this.quickPopup.visible}, micro-formas=0 (${this.canvasEngine.strokes.length}/${baseCount})`);
+      this.quickPopup.close();
+      await sleep(120);
+
+      // T5: 3-Tap in Lazo & Pan & Crop & Margen gris -> universal across ALL modes
+      let allUniversal = true;
+      for (const m of ["lasso", "pan", "crop"]) {
+        this.canvasEngine.setPenConfig({ toolMode: m });
+        const pm = this.canvasEngine.worldToScreen(350, 240);
+        await this.simulateTripleTapAtClient(pm.clientX, pm.clientY, { gapMs: 105, jitterPx: 5 });
+        await sleep(60);
+        if (!this.quickPopup.visible) allUniversal = false;
+        this.quickPopup.close();
+        await sleep(90);
+      }
+      // Also test 3-tap on outer gray left margin!
+      this.canvasEngine.setPenConfig({ toolMode: "draw" });
+      await this.simulateTripleTapAtClient(16, 260, { gapMs: 105, jitterPx: 3 });
+      await sleep(60);
+      const marginOk = this.quickPopup.visible && this.canvasEngine.strokes.length === baseCount;
+      this.quickPopup.close();
+      await sleep(100);
+      record("T5", "3x Universal (Lazo/Pan/Recorte/Margen)", allUniversal && marginOk, `herramientas=${allUniversal}, margenGris=${marginOk}`);
+
+      // T6: 3-Tap near Top-Left Inicio -> opens cleanly without clipping top bar (y >= 66)
+      const pTopLeft = this.canvasEngine.worldToScreen(90, 95);
+      await this.simulateTripleTapAtClient(pTopLeft.clientX, pTopLeft.clientY, { gapMs: 110, jitterPx: 5 });
+      await sleep(80);
+      const rTop = this.quickPopup.el.getBoundingClientRect();
+      const t6Ok = this.quickPopup.visible && rTop.top >= 64 && rTop.left >= 8;
+      record("T6", "3x en Esquina Inicio (arriba-izq)", t6Ok, `top=${Math.round(rTop.top)}px (>=64), isBelow=${this.quickPopup.openBelow}`);
+      this.quickPopup.close();
+      await sleep(120);
+
+      // T7: 3-Tap near Bottom-Right -> stays inside viewport with 0 overflow
+      const brX = Math.max(200, window.innerWidth - 140);
+      const brY = Math.max(260, window.innerHeight - 130);
+      await this.simulateTripleTapAtClient(brX, brY, { gapMs: 110, jitterPx: 5 });
+      await sleep(80);
+      const rBr = this.quickPopup.el.getBoundingClientRect();
+      const t7Ok = this.quickPopup.visible && rBr.right <= window.innerWidth - 4 && rBr.bottom <= window.innerHeight - 4;
+      record("T7", "3x en Esquina Inferior-Derecha", t7Ok, `rect=(${Math.round(rBr.left)},${Math.round(rBr.top)}..${Math.round(rBr.right)},${Math.round(rBr.bottom)})`);
+      this.quickPopup.close();
+      await sleep(120);
+
+      // T8: Anti-False-Positive Ellipsis ("...") -> 3 dots moving rightward +16px each MUST NOT open popup & MUST KEEP 3 dots!
+      this.canvasEngine.setPenConfig({ toolMode: "draw" });
+      const ell = this.canvasEngine.worldToScreen(260, 145);
+      await this.simulateRealTapAtClient(ell.clientX, ell.clientY, { durMs: 42, pointerId: 751 });
+      await sleep(110);
+      await this.simulateRealTapAtClient(ell.clientX + 16, ell.clientY, { durMs: 42, pointerId: 752 });
+      await sleep(110);
+      await this.simulateRealTapAtClient(ell.clientX + 32, ell.clientY, { durMs: 42, pointerId: 753 });
+      await sleep(80);
+      const t8Ok = !this.quickPopup.visible && this.canvasEngine.strokes.length === baseCount + 3;
+      record("T8", 'Anti-Falso-Positivo "..." (puntos suspensivos)', t8Ok, `popupCerrado=${!this.quickPopup.visible}, puntosConservados=${this.canvasEngine.strokes.length - baseCount}/3`);
+      await sleep(120);
+
+      // T9: Express 1-Tap Goma <-> Lápiz workflow from 3-Tap popup
+      const p9 = this.canvasEngine.worldToScreen(340, 320);
+      await this.simulateTripleTapAtClient(p9.clientX, p9.clientY, { gapMs: 105, jitterPx: 6 });
+      await sleep(80);
+      const toggleBtn1 = this.quickPopup.el.querySelector("[data-ex-toggle]");
+      if (toggleBtn1) toggleBtn1.click();
+      await sleep(80);
+      const switchedToEraser = !this.quickPopup.visible && this.canvasEngine.toolMode === "eraser-stroke";
+      await this.simulateTripleTapAtClient(p9.clientX, p9.clientY, { gapMs: 105, jitterPx: 6 });
+      await sleep(80);
+      const toggleBtn2 = this.quickPopup.el.querySelector("[data-ex-toggle]");
+      if (toggleBtn2) toggleBtn2.click();
+      await sleep(80);
+      const switchedBackToPen = !this.quickPopup.visible && this.canvasEngine.toolMode === "draw";
+      record("T9", "Flujo Express 1-Toque Lápiz ↔ Goma", switchedToEraser && switchedBackToPen, `aGoma=${switchedToEraser}, volverLapiz=${switchedBackToPen}`);
+
+      // Leave popup open cleanly at center-right so user can inspect the Express popup after benchmark!
+      const pEnd = this.canvasEngine.worldToScreen(420, 260);
+      await this.simulateTripleTapAtClient(pEnd.clientX, pEnd.clientY, { gapMs: 105, jitterPx: 5 });
+
+      const passed = results.filter((r) => r.pass).length;
+      return { passed, total: results.length, results };
+    } finally {
+      this.hideVisual();
+      this.running = false;
+    }
+  }
 }
 
 
@@ -8603,6 +9299,7 @@ async function runFull10MechanicsAudit({ simulator, canvasEngine, spenEngine, qu
 
 
 
+
 const RING_CIRC = 131.95;
 const LS_PROFILES_KEY = "spen_lab_pen_profiles_v2";
 const LS_FAVS_KEY = "spen_lab_favorites_v2";
@@ -8641,6 +9338,8 @@ class SPenNotesLabApp {
       paperOpacity: 1.0,
       showMarginLine: false,
       popupTriggerMode: "triple-tap",
+      tripleTapPreset: "balanced",
+      popupLayoutMode: "express",
       handedness: "right",
       lastPenId: "fountain",
     });
@@ -8710,14 +9409,24 @@ class SPenNotesLabApp {
         safeWriteJson(LS_SHEET_KEY, this.sheetPrefs);
         this.canvasEngine.setPaperConfig(patch);
       },
-      onUpdateTrigger: ({ popupTriggerMode, handedness }) => {
+      onUpdateTrigger: ({ popupTriggerMode, handedness, tripleTapPreset, popupLayoutMode }) => {
         if (popupTriggerMode) {
           this.canvasEngine.popupTriggerMode = popupTriggerMode;
           this.canvasEngine.hoverPopupEnabled = popupTriggerMode === "hover-2s";
           this.sheetPrefs.popupTriggerMode = popupTriggerMode;
           if (this.canvasEngine.cancelHoverDwell) this.canvasEngine.cancelHoverDwell();
-          const labels = { "triple-tap": "3 toques rápidos con el lápiz", "hover-2s": "Hover 2s sin tocar", off: "Solo menú superior" };
+          const labels = { "triple-tap": "3 toques universales (en todo)", "hover-2s": "Hover 2s sin tocar", off: "Solo menú superior" };
           this.showToast(`Ventana emergente: ${labels[popupTriggerMode] || popupTriggerMode}`);
+        }
+        if (tripleTapPreset) {
+          this.canvasEngine.tripleTapPreset = tripleTapPreset;
+          this.sheetPrefs.tripleTapPreset = tripleTapPreset;
+          const pLbl = { fast: "Rápido (620ms)", balanced: "Balanceado (840ms)", relaxed: "Relajado (1100ms)" };
+          this.showToast(`Ritmo 3 toques: ${pLbl[tripleTapPreset] || tripleTapPreset}`);
+        }
+        if (popupLayoutMode) {
+          this.sheetPrefs.popupLayoutMode = popupLayoutMode;
+          this.showToast(`Ventana 3 toques: ${popupLayoutMode === "express" ? "Express + Menú" : "Compacto"}`);
         }
         if (handedness) {
           this.spenEngine.setHandedness(handedness);
@@ -8735,6 +9444,7 @@ class SPenNotesLabApp {
         else if (act === "zoom-in") this.canvasEngine.setZoom(this.canvasEngine.camera.zoom * 1.25);
         else if (act === "zoom-out") this.canvasEngine.setZoom(this.canvasEngine.camera.zoom / 1.25);
         else if (act === "zoom-origin") this.canvasEngine.resetView();
+        else if (act === "run-3tap-sim") await this.runTripleTapSimTest();
         else if (act === "toggle-ruler") {
           const active = this.canvasEngine.ruler.toggle(this.canvasEngine.camera.x, this.canvasEngine.camera.y);
           this.canvasEngine.requestRender();
@@ -8772,6 +9482,7 @@ class SPenNotesLabApp {
       },
     });
     this.canvasEngine.popupTriggerMode = this.sheetPrefs.popupTriggerMode || "triple-tap";
+    this.canvasEngine.tripleTapPreset = this.sheetPrefs.tripleTapPreset || "balanced";
     this.canvasEngine.hoverPopupEnabled = this.canvasEngine.popupTriggerMode === "hover-2s";
     this.canvasEngine.hoverDwellMs = 2000;
 
@@ -8779,8 +9490,15 @@ class SPenNotesLabApp {
       await this.copyCaptureForAI(worldRect, "Recorte libre");
     };
 
-    // 4. Floating Popup (opened cleanly by 3 quick stylus taps in the same spot, right-click, or Space)
+    // 4. Floating Popup (Universal 3-Tap across ALL tools, Express + Menu)
     this.quickPopup = new HandSafeQuickPopup(this.menuCallbacks);
+
+    // 5. Real Animated Simulated S-Pen Engine (for live testing of 3-Tap Universal Mechanic!)
+    this.simulator = new SPenWritingSimulator({
+      canvasEngine: this.canvasEngine,
+      spenEngine: this.spenEngine,
+      quickPopup: this.quickPopup,
+    });
 
     this._bindGlobalControls();
     this.canvasEngine.setPaperConfig({
@@ -8894,6 +9612,8 @@ class SPenNotesLabApp {
       taper: this.canvasEngine.customParams.taper ?? prof.taperEnd ?? 0.4,
       opacity: this.canvasEngine.customParams.opacity ?? prof.opacity ?? 0.98,
       popupTriggerMode: this.canvasEngine.popupTriggerMode,
+      tripleTapPreset: this.canvasEngine.tripleTapPreset || "balanced",
+      popupLayoutMode: this.sheetPrefs.popupLayoutMode || "express",
       holdToSnap: this.canvasEngine.holdToSnap,
       handedness: this.spenEngine.handedness,
       zoom: this.canvasEngine.camera.zoom,
@@ -9037,21 +9757,59 @@ class SPenNotesLabApp {
       el.className = "tap-pulse-ring";
       document.body.appendChild(el);
     }
-    if (count === 3) {
-      el.hidden = true;
-      return;
-    }
-    el.textContent = `${count}/3`;
     el.style.left = `${Math.round(x)}px`;
     el.style.top = `${Math.round(y)}px`;
     el.hidden = false;
-    el.classList.remove("is-pop");
+    el.classList.remove("is-pop", "is-burst");
     void el.offsetWidth;
+    if (count === 3) {
+      el.textContent = "✓";
+      el.classList.add("is-burst");
+      if (this._tapPulseTimer) clearTimeout(this._tapPulseTimer);
+      this._tapPulseTimer = setTimeout(() => {
+        el.hidden = true;
+      }, 340);
+      return;
+    }
+    el.textContent = `${count}/3`;
     el.classList.add("is-pop");
     if (this._tapPulseTimer) clearTimeout(this._tapPulseTimer);
     this._tapPulseTimer = setTimeout(() => {
       el.hidden = true;
     }, 520);
+  }
+
+  async runTripleTapSimTest() {
+    this.closeTopDropdown();
+    this.showToast("▶ S-Pen Simulado probando 9 escenarios de 3 toques universales...");
+    const report = await this.simulator.runTripleTapBenchmark();
+    if (!report) return null;
+    this.latestTripleTapReport = report;
+
+    let card = document.getElementById("sim-3tap-report");
+    if (!card) {
+      card = document.createElement("aside");
+      card.id = "sim-3tap-report";
+      card.className = "sim-3tap-report";
+      document.body.appendChild(card);
+    }
+    card.hidden = false;
+    card.innerHTML = `
+      <div class="sim-3tap-head">
+        <strong>🧪 Auditoría S-Pen · 3 Toques Universales (${report.passed}/${report.total})</strong>
+        <button type="button" class="mini-icon-btn" id="btn-close-3tap-report" title="Cerrar">✕</button>
+      </div>
+      <ul class="sim-3tap-list">
+        ${report.results
+          .map(
+            (r) => `<li class="${r.pass ? "is-pass" : "is-fail"}"><span>${r.pass ? "✓" : "✕"} <b>${r.id}</b> ${r.name}</span><small>${r.detail}</small></li>`
+          )
+          .join("")}
+      </ul>`;
+    const closeBtn = card.querySelector("#btn-close-3tap-report");
+    if (closeBtn) closeBtn.addEventListener("click", () => { card.hidden = true; });
+    this.showToast(`✓ Test S-Pen 3-Toques: ${report.passed}/${report.total} pruebas aprobadas`);
+    return report;
   }
 
   resetBlankSheet() {

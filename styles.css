@@ -2806,3 +2806,46 @@ body {
   font-size: 9.5px;
   opacity: 0.85;
 }
+
+.qp2-ver-tag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--teal);
+  background: var(--teal-soft);
+  padding: 1px 6px;
+  border-radius: 999px;
+  margin-left: 4px;
+}
+
+.tap-debug-hud {
+  position: fixed;
+  right: 16px;
+  bottom: 18px;
+  z-index: 84;
+  width: min(350px, calc(100vw - 32px));
+  padding: 9px 11px;
+  border-radius: 13px;
+  background: rgba(15, 23, 42, 0.92);
+  color: #f8fafc;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.25);
+}
+
+.tap-debug-hud .sim-3tap-head {
+  color: #f8fafc;
+}
+
+.tap-debug-hud .mini-icon-btn {
+  color: #cbd5e1;
+}
+
+.tap-debug-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-height: 150px;
+  overflow-y: auto;
+  color: #99f6e4;
+}

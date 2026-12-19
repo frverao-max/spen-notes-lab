@@ -4,9 +4,9 @@
  * + Sin "Tachar para borrar" + Copia HD Auto-Encuadre para IA
  */
 
-import { StylusPhysicsEngine } from "./mecanicas/01-spen-fisica/spen-physics-engine.mjs?v=9";
-import { InfiniteVectorCanvas } from "./mecanicas/02-hoja-infinita/infinite-canvas.mjs?v=9";
-import { DEFAULT_FAVORITE_PRESETS, SEMANTIC_COLORS, getPenProfile } from "./mecanicas/03-motor-lapices/pen-engine.mjs?v=9";
+import { StylusPhysicsEngine } from "./mecanicas/01-spen-fisica/spen-physics-engine.mjs?v=10";
+import { InfiniteVectorCanvas } from "./mecanicas/02-hoja-infinita/infinite-canvas.mjs?v=10";
+import { DEFAULT_FAVORITE_PRESETS, SEMANTIC_COLORS, getPenProfile } from "./mecanicas/03-motor-lapices/pen-engine.mjs?v=10";
 import {
   HandSafeQuickPopup,
   bindDropdownPanelEvents,
@@ -15,14 +15,14 @@ import {
   renderEraserIllustrationSvg,
   renderPenIllustrationSvg,
   syncLiveSliderReadouts,
-} from "./mecanicas/04-popup-rapido-spen/hand-safe-popup.mjs?v=9";
+} from "./mecanicas/04-popup-rapido-spen/hand-safe-popup.mjs?v=10";
 import {
   LabNotebookStore,
   analyzeInkForAI,
   copyDataUrlToClipboard,
   renderVectorCropToDataUrl,
-} from "./mecanicas/05-recorte-ia-export/ai-ink-bridge.mjs?v=9";
-import { SPenWritingSimulator } from "./mecanicas/06-simulador-spen/spen-writing-simulator.mjs?v=9";
+} from "./mecanicas/05-recorte-ia-export/ai-ink-bridge.mjs?v=10";
+import { SPenWritingSimulator } from "./mecanicas/06-simulador-spen/spen-writing-simulator.mjs?v=10";
 
 const RING_CIRC = 131.95;
 const LS_PROFILES_KEY = "spen_lab_pen_profiles_v2";
@@ -51,6 +51,8 @@ class SPenNotesLabApp {
     this._saveTimer = null;
     this.topOpenTab = null; // null | "pens" | "eraser" | "size" | "colors" | "shapes" | "sheet"
     this.activeFavId = null;
+    this.tapDebugEnabled = false;
+    this.tapDebugLog = [];
 
     // Memoria persistente por lápiz (jamás se resetea al cambiar entre lápices!) + Favoritos guardados + Hoja
     this.penProfiles = safeReadJson(LS_PROFILES_KEY, {});
@@ -145,7 +147,7 @@ class SPenNotesLabApp {
         if (tripleTapPreset) {
           this.canvasEngine.tripleTapPreset = tripleTapPreset;
           this.sheetPrefs.tripleTapPreset = tripleTapPreset;
-          const pLbl = { fast: "Rápido (620ms)", balanced: "Balanceado (840ms)", relaxed: "Relajado (1100ms)" };
+          const pLbl = { fast: "Rápido (920ms)", balanced: "Balanceado (1380ms)", relaxed: "Relajado (1900ms)" };
           this.showToast(`Ritmo 3 toques: ${pLbl[tripleTapPreset] || tripleTapPreset}`);
         }
         if (popupLayoutMode) {
@@ -169,7 +171,11 @@ class SPenNotesLabApp {
         else if (act === "zoom-out") this.canvasEngine.setZoom(this.canvasEngine.camera.zoom / 1.25);
         else if (act === "zoom-origin") this.canvasEngine.resetView();
         else if (act === "run-3tap-sim") await this.runTripleTapSimTest();
-        else if (act === "toggle-ruler") {
+        else if (act === "toggle-tap-debug") {
+          this.tapDebugEnabled = Boolean(val);
+          this.renderTapDebugHud();
+          this.syncMenusState();
+        } else if (act === "toggle-ruler") {
           const active = this.canvasEngine.ruler.toggle(this.canvasEngine.camera.x, this.canvasEngine.camera.y);
           this.canvasEngine.requestRender();
           this.syncMenusState();
@@ -200,6 +206,7 @@ class SPenNotesLabApp {
       },
       onHoverDwell: (d) => this.updateAirViewRing(d),
       onTapProgress: (info) => this.showTapPulse(info),
+      onTapDebug: (ev) => this.recordTapDebug(ev),
       isPopupOpen: () => Boolean((this.quickPopup && this.quickPopup.visible) || this.topOpenTab !== null),
       onTelemetry: (t) => {
         if (t.palmRejected) this.showToast(`✋ Palma rechazada (${t.reason})`);
@@ -338,6 +345,7 @@ class SPenNotesLabApp {
       popupTriggerMode: this.canvasEngine.popupTriggerMode,
       tripleTapPreset: this.canvasEngine.tripleTapPreset || "balanced",
       popupLayoutMode: this.sheetPrefs.popupLayoutMode || "express",
+      tapDebugEnabled: this.tapDebugEnabled,
       holdToSnap: this.canvasEngine.holdToSnap,
       handedness: this.spenEngine.handedness,
       zoom: this.canvasEngine.camera.zoom,
@@ -534,6 +542,53 @@ class SPenNotesLabApp {
     if (closeBtn) closeBtn.addEventListener("click", () => { card.hidden = true; });
     this.showToast(`✓ Test S-Pen 3-Toques: ${report.passed}/${report.total} pruebas aprobadas`);
     return report;
+  }
+
+  recordTapDebug(ev) {
+    const line = `[${ev.toolMode}|${ev.pointerType || "?"}] ${ev.status}${ev.dur != null ? ` (${ev.dur}ms, ${ev.moveDist ?? 0}px)` : ""}`;
+    this.tapDebugLog.unshift(line);
+    if (this.tapDebugLog.length > 8) this.tapDebugLog.length = 8;
+    if (this.tapDebugEnabled) this.renderTapDebugHud();
+  }
+
+  renderTapDebugHud() {
+    let hud = document.getElementById("tap-debug-hud");
+    if (!this.tapDebugEnabled) {
+      if (hud) hud.hidden = true;
+      return;
+    }
+    if (!hud) {
+      hud = document.createElement("aside");
+      hud.id = "tap-debug-hud";
+      hud.className = "tap-debug-hud";
+      document.body.appendChild(hud);
+    }
+    hud.hidden = false;
+    hud.innerHTML = `
+      <div class="sim-3tap-head">
+        <strong>🔬 Diagnóstico 3x (v10 · ${this.canvasEngine.toolMode})</strong>
+        <div class="qp2-head-actions">
+          <button type="button" class="qp2-mini-pill is-save" id="btn-copy-tap-log">📋 Copiar log</button>
+          <button type="button" class="mini-icon-btn" id="btn-close-tap-hud">✕</button>
+        </div>
+      </div>
+      <div class="tap-debug-lines">
+        ${this.tapDebugLog.length === 0 ? "<span>Toca 3 veces la pantalla en Goma o Formas para ver cada evento en vivo...</span>" : this.tapDebugLog.map((l) => `<div>${l}</div>`).join("")}
+      </div>`;
+    hud.querySelector("#btn-copy-tap-log")?.addEventListener("click", async () => {
+      const txt = `S-Pen Lab v10 | tool=${this.canvasEngine.toolMode} | preset=${this.canvasEngine.tripleTapPreset}\n` + this.tapDebugLog.join("\n");
+      try {
+        await navigator.clipboard.writeText(txt);
+        this.showToast("📋 Log de toques copiado — pégalo en el chat");
+      } catch {
+        this.showToast("Log listo en pantalla");
+      }
+    });
+    hud.querySelector("#btn-close-tap-hud")?.addEventListener("click", () => {
+      this.tapDebugEnabled = false;
+      hud.hidden = true;
+      this.syncMenusState();
+    });
   }
 
   resetBlankSheet() {

@@ -763,9 +763,59 @@ export class SPenWritingSimulator {
       const switchedBackToPen = !this.quickPopup.visible && this.canvasEngine.toolMode === "draw";
       record("T9", "Flujo Express 1-Toque Lápiz ↔ Goma", switchedToEraser && switchedBackToPen, `aGoma=${switchedToEraser}, volverLapiz=${switchedBackToPen}`);
 
+      // T10: Real-Hardware Stress Test — Palma apoyada en pantalla + 3 compresiones firmes (280ms, 14px slip) en GOMA y en FORMAS!
+      const sendPalmTouch = (pid) => {
+        const pEv = new PointerEvent("pointerdown", {
+          bubbles: true,
+          cancelable: true,
+          pointerId: pid,
+          pointerType: "touch",
+          width: 62,
+          height: 52,
+          clientX: 600,
+          clientY: 480,
+          button: 0,
+          buttons: 1,
+        });
+        this.canvasEngine.canvas.dispatchEvent(pEv);
+      };
+
+      // T10a: Goma + palma entre toques + compresión firme (260ms, 12px)
+      this.canvasEngine.setPenConfig({ toolMode: "eraser-stroke" });
+      const p10a = this.canvasEngine.worldToScreen(220, 260);
+      await this.simulateRealTapAtClient(p10a.clientX, p10a.clientY, { durMs: 260, slipX: 10, slipY: 4, pointerId: 801 });
+      sendPalmTouch(910);
+      await sleep(240);
+      await this.simulateRealTapAtClient(p10a.clientX + 12, p10a.clientY - 5, { durMs: 270, slipX: -9, slipY: 6, pointerId: 802 });
+      sendPalmTouch(911);
+      await sleep(240);
+      await this.simulateRealTapAtClient(p10a.clientX - 6, p10a.clientY + 10, { durMs: 250, slipX: 8, slipY: -6, pointerId: 803 });
+      await sleep(80);
+      const t10Goma = this.quickPopup.visible;
+      this.quickPopup.close();
+      await sleep(110);
+
+      // T10b: Formas (Caja) + palma entre toques + compresión firme (260ms, 12px)
+      this.canvasEngine.setPenConfig({ toolMode: "shape", shapeType: "rect" });
+      const p10b = this.canvasEngine.worldToScreen(280, 260);
+      await this.simulateRealTapAtClient(p10b.clientX, p10b.clientY, { durMs: 260, slipX: 11, slipY: -5, pointerId: 804 });
+      sendPalmTouch(912);
+      await sleep(250);
+      await this.simulateRealTapAtClient(p10b.clientX + 10, p10b.clientY + 8, { durMs: 270, slipX: -8, slipY: 5, pointerId: 805 });
+      sendPalmTouch(913);
+      await sleep(250);
+      await this.simulateRealTapAtClient(p10b.clientX - 8, p10b.clientY - 4, { durMs: 250, slipX: 7, slipY: 6, pointerId: 806 });
+      await sleep(80);
+      const t10Formas = this.quickPopup.visible;
+      this.quickPopup.close();
+      await sleep(110);
+
+      record("T10", "Palma apoyada + 3 compresiones firmes (Goma y Formas)", t10Goma && t10Formas, `gomaConPalma=${t10Goma}, formasConPalma=${t10Formas}`);
+
       // Leave popup open cleanly at center-right so user can inspect the Express popup after benchmark!
+      this.canvasEngine.setPenConfig({ toolMode: "draw" });
       const pEnd = this.canvasEngine.worldToScreen(420, 260);
-      await this.simulateTripleTapAtClient(pEnd.clientX, pEnd.clientY, { gapMs: 105, jitterPx: 5 });
+      await this.simulateTripleTapAtClient(pEnd.clientX, pEnd.clientY, { gapMs: 115, jitterPx: 6 });
 
       const passed = results.filter((r) => r.pass).length;
       return { passed, total: results.length, results };

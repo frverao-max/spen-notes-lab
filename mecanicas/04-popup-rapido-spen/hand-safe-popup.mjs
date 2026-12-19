@@ -7,7 +7,7 @@
  * - Modo Hover 2s opcional desde Hoja ▾
  */
 
-import { PEN_CATALOG, SEMANTIC_COLORS, getPenProfile } from "../03-motor-lapices/pen-engine.mjs?v=9";
+import { PEN_CATALOG, SEMANTIC_COLORS, getPenProfile } from "../03-motor-lapices/pen-engine.mjs?v=10";
 
 const VISUAL_META = {
   "graphite-fine": { kind: "pencil", body: "#d6b27c", tip: "#8b929e", tag: "2H" },
@@ -340,8 +340,8 @@ export function buildDropdownPanelHtml(tab, st) {
     return `
       <div class="qp2-dropdown qp2-dropdown-sheet">
         <div class="qp2-dd-head">
-          <strong>Hoja Infinita (→ ∞ · ↓ ∞)</strong>
-          <span>Límite fijo Izq. y Sup.</span>
+          <strong>Hoja Infinita (→ ∞ · ↓ ∞) <small class="qp2-ver-tag">v10</small></strong>
+          <label class="qp2-inline-chk"><input data-chk="tap-debug" type="checkbox" ${st.tapDebugEnabled ? "checked" : ""} /> 🔬 Ver toques</label>
         </div>
         <div class="qp2-paper-grid qp2-paper-grid-7">
           ${PAPER_ITEMS.map((p) => `<button type="button" class="qp2-paper-pill ${st.paperId === p.id ? "is-selected" : ""}" data-pick-paper="${p.id}">${p.label}</button>`).join("")}
@@ -516,6 +516,13 @@ export function bindDropdownPanelEvents(container, cb = {}, onAutoClose = null, 
   if (marginChk) {
     marginChk.addEventListener("change", (e) => {
       if (cb.onUpdatePaperConfig) cb.onUpdatePaperConfig({ showMarginLine: e.target.checked });
+    });
+  }
+
+  const tapDbgChk = container.querySelector('[data-chk="tap-debug"]');
+  if (tapDbgChk) {
+    tapDbgChk.addEventListener("change", (e) => {
+      if (cb.onAction) cb.onAction("toggle-tap-debug", e.target.checked);
     });
   }
 

@@ -21,10 +21,10 @@ import {
   getSemanticRoleForColor,
   renderVectorStroke,
   smoothWorldPoints,
-} from "../03-motor-lapices/pen-engine.mjs?v=9";
-import { isStylusBarrelPressed } from "../01-spen-fisica/spen-physics-engine.mjs?v=9";
-import { StudyTapeManager, LaserPointerManager } from "../08-cinta-estudio-y-laser/study-tools.mjs?v=9";
-import { PrecisionRuler } from "../09-regla-y-precision-concepts/precision-ruler.mjs?v=9";
+} from "../03-motor-lapices/pen-engine.mjs?v=10";
+import { isStylusBarrelPressed } from "../01-spen-fisica/spen-physics-engine.mjs?v=10";
+import { StudyTapeManager, LaserPointerManager } from "../08-cinta-estudio-y-laser/study-tools.mjs?v=10";
+import { PrecisionRuler } from "../09-regla-y-precision-concepts/precision-ruler.mjs?v=10";
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 
@@ -32,29 +32,29 @@ export const TRIPLE_TAP_PRESETS = {
   fast: {
     id: "fast",
     label: "Rápido",
-    windowMs: 620,
-    maxGapMs: 320,
-    maxTapDurMs: 220,
-    maxSlipPx: 11,
-    clusterRadiusPx: 30,
+    windowMs: 920,
+    maxGapMs: 460,
+    maxTapDurMs: 320,
+    maxSlipPx: 18,
+    clusterRadiusPx: 42,
   },
   balanced: {
     id: "balanced",
     label: "Balanceado",
-    windowMs: 840,
-    maxGapMs: 420,
-    maxTapDurMs: 260,
-    maxSlipPx: 14,
-    clusterRadiusPx: 36,
+    windowMs: 1380,
+    maxGapMs: 680,
+    maxTapDurMs: 440,
+    maxSlipPx: 24,
+    clusterRadiusPx: 54,
   },
   relaxed: {
     id: "relaxed",
     label: "Relajado",
-    windowMs: 1100,
-    maxGapMs: 560,
-    maxTapDurMs: 320,
-    maxSlipPx: 18,
-    clusterRadiusPx: 44,
+    windowMs: 1900,
+    maxGapMs: 920,
+    maxTapDurMs: 580,
+    maxSlipPx: 32,
+    clusterRadiusPx: 66,
   },
 };
 
@@ -71,7 +71,7 @@ export const PAPER_BACKGROUNDS = [
 export class InfiniteVectorCanvas {
   constructor(
     canvasEl,
-    { spenEngine, onStrokeAdded, onStateChange, onQuickPopupRequest, onTelemetry, onTapeToggled, onHoverDwell, onTapProgress, isPopupOpen } = {}
+    { spenEngine, onStrokeAdded, onStateChange, onQuickPopupRequest, onTelemetry, onTapeToggled, onHoverDwell, onTapProgress, onTapDebug, isPopupOpen } = {}
   ) {
     this.canvas = canvasEl;
     this.ctx = canvasEl.getContext("2d", { alpha: false, desynchronized: true });
@@ -83,6 +83,7 @@ export class InfiniteVectorCanvas {
     this.onTapeToggled = onTapeToggled || null;
     this.onHoverDwell = onHoverDwell || null;
     this.onTapProgress = onTapProgress || null;
+    this.onTapDebug = onTapDebug || null;
     this.isPopupOpen = isPopupOpen || (() => false);
 
     // Hoja con límite fijo en Izquierda (x = 0) y Superior (y = 0) -> Infinita hacia Derecha (+X) y Abajo (+Y)
@@ -135,7 +136,7 @@ export class InfiniteVectorCanvas {
     this._hoverStart = 0;
     this._hoverCooldownOrigin = null;
     this._tapHistory = [];
-    this._universalTapDown = null;
+    this._tapDownByPointer = new Map();
     this._tripleTapStats = { triggered: 0, ellipsisBlocked: 0, sideEffectsReverted: 0 };
 
     // Reverse-Engineered Pro Mechanics (M08 + M09)
@@ -748,7 +749,7 @@ export class InfiniteVectorCanvas {
       this._panStart = null;
       this._tapeDown = null;
       this._rulerPointerId = null;
-      this._universalTapDown = null;
+      this._tapDownByPointer.clear();
       this._tapHistory = [];
     };
 
@@ -880,29 +881,52 @@ export class InfiniteVectorCanvas {
     this.canvas.addEventListener("pointerleave", cancelHoverDwell);
 
     const resetUniversalTap = () => {
-      this._universalTapDown = null;
+      this._tapDownByPointer.clear();
       this._tapHistory = [];
+    };
+
+    const emitTapDebug = (status, info = {}) => {
+      if (!this.onTapDebug) return;
+      this.onTapDebug({
+        ts: Date.now(),
+        status,
+        toolMode: this.toolMode,
+        ...info,
+      });
     };
 
     const getTripleTapCfg = () => TRIPLE_TAP_PRESETS[this.tripleTapPreset] || TRIPLE_TAP_PRESETS.balanced;
 
     const evaluateUniversalTripleTap = (e, createdStrokeId = null) => {
-      const tapDown = this._universalTapDown;
-      if (!tapDown || tapDown.pointerId !== e.pointerId) return false;
-      this._universalTapDown = null;
+      const tapDown = this._tapDownByPointer.get(e.pointerId);
+      if (!tapDown) return false;
+      this._tapDownByPointer.delete(e.pointerId);
 
-      if (this.popupTriggerMode !== "triple-tap" || this._inMultiTouchGesture) {
+      if (this.popupTriggerMode !== "triple-tap") {
         this._tapHistory = [];
+        emitTapDebug("modo-apagado", { pointerType: tapDown.pointerType });
+        return false;
+      }
+
+      if (this._inMultiTouchGesture) {
+        this._tapHistory = [];
+        emitTapDebug("multitoque", { pointerType: tapDown.pointerType });
         return false;
       }
 
       const cfg = getTripleTapCfg();
       const now = performance.now();
-      const dur = now - tapDown.t;
-      const moveDist = Math.max(tapDown.maxMove, Math.hypot(e.clientX - tapDown.x, e.clientY - tapDown.y));
+      const dur = Math.round(now - tapDown.t);
+      const moveDist = Math.round(Math.max(tapDown.maxMove, Math.hypot(e.clientX - tapDown.x, e.clientY - tapDown.y)));
 
-      if (dur > cfg.maxTapDurMs || moveDist > cfg.maxSlipPx) {
+      if (dur > cfg.maxTapDurMs) {
         this._tapHistory = [];
+        emitTapDebug(`descartado-largo (${dur}ms > ${cfg.maxTapDurMs}ms)`, { pointerType: tapDown.pointerType, dur, moveDist });
+        return false;
+      }
+      if (moveDist > cfg.maxSlipPx) {
+        this._tapHistory = [];
+        emitTapDebug(`descartado-arrastre (${moveDist}px > ${cfg.maxSlipPx}px)`, { pointerType: tapDown.pointerType, dur, moveDist });
         return false;
       }
 
@@ -922,10 +946,11 @@ export class InfiniteVectorCanvas {
         strokeId: createdStrokeId,
         undoLenBefore: tapDown.undoLenBefore,
         toolMode: tapDown.toolMode,
+        pointerType: tapDown.pointerType,
       });
 
-      // Guard anti-falso-positivo: puntos suspensivos "..." (3 puntos avanzando linealmente en la misma dirección)
-      if (this._tapHistory.length >= 3) {
+      // Guard anti-falso-positivo: puntos suspensivos "..." (solo cuando está dibujando tinta, 3 puntos avanzando en línea recta)
+      if (this._tapHistory.length >= 3 && tapDown.toolMode === "draw") {
         const [t1, t2, t3] = this._tapHistory.slice(-3);
         const v1x = t2.x - t1.x;
         const v1y = t2.y - t1.y;
@@ -934,21 +959,28 @@ export class InfiniteVectorCanvas {
         const d1 = Math.hypot(v1x, v1y);
         const d2 = Math.hypot(v2x, v2y);
         const d13 = Math.hypot(t3.x - t1.x, t3.y - t1.y);
-        if (d1 >= 9 && d2 >= 9 && d13 >= 20) {
+        if (d1 >= 10 && d2 >= 10 && d13 >= 24) {
           const cos = (v1x * v2x + v1y * v2y) / (d1 * d2);
-          if (cos > 0.72) {
+          if (cos > 0.78) {
             // Es un "..." o línea punteada deliberada -> conservar tinta y NO abrir popup!
             this._tapHistory = [];
             this._tripleTapStats.ellipsisBlocked++;
+            emitTapDebug('puntos-suspensivos "..." conservados', { pointerType: tapDown.pointerType, dur, moveDist });
             return false;
           }
         }
       }
 
-      // Feedback táctil sutil en el toque 2/3 (solo si es compacto y no un paso largo)
+      if (this._tapHistory.length === 1) {
+        emitTapDebug("toque 1/3", { pointerType: tapDown.pointerType, dur, moveDist });
+        return false;
+      }
+
+      // Feedback táctil sutil en el toque 2/3
       if (this._tapHistory.length === 2) {
+        emitTapDebug("toque 2/3", { pointerType: tapDown.pointerType, dur, moveDist });
         const [t1, t2] = this._tapHistory;
-        if (Math.hypot(t2.x - t1.x, t2.y - t1.y) <= Math.min(26, cfg.clusterRadiusPx * 0.75) && this.onTapProgress) {
+        if (Math.hypot(t2.x - t1.x, t2.y - t1.y) <= Math.min(34, cfg.clusterRadiusPx * 0.85) && this.onTapProgress) {
           this.onTapProgress({ count: 2, x: tapDown.x, y: tapDown.y });
         }
         return false;
@@ -991,6 +1023,7 @@ export class InfiniteVectorCanvas {
         this._tripleTapStats.triggered++;
         this._emitState();
         this.requestRender();
+        emitTapDebug("✓ 3/3 POPUP ABIERTO", { pointerType: tapDown.pointerType, dur, moveDist, reverted });
         if (this.onTapProgress) this.onTapProgress({ count: 3, x: tapDown.x, y: tapDown.y });
         if (this.onQuickPopupRequest) this.onQuickPopupRequest(tapDown.x, tapDown.y, "triple-tap");
         return true;
@@ -999,20 +1032,36 @@ export class InfiniteVectorCanvas {
       return false;
     };
 
+    const safeCapture = (e) => {
+      if (e.pointerType !== "touch") {
+        try { this.canvas.setPointerCapture(e.pointerId); } catch {}
+      }
+    };
+
     this.canvas.addEventListener("pointerdown", (e) => {
       cancelHoverDwell();
       this._hoverCooldownOrigin = { x: e.clientX, y: e.clientY };
+
+      // CRÍTICO: Notificar actividad S-Pen en TODOS los modos (Goma, Formas, Lazo, Pan, Recorte, Lápiz!)
+      // para que PalmRejectionGuard proteja siempre contra la palma apoyada en la pantalla!
+      const isPen = e.pointerType === "pen";
+      if (isPen && this.spenEngine?.palmGuard) {
+        this.spenEngine.palmGuard.notePenActivity(e.pointerId, true, e.timeStamp || performance.now());
+      }
+
       // If floating popup is open, tapping outside dismisses it cleanly (no stray ink dot!)
       if (this.isPopupOpen()) {
         resetUniversalTap();
         return;
       }
+
       // 1. Multi-touch pinch-zoom & Palm rejection on touch events
       if (e.pointerType === "touch") {
         if (this.spenEngine) {
           const palm = this.spenEngine.checkPalmRejection(e);
           if (palm.reject) {
-            resetUniversalTap();
+            // NUNCA borrar _tapHistory del S-Pen cuando la palma apoyada es rechazada!
+            emitTapDebug(`palma-ignorada (${palm.reason})`, { pointerType: "touch" });
             if (this.onTelemetry) this.onTelemetry({ palmRejected: true, reason: palm.reason });
             return;
           }
@@ -1035,7 +1084,6 @@ export class InfiniteVectorCanvas {
       }
 
       // 2. S-Pen barrel button handling
-      const isPen = e.pointerType === "pen";
       const barrel = isPen ? isStylusBarrelPressed(e, e.button) : (e.button === 2);
       if (barrel) {
         resetUniversalTap();
@@ -1045,7 +1093,7 @@ export class InfiniteVectorCanvas {
         }
         if (this.barrelAction === "pan") {
           this._panStart = { pointerId: e.pointerId, sx: e.clientX, sy: e.clientY, camX: this.camera.x, camY: this.camera.y };
-          try { this.canvas.setPointerCapture(e.pointerId); } catch {}
+          safeCapture(e);
           return;
         }
         if (this.barrelAction === "eraser") {
@@ -1053,9 +1101,9 @@ export class InfiniteVectorCanvas {
         }
       }
 
-      // Registro universal de candidato a 3 toques (aplica a TODOS los modos: Lápiz, Goma, Formas, Lazo, Pan, Recorte, margen!)
+      // Registro universal por pointerId (inmune a palma/toques secundarios y válido en TODOS los modos!)
       if (e.button === 0 || isPen || e.pointerType === "touch") {
-        this._universalTapDown = {
+        this._tapDownByPointer.set(e.pointerId, {
           pointerId: e.pointerId,
           x: e.clientX,
           y: e.clientY,
@@ -1064,7 +1112,7 @@ export class InfiniteVectorCanvas {
           undoLenBefore: this.undoStack.length,
           toolMode: this.toolMode,
           pointerType: e.pointerType,
-        };
+        });
       }
 
       if (e.pointerType === "touch" && this.penOnlyDraw) {
@@ -1076,7 +1124,7 @@ export class InfiniteVectorCanvas {
       if (e.button === 1 || this.toolMode === "pan") {
         if (e.button === 1) resetUniversalTap();
         this._panStart = { pointerId: e.pointerId, sx: e.clientX, sy: e.clientY, camX: this.camera.x, camY: this.camera.y };
-        try { this.canvas.setPointerCapture(e.pointerId); } catch {}
+        safeCapture(e);
         return;
       }
 
@@ -1088,7 +1136,7 @@ export class InfiniteVectorCanvas {
           resetUniversalTap();
           this.ruler.beginInteraction(rHit, w.x, w.y);
           this._rulerPointerId = e.pointerId;
-          try { this.canvas.setPointerCapture(e.pointerId); } catch {}
+          safeCapture(e);
           this.requestRender();
           return;
         }
@@ -1098,7 +1146,7 @@ export class InfiniteVectorCanvas {
       if (this.toolMode === "tape") {
         const w = this.screenToWorld(e.clientX, e.clientY);
         this._tapeDown = { pointerId: e.pointerId, wx: w.x, wy: w.y, moved: false };
-        try { this.canvas.setPointerCapture(e.pointerId); } catch {}
+        safeCapture(e);
         return;
       }
 
@@ -1107,7 +1155,7 @@ export class InfiniteVectorCanvas {
         const w = this.screenToWorld(e.clientX, e.clientY);
         this.laser.begin(w.x, w.y);
         activeDrawPointerId = e.pointerId;
-        try { this.canvas.setPointerCapture(e.pointerId); } catch {}
+        safeCapture(e);
         this.requestRender();
         return;
       }
@@ -1118,7 +1166,7 @@ export class InfiniteVectorCanvas {
         this.cropDragStart = { x: w.x, y: w.y };
         this.cropRectWorld = { x: w.x, y: w.y, w: 0, h: 0 };
         activeDrawPointerId = e.pointerId;
-        try { this.canvas.setPointerCapture(e.pointerId); } catch {}
+        safeCapture(e);
         this.requestRender();
         return;
       }
@@ -1138,7 +1186,7 @@ export class InfiniteVectorCanvas {
           this.lassoPoints = [{ x: w.x, y: w.y }];
         }
         activeDrawPointerId = e.pointerId;
-        try { this.canvas.setPointerCapture(e.pointerId); } catch {}
+        safeCapture(e);
         this.requestRender();
         return;
       }
@@ -1149,20 +1197,18 @@ export class InfiniteVectorCanvas {
         this._erasingPushedUndo = false;
         const w = this.screenToWorld(e.clientX, e.clientY);
         this.eraseAtWorld(w.x, w.y);
-        try { this.canvas.setPointerCapture(e.pointerId); } catch {}
+        safeCapture(e);
         return;
       }
 
       // 6. Standard Drawing / Shape with OneEuroFilter2D & 4096-Level Samsung Pressure
       // Si el toque cae fuera del límite izquierdo o superior (en el margen gris), no ensucia la hoja
-      // (pero _universalTapDown sigue activo para permitir 3 toques también desde el margen!)
+      // (pero _tapDownByPointer sigue activo para permitir 3 toques también desde el margen!)
       const wProbe = this.screenToWorld(e.clientX, e.clientY);
       if (wProbe.x < -2 || wProbe.y < -2) return;
 
       activeDrawPointerId = e.pointerId;
-      if (e.pointerType !== "touch") {
-        try { this.canvas.setPointerCapture(e.pointerId); } catch {}
-      }
+      safeCapture(e);
 
       let cx = e.clientX;
       let cy = e.clientY;
@@ -1198,10 +1244,16 @@ export class InfiniteVectorCanvas {
     });
 
     this.canvas.addEventListener("pointermove", (e) => {
-      if (this._universalTapDown && this._universalTapDown.pointerId === e.pointerId) {
-        this._universalTapDown.maxMove = Math.max(
-          this._universalTapDown.maxMove,
-          Math.hypot(e.clientX - this._universalTapDown.x, e.clientY - this._universalTapDown.y)
+      if (e.pointerType === "pen" && this.spenEngine?.palmGuard) {
+        const isDown = (e.buttons || 0) > 0 || (e.pressure || 0) > 0.01;
+        this.spenEngine.palmGuard.notePenActivity(e.pointerId, isDown, e.timeStamp || performance.now());
+      }
+
+      const trackedTap = this._tapDownByPointer.get(e.pointerId);
+      if (trackedTap) {
+        trackedTap.maxMove = Math.max(
+          trackedTap.maxMove,
+          Math.hypot(e.clientX - trackedTap.x, e.clientY - trackedTap.y)
         );
       }
 
@@ -1392,6 +1444,10 @@ export class InfiniteVectorCanvas {
     });
 
     const endPointer = (e) => {
+      if (e.pointerType === "pen" && this.spenEngine?.palmGuard) {
+        this.spenEngine.palmGuard.releasePen(e.pointerId, e.timeStamp || performance.now());
+      }
+
       // Touch gesture release (pinch-zoom cleanup + 2-finger tap = undo, 3-finger tap = redo)
       if (e.pointerType === "touch") {
         this._activeTouches.delete(e.pointerId);

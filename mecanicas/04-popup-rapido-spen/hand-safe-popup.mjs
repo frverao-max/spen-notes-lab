@@ -1,14 +1,14 @@
 /**
  * Mecánica 04 — Ventana Emergente Rectangular Hover 2s (Air View) + Lápices y Goma Visuales Reales
  *
- * - Activada dejando el S-Pen (o cursor) quieto 2s en el aire SIN tocar pantalla (también clic derecho / Espacio)
- * - Rectángulo horizontal limpio con desplegables (Opción A) o Estuche 2-en-1 con 3 puntas asomando (Opción B)
- * - Ilustraciones SVG realistas de los 9 lápices/tintas y de la goma bicapa (sin pills de texto genéricas)
- * - Totalmente personalizable desde la Barra Derecha (qué desplegables mostrar, Opción A/B, tiempo 1.0/1.5/2.0s)
+ * - Activada dejando el S-Pen (o cursor) quieto 2s en el aire SIN tocar pantalla (o botón ⚡ Ventana / clic derecho / Espacio)
+ * - Rectángulo horizontal limpio con desplegables: Lápices ▾ | Goma ▾ | Grosor ▾ | Colores ▾ | Formas ▾ | Hoja ▾
+ * - Sin ninguna barra lateral: toda la personalización de tu Pluma Perfecta, Plantilla Infinita y Hover vive aquí dentro
+ * - Ilustraciones SVG realistas de los 9 lápices/tintas y de la goma bicapa
  * - Posicionamiento anti-oclusión de mano (0 px² bajo la mano diestra o zurda)
  */
 
-import { PEN_CATALOG, SEMANTIC_COLORS, getPenProfile } from "../03-motor-lapices/pen-engine.mjs?v=3";
+import { PEN_CATALOG, SEMANTIC_COLORS, getPenProfile } from "../03-motor-lapices/pen-engine.mjs?v=4";
 
 const VISUAL_META = {
   "graphite-fine": { kind: "pencil", body: "#d6b27c", tip: "#8b929e", tag: "2H" },
@@ -22,9 +22,6 @@ const VISUAL_META = {
   highlighter: { kind: "highlighter", body: "#fde047", tip: "#facc15", tag: "Dest." },
 };
 
-/**
- * Ilustración SVG realista de cada lápiz/pluma/grafito/destacador por su punta real.
- */
 export function renderPenIllustrationSvg(penId, inkColor = "#155e8a", height = 52) {
   const meta = VISUAL_META[penId] || VISUAL_META.fountain;
   const col = meta.tip || inkColor || "#155e8a";
@@ -92,9 +89,6 @@ export function renderPenIllustrationSvg(penId, inkColor = "#155e8a", height = 5
   </svg>`;
 }
 
-/**
- * Ilustración SVG realista de goma bicapa biselada.
- */
 export function renderEraserIllustrationSvg(size = 22) {
   return `<svg width="${size}" height="${size}" viewBox="0 0 28 28" fill="none" aria-hidden="true">
     <g transform="rotate(-18 14 14)">
@@ -117,8 +111,29 @@ const SHAPE_DEFS = [
   { id: "ruler", name: "Regla", svg: `<rect x="3" y="8" width="18" height="8" rx="1.5" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M7 8v3M11 8v4M15 8v3" stroke="currentColor" stroke-width="1.6"/>` },
 ];
 
+const PAPER_ITEMS = [
+  { id: "paper-blank", label: "Blanco" },
+  { id: "paper-warm", label: "Cálido" },
+  { id: "dotted", label: "Punteado" },
+  { id: "lined", label: "Rayado" },
+  { id: "grid", label: "Cuadrícula" },
+  { id: "dark-board", label: "Pizarra" },
+];
+
 export class HandSafeQuickPopup {
-  constructor({ spenEngine, favorites = [], onSelectFavorite, onSelectPen, onSelectColor, onSelectSize, onSelectTool, onAction } = {}) {
+  constructor({
+    spenEngine,
+    favorites = [],
+    onSelectFavorite,
+    onSelectPen,
+    onSelectColor,
+    onSelectSize,
+    onSelectTool,
+    onUpdatePenParams,
+    onSelectPaper,
+    onUpdateHover,
+    onAction,
+  } = {}) {
     this.spenEngine = spenEngine;
     this.favorites = favorites;
     this.onSelectFavorite = onSelectFavorite;
@@ -126,22 +141,30 @@ export class HandSafeQuickPopup {
     this.onSelectColor = onSelectColor;
     this.onSelectSize = onSelectSize;
     this.onSelectTool = onSelectTool;
+    this.onUpdatePenParams = onUpdatePenParams;
+    this.onSelectPaper = onSelectPaper;
+    this.onUpdateHover = onUpdateHover;
     this.onAction = onAction;
 
     this.visible = false;
     this.lastAnchor = null;
-    this.openTab = null; // null | "pens" | "eraser" | "size" | "colors" | "shapes"
-    this.variant = "A"; // "A" (Rectángulo desplegable 1 fila) | "B" (Estuche 2-en-1 con 3 puntas)
-    this.enabledTabs = { pens: true, eraser: true, size: true, colors: true, shapes: true };
+    this.openTab = null; // null | "pens" | "eraser" | "size" | "colors" | "shapes" | "sheet"
+    this.variant = "A";
 
     this.activeState = {
       penId: "fountain",
-      color: "#155e8a",
+      color: "#14181f",
       size: 2.6,
       toolMode: "draw",
       shapeType: "line",
       rulerActive: false,
-      eraserSize: "M",
+      paperId: "paper-blank",
+      pressureInfluence: 0.94,
+      smoothing: 0.52,
+      hoverEnabled: true,
+      hoverDwellMs: 2000,
+      holdToSnap: true,
+      handedness: "right",
     };
 
     this.el = document.createElement("aside");
@@ -160,16 +183,6 @@ export class HandSafeQuickPopup {
     if (this.visible) this.render();
   }
 
-  setCustomization({ variant, enabledTabs } = {}) {
-    if (variant === "A" || variant === "B") this.variant = variant;
-    if (enabledTabs) this.enabledTabs = { ...this.enabledTabs, ...enabledTabs };
-    if (this.openTab && !this.enabledTabs[this.openTab]) this.openTab = null;
-    if (this.visible) {
-      this.render();
-      if (this.lastAnchor) this._positionNear(this.lastAnchor.tipX, this.lastAnchor.tipY);
-    }
-  }
-
   syncState(state) {
     this.activeState = { ...this.activeState, ...state };
     if (this.visible) this.render();
@@ -177,7 +190,7 @@ export class HandSafeQuickPopup {
 
   openAt(clientX, clientY, triggerSource = "hover-dwell") {
     this.visible = true;
-    this.openTab = null; // Abre primero el rectángulo limpio; el usuario despliega lo que necesite
+    this.openTab = null;
     this.el.hidden = false;
     this.render();
 
@@ -191,8 +204,8 @@ export class HandSafeQuickPopup {
 
   _positionNear(clientX, clientY) {
     const rect = this.el.getBoundingClientRect();
-    const boxW = Math.max(260, rect.width || 430);
-    const boxH = Math.max(52, rect.height || 64);
+    const boxW = Math.max(260, rect.width || 460);
+    const boxH = Math.max(52, rect.height || 60);
     const vw = window.innerWidth;
     const vh = window.innerHeight;
 
@@ -243,8 +256,6 @@ export class HandSafeQuickPopup {
     document.addEventListener("pointerdown", (e) => {
       if (!this.visible) return;
       if (e.target.closest("#spen-quick-popup")) return;
-      if (e.target.closest("#right-studio-bar")) return;
-      if (e.target.closest("#studio-toggle-btn")) return;
       if (e.target.closest("#btn-open-popup-mini")) return;
       this.close();
     });
@@ -256,10 +267,12 @@ export class HandSafeQuickPopup {
 
     if (this.openTab === "pens") {
       const activeProf = getPenProfile(st.penId);
+      const pressPct = Math.round((st.pressureInfluence ?? activeProf.pressureInfluence) * 100);
+      const smoothPct = Math.round((st.smoothing ?? activeProf.smoothing) * 100);
       return `
         <div class="qp2-dropdown">
           <div class="qp2-dd-head">
-            <strong>Lápices, Grafito y Tintas</strong>
+            <strong>Lápices, Grafito y Pluma</strong>
             <span>${activeProf.label}</span>
           </div>
           <div class="qp2-pen-tray">
@@ -271,6 +284,16 @@ export class HandSafeQuickPopup {
               </button>`;
             }).join("")}
           </div>
+          <div class="qp2-mini-sliders">
+            <label>
+              <span>Presión <b>${pressPct}%</b></span>
+              <input id="qp2-press-sl" type="range" min="0" max="100" value="${pressPct}" />
+            </label>
+            <label>
+              <span>Fluidez <b>${smoothPct}%</b></span>
+              <input id="qp2-smooth-sl" type="range" min="0" max="90" value="${smoothPct}" />
+            </label>
+          </div>
         </div>`;
     }
 
@@ -281,7 +304,7 @@ export class HandSafeQuickPopup {
         <div class="qp2-dropdown">
           <div class="qp2-dd-head">
             <strong>Goma de borrar</strong>
-            <span>Manual · 100% predecible</span>
+            <span>Sin «tachar para borrar»</span>
           </div>
           <div class="qp2-eraser-grid">
             <button type="button" class="qp2-er-card ${isStroke ? "is-selected" : ""}" data-er-mode="eraser-stroke">
@@ -350,7 +373,7 @@ export class HandSafeQuickPopup {
         <div class="qp2-dropdown">
           <div class="qp2-dd-head">
             <strong>Líneas, Formas y Regla</strong>
-            <span>Arrastra sobre la hoja</span>
+            <label class="qp2-inline-chk"><input id="qp2-hold-snap" type="checkbox" ${st.holdToSnap ? "checked" : ""} /> Sostener 0.4s → Recta</label>
           </div>
           <div class="qp2-shape-grid">
             ${SHAPE_DEFS.map((sh) => {
@@ -364,108 +387,80 @@ export class HandSafeQuickPopup {
         </div>`;
     }
 
+    if (this.openTab === "sheet") {
+      return `
+        <div class="qp2-dropdown">
+          <div class="qp2-dd-head">
+            <strong>Plantilla Infinita y Hover</strong>
+            <span>Sin barras laterales</span>
+          </div>
+          <div class="qp2-paper-grid">
+            ${PAPER_ITEMS.map((p) => `<button type="button" class="qp2-paper-pill ${st.paperId === p.id ? "is-selected" : ""}" data-pick-paper="${p.id}">${p.label}</button>`).join("")}
+          </div>
+          <div class="qp2-hover-row">
+            <label class="qp2-inline-chk"><input id="qp2-hover-on" type="checkbox" ${st.hoverEnabled ? "checked" : ""} /> Hover sin tocar</label>
+            <div class="qp2-seg">
+              ${[1000, 1500, 2000]
+                .map((ms) => `<button type="button" class="${Number(st.hoverDwellMs) === ms ? "is-selected" : ""}" data-hover-ms="${ms}">${(ms / 1000).toFixed(1)}s</button>`)
+                .join("")}
+            </div>
+            <div class="qp2-seg">
+              <button type="button" class="${st.handedness !== "left" ? "is-selected" : ""}" data-hand="right">Diestro</button>
+              <button type="button" class="${st.handedness === "left" ? "is-selected" : ""}" data-hand="left">Zurdo</button>
+            </div>
+          </div>
+          <div class="qp2-sheet-actions">
+            <button type="button" class="qp2-act-btn is-teal" data-act="copy-ai">📋 Copiar PNG HD para IA</button>
+            <button type="button" class="qp2-act-btn" data-act="crop-ai">✂ Recortar zona</button>
+            <button type="button" class="qp2-act-btn is-danger" data-act="clear-sheet">Limpiar hoja</button>
+          </div>
+        </div>`;
+    }
+
     return "";
   }
 
   render() {
     const st = this.activeState;
-    const tabs = this.enabledTabs;
     const dotPx = Math.max(5, Math.min(15, Math.round(st.size * 2.1)));
     const isEraser = st.toolMode === "eraser-stroke" || st.toolMode === "eraser-area";
 
-    const quickPenIds = ["fountain", "graphite-mid", "highlighter"];
-    const barHtml =
-      this.variant === "B"
-        ? `
-        <div class="qp2-bar qp2-bar-b">
-          ${tabs.pens
-            ? `<div class="qp2-quick-pens">
-                ${quickPenIds
-                  .map((pid) => {
-                    const sel = st.toolMode === "draw" && st.penId === pid;
-                    return `<button type="button" class="qp2-qpen ${sel ? "is-selected" : ""}" data-quick-pen="${pid}" title="${getPenProfile(pid).label}">
-                      ${renderPenIllustrationSvg(pid, pid === "highlighter" ? "#fde047" : st.color, 34)}
-                    </button>`;
-                  })
-                  .join("")}
-                <button type="button" class="qp2-tab ${this.openTab === "pens" ? "is-open" : ""}" data-tab="pens">+Lápices <em>▾</em></button>
-              </div>`
-            : ""}
-          ${tabs.eraser
-            ? `<button type="button" class="qp2-tab qp2-tab-col ${this.openTab === "eraser" || isEraser ? "is-open" : ""}" data-tab="eraser">
-                ${renderEraserIllustrationSvg(22)}<span>Goma <em>▾</em></span>
-              </button>`
-            : ""}
-          ${tabs.size
-            ? `<button type="button" class="qp2-tab qp2-tab-col ${this.openTab === "size" ? "is-open" : ""}" data-tab="size">
-                <span class="qp2-sz-dot" style="width:${dotPx}px;height:${dotPx}px;background:${st.color};"></span><span>Grosor <em>▾</em></span>
-              </button>`
-            : ""}
-          ${tabs.colors
-            ? `<button type="button" class="qp2-tab qp2-tab-col ${this.openTab === "colors" ? "is-open" : ""}" data-tab="colors">
-                <span class="qp2-col-dot" style="background:${st.color};"></span><span>Color <em>▾</em></span>
-              </button>`
-            : ""}
-          ${tabs.shapes
-            ? `<button type="button" class="qp2-tab qp2-tab-col ${this.openTab === "shapes" || st.toolMode === "shape" ? "is-open" : ""}" data-tab="shapes">
-                <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="9" width="7" height="7" rx="1.2"/><circle cx="13.5" cy="6.5" r="3.5"/></svg>
-                <span>Formas <em>▾</em></span>
-              </button>`
-            : ""}
-        </div>`
-        : `
-        <div class="qp2-bar qp2-bar-a">
-          ${tabs.pens
-            ? `<button type="button" class="qp2-tab ${this.openTab === "pens" ? "is-open" : ""}" data-tab="pens">
-                ${renderPenIllustrationSvg(st.penId, st.penId === "highlighter" ? "#fde047" : st.color, 22)}
-                <span>Lápices</span><em>▾</em>
-              </button>`
-            : ""}
-          ${tabs.eraser
-            ? `<button type="button" class="qp2-tab ${this.openTab === "eraser" || isEraser ? "is-open" : ""}" data-tab="eraser">
-                ${renderEraserIllustrationSvg(19)}
-                <span>Goma</span><em>▾</em>
-              </button>`
-            : ""}
-          ${tabs.size
-            ? `<button type="button" class="qp2-tab ${this.openTab === "size" ? "is-open" : ""}" data-tab="size">
-                <span class="qp2-sz-dot" style="width:${dotPx}px;height:${dotPx}px;background:${st.color};"></span>
-                <span>Grosor</span><em>▾</em>
-              </button>`
-            : ""}
-          ${tabs.colors
-            ? `<button type="button" class="qp2-tab ${this.openTab === "colors" ? "is-open" : ""}" data-tab="colors">
-                <span class="qp2-col-dot" style="background:${st.color};"></span>
-                <span>Colores</span><em>▾</em>
-              </button>`
-            : ""}
-          ${tabs.shapes
-            ? `<button type="button" class="qp2-tab ${this.openTab === "shapes" || st.toolMode === "shape" ? "is-open" : ""}" data-tab="shapes">
-                <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="9" width="7" height="7" rx="1.2"/><circle cx="13.5" cy="6.5" r="3.5"/><path d="M11.5 16L17 10.5" stroke-linecap="round"/></svg>
-                <span>Formas</span><em>▾</em>
-              </button>`
-            : ""}
-          <button type="button" class="qp2-mini-undo" data-act="undo" title="Deshacer">↶</button>
-        </div>`;
+    const barHtml = `
+      <div class="qp2-bar qp2-bar-a">
+        <button type="button" class="qp2-tab ${this.openTab === "pens" ? "is-open" : ""}" data-tab="pens">
+          ${renderPenIllustrationSvg(st.penId, st.penId === "highlighter" ? "#fde047" : st.color, 22)}
+          <span>Lápices</span><em>▾</em>
+        </button>
+        <button type="button" class="qp2-tab ${this.openTab === "eraser" || isEraser ? "is-open" : ""}" data-tab="eraser">
+          ${renderEraserIllustrationSvg(19)}
+          <span>Goma</span><em>▾</em>
+        </button>
+        <button type="button" class="qp2-tab ${this.openTab === "size" ? "is-open" : ""}" data-tab="size">
+          <span class="qp2-sz-dot" style="width:${dotPx}px;height:${dotPx}px;background:${st.color};"></span>
+          <span>Grosor</span><em>▾</em>
+        </button>
+        <button type="button" class="qp2-tab ${this.openTab === "colors" ? "is-open" : ""}" data-tab="colors">
+          <span class="qp2-col-dot" style="background:${st.color};"></span>
+          <span>Colores</span><em>▾</em>
+        </button>
+        <button type="button" class="qp2-tab ${this.openTab === "shapes" || st.toolMode === "shape" ? "is-open" : ""}" data-tab="shapes">
+          <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="9" width="7" height="7" rx="1.2"/><circle cx="13.5" cy="6.5" r="3.5"/><path d="M11.5 16L17 10.5" stroke-linecap="round"/></svg>
+          <span>Formas</span><em>▾</em>
+        </button>
+        <button type="button" class="qp2-tab ${this.openTab === "sheet" ? "is-open" : ""}" data-tab="sheet">
+          <span>Hoja</span><em>▾</em>
+        </button>
+      </div>`;
 
     this.el.innerHTML = `${this._renderDropdownHtml()}${barHtml}`;
 
-    // Bind events
     this.el.querySelectorAll("[data-tab]").forEach((btn) => {
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
         const t = btn.dataset.tab;
-        // Si toca Goma directamente cuando está cerrada, además activa goma por trazo de inmediato si quiere o despliega!
         this.openTab = this.openTab === t ? null : t;
         this.render();
         if (this.lastAnchor) this._positionNear(this.lastAnchor.tipX, this.lastAnchor.tipY);
-      });
-    });
-
-    this.el.querySelectorAll("[data-quick-pen]").forEach((btn) => {
-      btn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        if (this.onSelectPen) this.onSelectPen(btn.dataset.quickPen);
       });
     });
 
@@ -476,6 +471,19 @@ export class HandSafeQuickPopup {
         this.close();
       });
     });
+
+    const pressSl = this.el.querySelector("#qp2-press-sl");
+    if (pressSl) {
+      pressSl.addEventListener("input", (e) => {
+        if (this.onUpdatePenParams) this.onUpdatePenParams({ pressureInfluence: Number(e.target.value) / 100 });
+      });
+    }
+    const smoothSl = this.el.querySelector("#qp2-smooth-sl");
+    if (smoothSl) {
+      smoothSl.addEventListener("input", (e) => {
+        if (this.onUpdatePenParams) this.onUpdatePenParams({ smoothing: Number(e.target.value) / 100 });
+      });
+    }
 
     this.el.querySelectorAll("[data-er-mode]").forEach((btn) => {
       btn.addEventListener("click", (e) => {
@@ -520,12 +528,47 @@ export class HandSafeQuickPopup {
       });
     });
 
-    const undoBtn = this.el.querySelector('[data-act="undo"]');
-    if (undoBtn) {
-      undoBtn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        if (this.onAction) this.onAction("undo");
+    const holdChk = this.el.querySelector("#qp2-hold-snap");
+    if (holdChk) {
+      holdChk.addEventListener("change", (e) => {
+        if (this.onAction) this.onAction("hold-snap", e.target.checked);
       });
     }
+
+    this.el.querySelectorAll("[data-pick-paper]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (this.onSelectPaper) this.onSelectPaper(btn.dataset.pickPaper);
+      });
+    });
+
+    const hoverChk = this.el.querySelector("#qp2-hover-on");
+    if (hoverChk) {
+      hoverChk.addEventListener("change", (e) => {
+        if (this.onUpdateHover) this.onUpdateHover({ hoverEnabled: e.target.checked });
+      });
+    }
+
+    this.el.querySelectorAll("[data-hover-ms]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (this.onUpdateHover) this.onUpdateHover({ hoverDwellMs: Number(btn.dataset.hoverMs) });
+      });
+    });
+
+    this.el.querySelectorAll("[data-hand]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (this.onUpdateHover) this.onUpdateHover({ handedness: btn.dataset.hand });
+      });
+    });
+
+    this.el.querySelectorAll("[data-act]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (this.onAction) this.onAction(btn.dataset.act);
+        this.close();
+      });
+    });
   }
 }

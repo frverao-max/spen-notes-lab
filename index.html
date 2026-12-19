@@ -3,44 +3,38 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>S-Pen Notes Lab — Hoja Infinita Limpia · Hover 2s · Pluma Perfecta</title>
-  <meta name="description" content="Hoja en blanco infinita vectorial con ventana emergente Hover 2s sin tocar pantalla, lápices y goma visuales, personalización de pluma perfecta y exportación HD para IA." />
+  <title>S-Pen Notes Lab — Hoja Infinita Limpia · Ventana Emergente 2s</title>
+  <meta name="description" content="Hoja en blanco infinita vectorial sin barras laterales, ventana emergente Hover 2s sin tocar pantalla, lápices y goma visuales, y copia HD para IA." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f766e'/%3E%3Cpath d='M18 46l6-2 22-22-4-4-22 22-2 6z' fill='%23fff'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./styles.css?v=3" />
+  <link rel="stylesheet" href="./styles.css?v=4" />
 </head>
 <body>
   <main class="studio-stage" id="studio-stage">
-    <!-- Hoja Infinita Vectorial a pantalla completa -->
-    <canvas id="infinite-canvas" aria-label="Lienzo de hoja infinita vectorial S-Pen"></canvas>
+    <!-- 100% Hoja en Blanco Infinita Vectorial (sin barras arriba ni a la derecha) -->
+    <canvas id="infinite-canvas" aria-label="Hoja en blanco infinita vectorial S-Pen"></canvas>
 
     <!-- Anillo Air View Hover 2s (aparece al dejar el lápiz quieto en el aire SIN tocar pantalla) -->
     <div id="airview-dwell-ring" class="airview-dwell-ring" hidden aria-hidden="true">
       <svg width="56" height="56" viewBox="0 0 56 56">
-        <circle cx="28" cy="28" r="21" fill="rgba(255,255,255,0.78)" stroke="rgba(15,118,110,0.22)" stroke-width="3.2" />
+        <circle cx="28" cy="28" r="21" fill="rgba(255,255,255,0.82)" stroke="rgba(15,118,110,0.22)" stroke-width="3.2" />
         <circle id="airview-ring-prog" cx="28" cy="28" r="21" fill="none" stroke="#0f766e" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="131.95" stroke-dashoffset="131.95" transform="rotate(-90 28 28)" />
         <text id="airview-ring-txt" x="28" y="32" text-anchor="middle" fill="#0f766e" font-size="11.5" font-weight="700" font-family="ui-monospace, monospace">2.0s</text>
       </svg>
     </div>
 
-    <!-- Rincón discreto inferior izquierdo (nunca estorba la hoja) -->
+    <!-- Único rincón discreto abajo a la izquierda (0 barras arriba, 0 barras a la derecha) -->
     <div class="mini-corner-bar" aria-label="Atajos discretos">
-      <button id="btn-open-popup-mini" type="button" class="mini-ai-btn" title="Abrir ventana emergente ahora (o deja el lápiz fijo 2s sin tocar pantalla)">⚡ Ventana</button>
+      <button id="btn-open-popup-mini" type="button" class="mini-ai-btn" title="Abrir ventana emergente (o deja el lápiz quieto 2s sin tocar pantalla)">⚡ Ventana</button>
       <span id="status-pen-pill" class="mini-pill">Pluma · 2.6px</span>
       <button id="btn-undo" type="button" class="mini-icon-btn" title="Deshacer (2 dedos / Ctrl+Z)">↶</button>
       <button id="btn-redo" type="button" class="mini-icon-btn" title="Rehacer (3 dedos / Ctrl+Y)">↷</button>
-      <button id="btn-zoom-reset" type="button" class="mini-zoom-btn" title="Restablecer zoom / encuadrar">100%</button>
-      <button id="btn-quick-ai-copy" type="button" class="mini-ai-btn" title="Copiar hoja limpia en HD directo al portapapeles para la IA">📋 Copiar IA</button>
+      <button id="btn-zoom-reset" type="button" class="mini-zoom-btn" title="Zoom / encuadrar">100%</button>
+      <button id="btn-quick-ai-copy" type="button" class="mini-ai-btn" title="Copiar hoja HD al portapapeles para pegar en la IA (Ctrl+V)">📋 Copiar IA</button>
       <button id="btn-open-crop" type="button" class="mini-icon-btn" title="Recortar zona libre para IA">✂</button>
-      <button id="btn-blank-sheet-now" type="button" class="mini-icon-btn" title="Hoja en blanco nueva (limpiar y poner fondo blanco)">📄</button>
+      <button id="btn-blank-sheet-now" type="button" class="mini-icon-btn" title="Hoja en blanco nueva">📄</button>
     </div>
 
-    <!-- Botón minimalista arriba a la derecha para plegar/desplegar la Barra Derecha -->
-    <button id="studio-toggle-btn" type="button" class="studio-toggle-btn" title="Mostrar u ocultar barra derecha">
-      <span id="studio-toggle-icon">▸</span>
-      <span id="studio-toggle-label">Ocultar barra</span>
-    </button>
-
-    <!-- Active Selection Mini Bar (visible solo cuando el Lazo selecciona trazos) -->
+    <!-- Mini barra de selección (solo visible cuando el Lazo selecciona trazos) -->
     <div id="selection-bar" class="selection-bar" hidden>
       <span id="selection-count">0 trazos</span>
       <div class="sel-swatches" id="sel-swatches"></div>
@@ -48,282 +42,10 @@
       <button id="btn-sel-clear" type="button" class="sel-btn">Listo</button>
     </div>
 
-    <!-- ============================================================ -->
-    <!-- BARRA DERECHA ÚNICA (Hoja en blanco + Personalización en vivo) -->
-    <!-- ============================================================ -->
-    <aside id="right-studio-bar" class="right-studio-bar" aria-label="Barra derecha de personalización">
-      <div class="rsb-header">
-        <div class="rsb-brand">
-          <span class="brand-mark" aria-hidden="true">✒</span>
-          <input id="doc-title" class="doc-title-input" type="text" value="Mi Pluma & Apuntes" aria-label="Título del cuaderno" />
-        </div>
-        <span id="status-strokes" class="rsb-count">0 trazos</span>
-      </div>
-
-      <!-- 3 Pestañas limpias -->
-      <nav class="rsb-tabs" role="tablist">
-        <button type="button" class="rsb-tab is-active" data-rsb-tab="studio">✒ Pluma</button>
-        <button type="button" class="rsb-tab" data-rsb-tab="ai">◈ Enviar IA</button>
-        <button type="button" class="rsb-tab" data-rsb-tab="sim">▶ Simulador</button>
-      </nav>
-
-      <!-- PESTAÑA 1: MI PLUMA PERFECTA + LÍNEAS + VENTANA EMERGENTE + PLANTILLA INFINITA -->
-      <div id="rsb-pane-studio" class="rsb-body">
-        <!-- 1. Estuche visual de lápices reales + Goma visual -->
-        <div class="rsb-card">
-          <div class="rsb-card-head">
-            <span class="field-label">Lápices, Pluma y Goma</span>
-            <span id="rsb-pen-name" class="rsb-sub">Pluma Fuente</span>
-          </div>
-          <div id="penlab-catalog" class="visual-pen-tray"></div>
-          <div class="rsb-eraser-row">
-            <button id="btn-tool-eraser-stroke" type="button" class="rsb-er-btn">
-              <span id="rsb-er-icon-1"></span>
-              <span>Goma Trazo</span>
-            </button>
-            <button id="btn-tool-eraser-area" type="button" class="rsb-er-btn">
-              <span id="rsb-er-icon-2"></span>
-              <span>Goma Precisión</span>
-            </button>
-            <button id="btn-tool-lasso" type="button" class="rsb-er-btn" title="Seleccionar y mover trazos">◎ Lazo</button>
-          </div>
-          <div class="rsb-stroke-preview">
-            <svg width="248" height="24" viewBox="0 0 248 24" aria-hidden="true">
-              <path id="rsb-preview-path" d="M10 16 Q 66 2, 124 13 T 238 10" stroke="#14181f" stroke-width="2.6" fill="none" stroke-linecap="round" />
-            </svg>
-          </div>
-        </div>
-
-        <!-- 2. Colores + Ajuste fino de Mi Pluma Perfecta -->
-        <div class="rsb-card">
-          <div class="rsb-card-head">
-            <span class="field-label">Mi Pluma Perfecta</span>
-            <button id="btn-save-my-pen" type="button" class="rsb-mini-save">★ Guardar</button>
-          </div>
-          <div id="penlab-colors" class="rsb-color-row"></div>
-
-          <div class="slider-group">
-            <div class="slider-row">
-              <label for="sl-pen-size">Grosor</label>
-              <strong id="val-pen-size">2.6 px</strong>
-            </div>
-            <input id="sl-pen-size" type="range" min="0.5" max="28" step="0.1" value="2.6" />
-          </div>
-
-          <div class="slider-group">
-            <div class="slider-row">
-              <label for="sl-pen-pressure">Sensibilidad Presión (EMR 4096)</label>
-              <strong id="val-pen-pressure">94%</strong>
-            </div>
-            <input id="sl-pen-pressure" type="range" min="0" max="100" step="1" value="94" />
-          </div>
-
-          <div class="slider-group">
-            <div class="slider-row">
-              <label for="sl-pen-smooth">Suavizado / Fluidez</label>
-              <strong id="val-pen-smooth">52%</strong>
-            </div>
-            <input id="sl-pen-smooth" type="range" min="0" max="90" step="1" value="52" />
-          </div>
-
-          <div class="slider-group">
-            <div class="slider-row">
-              <label for="sl-pen-opacity">Opacidad / Flujo</label>
-              <strong id="val-pen-opacity">98%</strong>
-            </div>
-            <input id="sl-pen-opacity" type="range" min="15" max="100" step="1" value="98" />
-          </div>
-
-          <div class="slider-group">
-            <div class="slider-row">
-              <label for="sl-pen-grain">Grano Grafito</label>
-              <strong id="val-pen-grain">0%</strong>
-            </div>
-            <input id="sl-pen-grain" type="range" min="0" max="100" step="1" value="0" />
-          </div>
-
-          <div class="seg-control" id="seg-pressure-preset" title="Curva de presión 4096 niveles">
-            <button type="button" data-preset="samsung-natural" class="is-active">Samsung</button>
-            <button type="button" data-preset="soft-calligraphy">Suave+</button>
-            <button type="button" data-preset="firm-technical">Firme</button>
-            <button type="button" data-preset="linear-4096">Lineal</button>
-          </div>
-          <div class="pc-mini-meter">
-            <span>Nivel EMR en vivo:</span>
-            <strong id="pc-live-level">0 / 4096</strong>
-          </div>
-        </div>
-
-        <!-- 3. Escritura rápida y Líneas -->
-        <div class="rsb-card">
-          <div class="rsb-card-head">
-            <span class="field-label">Líneas Rápidas y Formas</span>
-            <span class="rsb-sub">Sin tachar-borrar</span>
-          </div>
-          <div class="rsb-tools-grid">
-            <button id="btn-mode-draw" type="button" class="rsb-tool-pill is-active">✒ Escribir</button>
-            <button id="btn-shape-line" type="button" class="rsb-tool-pill" data-quick-shape="line">╱ Línea</button>
-            <button id="btn-shape-arrow" type="button" class="rsb-tool-pill" data-quick-shape="arrow">↗ Flecha</button>
-            <button id="btn-shape-rect" type="button" class="rsb-tool-pill" data-quick-shape="rect">▢ Caja</button>
-            <button id="btn-shape-ellipse" type="button" class="rsb-tool-pill" data-quick-shape="ellipse">◯ Óvalo</button>
-            <button id="btn-tool-ruler" type="button" class="rsb-tool-pill">📐 Regla</button>
-          </div>
-          <div class="toggle-grid">
-            <label class="toggle-chip">
-              <input id="chk-hold-snap" type="checkbox" checked />
-              <span>Sostener 0.4s → Línea recta</span>
-            </label>
-            <label class="toggle-chip">
-              <input id="chk-pen-only" type="checkbox" />
-              <span>Solo lápiz (dedo mueve)</span>
-            </label>
-            <label class="toggle-chip">
-              <input id="chk-palm-guard" type="checkbox" checked />
-              <span>Rechazo de Palma</span>
-            </label>
-          </div>
-        </div>
-
-        <!-- 4. Personalización Ventana Emergente (Hover sin tocar) -->
-        <div class="rsb-card">
-          <div class="rsb-card-head">
-            <span class="field-label">Ventana Emergente (Sin tocar)</span>
-            <button id="btn-test-popup-now" type="button" class="rsb-mini-save">Probar</button>
-          </div>
-          <label class="toggle-chip" style="margin-bottom:6px;">
-            <input id="chk-hover-popup" type="checkbox" checked />
-            <span>Activar Hover fijo sin tocar pantalla</span>
-          </label>
-          <div class="rsb-inline-label">Tiempo quieto en el aire:</div>
-          <div class="seg-control" id="seg-hover-ms">
-            <button type="button" data-ms="1000">1.0 s</button>
-            <button type="button" data-ms="1500">1.5 s</button>
-            <button type="button" data-ms="2000" class="is-active">2.0 s</button>
-          </div>
-          <div class="rsb-inline-label">Estilo de rectángulo emergente:</div>
-          <div class="seg-control" id="seg-popup-variant">
-            <button type="button" data-variant="A" class="is-active">A · Desplegable</button>
-            <button type="button" data-variant="B">B · Estuche 2-en-1</button>
-          </div>
-          <div class="rsb-inline-label">Opciones dentro de tu ventana:</div>
-          <div class="rsb-check-pills">
-            <label><input type="checkbox" data-pop-tab="pens" checked /> Lápices</label>
-            <label><input type="checkbox" data-pop-tab="eraser" checked /> Goma</label>
-            <label><input type="checkbox" data-pop-tab="size" checked /> Grosor</label>
-            <label><input type="checkbox" data-pop-tab="colors" checked /> Colores</label>
-            <label><input type="checkbox" data-pop-tab="shapes" checked /> Formas</label>
-          </div>
-          <div class="seg-control" id="seg-hand-mode" style="margin-top:6px;">
-            <button type="button" data-hand="right" class="is-active">Mano Diestra</button>
-            <button type="button" data-hand="left">Mano Zurda</button>
-          </div>
-        </div>
-
-        <!-- 5. Plantilla Infinita + Limpiar -->
-        <div class="rsb-card">
-          <div class="rsb-card-head">
-            <span class="field-label">Plantilla Infinita</span>
-            <div class="rsb-zoom-mini">
-              <button id="btn-zoom-out" type="button">−</button>
-              <button id="btn-zoom-in" type="button">+</button>
-            </div>
-          </div>
-          <div id="paper-picker" class="paper-grid"></div>
-          <div class="drawer-actions-row" style="margin-top:8px;">
-            <button id="btn-tool-pan" type="button" class="action-btn">✋ Mover Hoja</button>
-            <button id="btn-clear-canvas" type="button" class="action-btn is-danger">Limpiar Hoja</button>
-          </div>
-        </div>
-
-        <div class="rsb-footer-meta">
-          <span id="status-palm">Palmas bloq.: 0</span>
-          <span id="status-save">Guardado local listo</span>
-        </div>
-      </div>
-
-      <!-- PESTAÑA 2: ENVIAR APUNTE A LA IA (Recorte HD + Auto-encuadre sin outliers) -->
-      <div id="rsb-pane-ai" class="rsb-body" hidden>
-        <div class="ai-top-actions">
-          <button id="btn-ai-crop-area" type="button" class="action-btn is-primary">✂ Recortar Zona</button>
-          <button id="btn-ai-capture-all" type="button" class="action-btn">⊞ Capturar Apunte HD</button>
-        </div>
-
-        <div id="ai-preview-card" class="ai-preview-card">
-          <div class="ai-preview-head">
-            <span id="ai-preview-meta">Escribe tus indicaciones en la hoja y pulsa Capturar</span>
-            <span class="mini-badge">HD Auto-Encuadre</span>
-          </div>
-          <div class="ai-preview-img-wrap">
-            <img id="ai-preview-img" alt="Vista previa HD para lectura IA" hidden />
-            <div id="ai-preview-empty" class="ai-empty-state">
-              Deja escrita y dibujada tu idea en la hoja en blanco, pulsa <strong>Capturar Apunte HD</strong> (o <strong>📋 Copiar IA</strong>) y pégala en el chat con <code>Ctrl+V</code>. Ignora automáticamente rayas sueltas lejanas para máxima nitidez.
-            </div>
-          </div>
-
-          <div class="ai-copy-grid">
-            <button id="btn-copy-png" type="button" class="action-btn is-primary" disabled>📋 Copiar PNG HD</button>
-            <button id="btn-copy-md" type="button" class="action-btn" disabled>⎘ Copiar Mapa IA</button>
-            <button id="btn-dl-png" type="button" class="action-btn" disabled>⬇ Descargar .PNG</button>
-            <button id="btn-dl-json" type="button" class="action-btn" disabled>⬇ Paquete .JSON</button>
-          </div>
-        </div>
-
-        <div class="field-label">Estructura interpretada en vivo</div>
-        <pre id="ai-semantic-preview" class="ai-code-box">Esperando trazos en la hoja en blanco…</pre>
-
-        <div class="field-label">Recortes guardados (<span id="saved-crops-count">0</span>)</div>
-        <div id="saved-crops-list" class="crops-gallery"></div>
-      </div>
-
-      <!-- PESTAÑA 3: SIMULADOR S-PEN + AUDITORÍA 10/10 -->
-      <div id="rsb-pane-sim" class="rsb-body" hidden>
-        <div class="seg-control" id="seg-sim-speed">
-          <button type="button" data-speed="1">Vel. 1×</button>
-          <button type="button" data-speed="2" class="is-active">Vel. 2×</button>
-          <button type="button" data-speed="4">Vel. 4×</button>
-        </div>
-
-        <div class="toggle-grid">
-          <label class="toggle-chip">
-            <input id="chk-sim-rig" type="checkbox" checked />
-            <span>Mostrar S-Pen visual</span>
-          </label>
-          <label class="toggle-chip">
-            <input id="chk-sim-shadow" type="checkbox" checked />
-            <span>Sombra de mano</span>
-          </label>
-        </div>
-
-        <div class="sim-scenarios">
-          <button id="btn-sim-audit-all" type="button" class="action-btn is-primary">★ Auditar 10 Mecánicas (M01–M10)</button>
-          <button id="btn-sim-showcase" type="button" class="action-btn">▶ Demo Completa (Escritura + Popup + IA)</button>
-          <button id="btn-sim-pressure" type="button" class="action-btn">〰 Test Presión 4096</button>
-          <button id="btn-sim-penlab" type="button" class="action-btn">✒ Test 9 Lápices y Grafito</button>
-          <div class="sim-row-2">
-            <button id="btn-sim-palm" type="button" class="action-btn">✋ Test Palma</button>
-            <button id="btn-sim-stop" type="button" class="action-btn is-danger">■ Detener</button>
-          </div>
-        </div>
-
-        <div class="sim-telemetry-grid">
-          <div><span>Punta</span><strong id="tel-xy">0, 0</strong></div>
-          <div><span>Presión</span><strong id="tel-press">0%</strong></div>
-          <div><span>Tilt</span><strong id="tel-tilt">+28°, +24°</strong></div>
-          <div><span>FPS</span><strong id="tel-fps">60</strong></div>
-        </div>
-
-        <div class="field-label">Estado de las 10 Mecánicas (M01–M10)</div>
-        <div id="audit-scorecard" class="audit-scorecard"></div>
-
-        <div class="field-label">Bitácora</div>
-        <div id="audit-log" class="audit-log"></div>
-      </div>
-    </aside>
-
     <!-- Toast feedback banner -->
     <div id="toast-banner" class="toast-banner" hidden></div>
   </main>
 
-  <script type="module" src="./app.js?v=3"></script>
+  <script type="module" src="./app.js?v=4"></script>
 </body>
 </html>

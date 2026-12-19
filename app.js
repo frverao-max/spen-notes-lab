@@ -4,9 +4,9 @@
  * + Sin "Tachar para borrar" + Copia HD Auto-Encuadre para IA
  */
 
-import { StylusPhysicsEngine } from "./mecanicas/01-spen-fisica/spen-physics-engine.mjs?v=11";
-import { InfiniteVectorCanvas } from "./mecanicas/02-hoja-infinita/infinite-canvas.mjs?v=11";
-import { DEFAULT_FAVORITE_PRESETS, SEMANTIC_COLORS, getPenProfile } from "./mecanicas/03-motor-lapices/pen-engine.mjs?v=11";
+import { StylusPhysicsEngine } from "./mecanicas/01-spen-fisica/spen-physics-engine.mjs?v=12";
+import { InfiniteVectorCanvas } from "./mecanicas/02-hoja-infinita/infinite-canvas.mjs?v=12";
+import { DEFAULT_FAVORITE_PRESETS, SEMANTIC_COLORS, getPenProfile } from "./mecanicas/03-motor-lapices/pen-engine.mjs?v=12";
 import {
   HandSafeQuickPopup,
   bindDropdownPanelEvents,
@@ -15,14 +15,15 @@ import {
   renderEraserIllustrationSvg,
   renderPenIllustrationSvg,
   syncLiveSliderReadouts,
-} from "./mecanicas/04-popup-rapido-spen/hand-safe-popup.mjs?v=11";
+} from "./mecanicas/04-popup-rapido-spen/hand-safe-popup.mjs?v=12";
 import {
   LabNotebookStore,
   analyzeInkForAI,
   copyDataUrlToClipboard,
   renderVectorCropToDataUrl,
-} from "./mecanicas/05-recorte-ia-export/ai-ink-bridge.mjs?v=11";
-import { SPenWritingSimulator } from "./mecanicas/06-simulador-spen/spen-writing-simulator.mjs?v=11";
+} from "./mecanicas/05-recorte-ia-export/ai-ink-bridge.mjs?v=12";
+import { SPenWritingSimulator } from "./mecanicas/06-simulador-spen/spen-writing-simulator.mjs?v=12";
+import { CaptureAnnotateStudio } from "./mecanicas/11-captura-anotacion-ia/capture-studio.mjs?v=12";
 
 const RING_CIRC = 131.95;
 const LS_PROFILES_KEY = "spen_lab_pen_profiles_v2";
@@ -189,6 +190,8 @@ class SPenNotesLabApp {
           this.syncMenusState();
         } else if (act === "copy-ai") {
           await this.copyCaptureForAI(null, "Hoja HD");
+        } else if (act === "capture-annotate") {
+          this.openCaptureStudio();
         } else if (act === "crop-ai") {
           this.canvasEngine.setPenConfig({ toolMode: "crop" });
           this.showToast("✂ Arrastra sobre la zona a recortar para la IA");
@@ -205,13 +208,14 @@ class SPenNotesLabApp {
       onStrokeAdded: () => this.scheduleAutosave(),
       onStateChange: (st) => this.syncUiFromCanvas(st),
       onQuickPopupRequest: (cx, cy, src) => {
+        if (this.captureStudio?.visible) return;
         this.closeTopDropdown();
         this.quickPopup.openAt(cx, cy, src);
       },
       onHoverDwell: (d) => this.updateAirViewRing(d),
       onTapProgress: (info) => this.showTapPulse(info),
       onTapDebug: (ev) => this.recordTapDebug(ev),
-      isPopupOpen: () => Boolean((this.quickPopup && this.quickPopup.visible) || this.topOpenTab !== null),
+      isPopupOpen: () => Boolean((this.quickPopup && this.quickPopup.visible) || this.topOpenTab !== null || this.captureStudio?.visible),
       onTelemetry: (t) => {
         if (t.palmRejected) this.showToast(`✋ Palma rechazada (${t.reason})`);
       },
@@ -233,6 +237,13 @@ class SPenNotesLabApp {
       canvasEngine: this.canvasEngine,
       spenEngine: this.spenEngine,
       quickPopup: this.quickPopup,
+    });
+
+    // 6. Mecánica 11 — Estudio de Captura, Recorte y Anotación Visual para IA
+    this.captureStudio = new CaptureAnnotateStudio({
+      canvasEngine: this.canvasEngine,
+      store: this.store,
+      onToast: (msg) => this.showToast(msg),
     });
 
     this._bindGlobalControls();
@@ -428,7 +439,7 @@ class SPenNotesLabApp {
       <button type="button" class="mini-icon-btn" data-top-act="redo" ${st.canRedo ? "" : "disabled"} title="Rehacer (3 dedos / Ctrl+Y)">↷</button>
       <button type="button" class="mini-zoom-btn ${st.atOrigin ? "" : "is-away"}" data-top-act="zoom-reset" title="Volver al inicio (arriba-izquierda) · 100%">${st.atOrigin ? "" : "↖ "}${Math.round(st.zoom * 100)}%</button>
       <button type="button" class="mini-ai-btn" data-top-act="copy-ai" title="Copiar hoja HD al portapapeles para la IA">📋 Copiar IA</button>
-      <button type="button" class="mini-icon-btn ${st.toolMode === "crop" ? "is-active" : ""}" data-top-act="crop-ai" title="Recortar zona para IA">✂</button>
+      <button type="button" class="mini-cap-btn" data-top-act="capture-annotate" title="Capturar, recortar y señalar Bueno / Error / Idea para la IA">📸 Anotar</button>
     `;
 
     barEl.querySelectorAll("[data-top-tab]").forEach((btn) => {
@@ -467,6 +478,7 @@ class SPenNotesLabApp {
           if (this.canvasEngine.isNearOrigin() && this.canvasEngine.strokes.length > 0) this.canvasEngine.fitContentToView();
           else this.canvasEngine.resetView();
         } else if (a === "copy-ai") this.copyCaptureForAI(null, "Hoja HD");
+        else if (a === "capture-annotate") this.openCaptureStudio();
         else if (a === "crop-ai") {
           this.closeTopDropdown();
           this.canvasEngine.setPenConfig({ toolMode: "crop" });
@@ -590,7 +602,7 @@ class SPenNotesLabApp {
     hud.hidden = false;
     hud.innerHTML = `
       <div class="sim-3tap-head">
-        <strong>🔬 Diagnóstico 3x (v11 · ${this.canvasEngine.toolMode})</strong>
+        <strong>🔬 Diagnóstico 3x (v12 · ${this.canvasEngine.toolMode})</strong>
         <div class="qp2-head-actions">
           <button type="button" class="qp2-mini-pill is-save" id="btn-copy-tap-log">📋 Copiar log</button>
           <button type="button" class="mini-icon-btn" id="btn-close-tap-hud">✕</button>
@@ -600,7 +612,7 @@ class SPenNotesLabApp {
         ${this.tapDebugLog.length === 0 ? "<span>Toca 3 veces la pantalla en Goma o Formas para ver cada evento en vivo...</span>" : this.tapDebugLog.map((l) => `<div>${l}</div>`).join("")}
       </div>`;
     hud.querySelector("#btn-copy-tap-log")?.addEventListener("click", async () => {
-      const txt = `S-Pen Lab v11 | tool=${this.canvasEngine.toolMode} | preset=${this.canvasEngine.tripleTapPreset}\n` + this.tapDebugLog.join("\n");
+      const txt = `S-Pen Lab v12 | tool=${this.canvasEngine.toolMode} | preset=${this.canvasEngine.tripleTapPreset}\n` + this.tapDebugLog.join("\n");
       try {
         await navigator.clipboard.writeText(txt);
         this.showToast("📋 Log de toques copiado — pégalo en el chat");
@@ -613,6 +625,14 @@ class SPenNotesLabApp {
       hud.hidden = true;
       this.syncMenusState();
     });
+  }
+
+  openCaptureStudio({ autoCaptureSheet = true } = {}) {
+    this.closeTopDropdown();
+    this.quickPopup.close();
+    if (this.captureStudio) {
+      this.captureStudio.open({ autoCaptureSheet });
+    }
   }
 
   resetBlankSheet() {
@@ -681,6 +701,24 @@ class SPenNotesLabApp {
       }
     });
 
+    // Pegar cualquier captura con Ctrl+V abre directo el Estudio de Recorte y Anotación IA!
+    window.addEventListener("paste", (e) => {
+      if (this.captureStudio?.visible) return;
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type && item.type.startsWith("image/")) {
+          const blob = item.getAsFile();
+          if (blob) {
+            e.preventDefault();
+            this.openCaptureStudio({ autoCaptureSheet: false });
+            this.captureStudio.loadImageFromBlob(blob, "Captura pegada");
+            return;
+          }
+        }
+      }
+    });
+
     const selSwatches = document.getElementById("sel-swatches");
     SEMANTIC_COLORS.slice(0, 6).forEach((c) => {
       const b = document.createElement("button");
@@ -699,6 +737,16 @@ class SPenNotesLabApp {
     });
 
     document.addEventListener("keydown", (e) => {
+      if (this.captureStudio?.visible) {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          this.captureStudio.close();
+        } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+          e.preventDefault();
+          this.captureStudio.undoAnnotation();
+        }
+        return;
+      }
       if (e.code === "Space") {
         e.preventDefault();
         this.closeTopDropdown();

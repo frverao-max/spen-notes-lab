@@ -25,6 +25,7 @@ const moduleFiles = [
   "mecanicas/05-recorte-ia-export/ai-ink-bridge.mjs",
   "mecanicas/06-simulador-spen/spen-writing-simulator.mjs",
   "mecanicas/10-auditoria-integral/mechanics-audit.mjs",
+  "mecanicas/11-captura-anotacion-ia/capture-studio.mjs",
   "app.js",
 ];
 

@@ -7,7 +7,7 @@
  * - Modo Hover 2s opcional desde Hoja ▾
  */
 
-import { PEN_CATALOG, SEMANTIC_COLORS, getPenProfile } from "../03-motor-lapices/pen-engine.mjs?v=11";
+import { PEN_CATALOG, SEMANTIC_COLORS, getPenProfile } from "../03-motor-lapices/pen-engine.mjs?v=12";
 
 const VISUAL_META = {
   "graphite-fine": { kind: "pencil", body: "#d6b27c", tip: "#8b929e", tag: "2H" },
@@ -347,7 +347,7 @@ export function buildDropdownPanelHtml(tab, st) {
     return `
       <div class="qp2-dropdown qp2-dropdown-sheet">
         <div class="qp2-dd-head">
-          <strong>Hoja Infinita (→ ∞ · ↓ ∞) <small class="qp2-ver-tag">v11</small></strong>
+          <strong>Hoja Infinita (→ ∞ · ↓ ∞) <small class="qp2-ver-tag">v12</small></strong>
           <label class="qp2-inline-chk"><input data-chk="tap-debug" type="checkbox" ${st.tapDebugEnabled ? "checked" : ""} /> 🔬 Ver toques</label>
         </div>
         <div class="qp2-paper-grid qp2-paper-grid-7">
@@ -404,8 +404,8 @@ export function buildDropdownPanelHtml(tab, st) {
             : ""
         }
         <div class="qp2-sheet-actions qp2-sheet-actions-4">
-          <button type="button" class="qp2-act-btn is-teal" data-act="copy-ai">📋 Copiar IA</button>
-          <button type="button" class="qp2-act-btn" data-act="crop-ai">✂ Recortar</button>
+          <button type="button" class="qp2-act-btn is-teal" data-act="capture-annotate">📸 Anotar IA</button>
+          <button type="button" class="qp2-act-btn" data-act="copy-ai">📋 Copiar</button>
           <button type="button" class="qp2-act-btn is-sim" data-act="run-3tap-sim" title="Probar automáticamente la mecánica de 3 toques con el S-Pen simulado">▶ Test S-Pen</button>
           <button type="button" class="qp2-act-btn is-danger" data-act="clear-sheet">Limpiar</button>
         </div>

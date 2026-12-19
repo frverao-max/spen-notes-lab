@@ -7,7 +7,7 @@
  * - Modo Hover 2s opcional desde Hoja ▾
  */
 
-import { PEN_CATALOG, SEMANTIC_COLORS, getPenProfile } from "../03-motor-lapices/pen-engine.mjs?v=10";
+import { PEN_CATALOG, SEMANTIC_COLORS, getPenProfile } from "../03-motor-lapices/pen-engine.mjs?v=11";
 
 const VISUAL_META = {
   "graphite-fine": { kind: "pencil", body: "#d6b27c", tip: "#8b929e", tag: "2H" },
@@ -133,11 +133,12 @@ export function syncLiveSliderReadouts(container, st) {
   setTxt('[data-val="press"]', `${Math.round((st.pressureInfluence ?? 0.8) * 100)}%`);
   setTxt('[data-val="smooth"]', `${Math.round((st.smoothing ?? 0.55) * 100)}%`);
   setTxt('[data-val="taper"]', `${Math.round((st.taper ?? 0.5) * 100)}%`);
+  setTxt('[data-val="grain"]', `${Math.round((st.grain ?? 0) * 100)}%`);
   setTxt('[data-val="opacity"]', `${Math.round((st.opacity ?? 0.98) * 100)}%`);
 
   container.querySelectorAll('[data-preview-path]').forEach((path) => {
     path.setAttribute("stroke", st.color);
-    path.setAttribute("stroke-width", String(Math.min(18, Math.max(0.6, st.size))));
+    path.setAttribute("stroke-width", String(Math.min(18, Math.max(0.35, st.size))));
     path.setAttribute("stroke-opacity", String(st.opacity ?? 0.98));
   });
 }
@@ -153,6 +154,7 @@ export function buildDropdownPanelHtml(tab, st) {
     const pressPct = Math.round((st.pressureInfluence ?? activeProf.pressureInfluence) * 100);
     const smoothPct = Math.round((st.smoothing ?? activeProf.smoothing) * 100);
     const taperPct = Math.round((st.taper ?? activeProf.taperEnd ?? 0.4) * 100);
+    const grainPct = Math.round((st.grain ?? activeProf.grain ?? 0) * 100);
     const opPct = Math.round((st.opacity ?? activeProf.opacity ?? 0.98) * 100);
     const favs = st.favorites || [];
 
@@ -163,6 +165,7 @@ export function buildDropdownPanelHtml(tab, st) {
           <div class="qp2-head-actions">
             <button type="button" class="qp2-mini-pill is-save" data-act="save-fav" title="Guardar este lápiz personalizado en tus favoritos">💾 Guardar</button>
             <button type="button" class="qp2-mini-pill" data-act="reset-pen" title="Restaurar este lápiz a sus valores base">↺</button>
+            <button type="button" class="qp2-mini-pill is-done" data-act="close-dd" title="Cerrar y escribir">✓ Listo</button>
           </div>
         </div>
 
@@ -198,14 +201,14 @@ export function buildDropdownPanelHtml(tab, st) {
 
         <div class="qp2-preview-strip qp2-preview-compact">
           <svg width="280" height="22" viewBox="0 0 280 22">
-            <path data-preview-path="1" d="M12 15 Q 72 2, 140 12 T 268 10" stroke="${st.color}" stroke-width="${Math.min(18, Math.max(0.6, st.size))}" stroke-opacity="${st.opacity ?? activeProf.opacity}" fill="none" stroke-linecap="round"/>
+            <path data-preview-path="1" d="M12 15 Q 72 2, 140 12 T 268 10" stroke="${st.color}" stroke-width="${Math.min(18, Math.max(0.35, st.size))}" stroke-opacity="${st.opacity ?? activeProf.opacity}" fill="none" stroke-linecap="round"/>
           </svg>
         </div>
 
         <div class="qp2-tune-grid">
           <label>
             <span>Grosor <b data-val="size">${st.size.toFixed(1)} px</b></span>
-            <input data-sl="size" type="range" min="${activeProf.minSize || 0.4}" max="${Math.min(24, activeProf.maxSize || 20)}" step="0.1" value="${st.size}" />
+            <input data-sl="size" type="range" min="${activeProf.minSize || 0.2}" max="${Math.min(24, activeProf.maxSize || 12)}" step="0.1" value="${st.size}" />
           </label>
           <label>
             <span>Fluidez <b data-val="smooth">${smoothPct}%</b></span>
@@ -219,7 +222,11 @@ export function buildDropdownPanelHtml(tab, st) {
             <span>Punta afilada <b data-val="taper">${taperPct}%</b></span>
             <input data-sl="taper" type="range" min="0" max="100" step="1" value="${taperPct}" />
           </label>
-          <label class="qp2-tune-wide">
+          <label>
+            <span>Textura / Mina <b data-val="grain">${grainPct}%</b></span>
+            <input data-sl="grain" type="range" min="0" max="90" step="1" value="${grainPct}" />
+          </label>
+          <label>
             <span>Opacidad tinta <b data-val="opacity">${opPct}%</b></span>
             <input data-sl="opacity" type="range" min="25" max="100" step="1" value="${opPct}" />
           </label>
@@ -250,34 +257,34 @@ export function buildDropdownPanelHtml(tab, st) {
   }
 
   if (tab === "size") {
-    const presets = [0.8, 1.3, 1.8, 2.8, 4.5, 8.0];
+    const presets = [0.3, 0.4, 0.6, 0.9, 1.4, 2.2];
     return `
       <div class="qp2-dropdown">
         <div class="qp2-dd-head">
           <strong>Grosor del lápiz actual</strong>
           <div class="qp2-step-ctrl">
-            <button type="button" class="qp2-step-btn" data-sz-step="-0.2" title="Más fino (−0.2 px)">−</button>
+            <button type="button" class="qp2-step-btn" data-sz-step="-0.1" title="Más fino (−0.1 px)">−</button>
             <span class="qp2-mono" data-val="size">${st.size.toFixed(1)} px</span>
-            <button type="button" class="qp2-step-btn" data-sz-step="0.2" title="Más grueso (+0.2 px)">+</button>
+            <button type="button" class="qp2-step-btn" data-sz-step="0.1" title="Más grueso (+0.1 px)">+</button>
           </div>
         </div>
         <div class="qp2-size-row">
           <div class="qp2-size-dots">
             ${presets
               .map((v) => {
-                const dot = Math.min(18, Math.max(4, Math.round(v * 2.2)));
-                const sel = Math.abs(st.size - v) < 0.22;
+                const dot = Math.min(18, Math.max(3, Math.round(v * 4.5)));
+                const sel = Math.abs(st.size - v) < 0.08;
                 return `<button type="button" class="qp2-dot-btn ${sel ? "is-selected" : ""}" data-pick-sz="${v}" title="${v} px">
                   <span style="width:${dot}px;height:${dot}px;background:${st.color};"></span>
                 </button>`;
               })
               .join("")}
           </div>
-          <input data-sl="size" type="range" min="0.4" max="24" step="0.1" value="${st.size}" />
+          <input data-sl="size" type="range" min="0.2" max="12" step="0.1" value="${st.size}" />
         </div>
         <div class="qp2-preview-strip">
           <svg width="260" height="22" viewBox="0 0 260 22">
-            <path data-preview-path="1" d="M10 15 Q 72 2, 130 12 T 250 10" stroke="${st.color}" stroke-width="${Math.min(18, Math.max(0.6, st.size))}" stroke-opacity="${st.opacity ?? 0.98}" fill="none" stroke-linecap="round"/>
+            <path data-preview-path="1" d="M10 15 Q 72 2, 130 12 T 250 10" stroke="${st.color}" stroke-width="${Math.min(18, Math.max(0.35, st.size))}" stroke-opacity="${st.opacity ?? 0.98}" fill="none" stroke-linecap="round"/>
           </svg>
         </div>
       </div>`;
@@ -340,7 +347,7 @@ export function buildDropdownPanelHtml(tab, st) {
     return `
       <div class="qp2-dropdown qp2-dropdown-sheet">
         <div class="qp2-dd-head">
-          <strong>Hoja Infinita (→ ∞ · ↓ ∞) <small class="qp2-ver-tag">v10</small></strong>
+          <strong>Hoja Infinita (→ ∞ · ↓ ∞) <small class="qp2-ver-tag">v11</small></strong>
           <label class="qp2-inline-chk"><input data-chk="tap-debug" type="checkbox" ${st.tapDebugEnabled ? "checked" : ""} /> 🔬 Ver toques</label>
         </div>
         <div class="qp2-paper-grid qp2-paper-grid-7">
@@ -457,6 +464,9 @@ export function bindDropdownPanelEvents(container, cb = {}, onAutoClose = null, 
   });
   bindRange('[data-sl="taper"]', (val, live) => {
     if (cb.onUpdatePenParams) cb.onUpdatePenParams({ taper: val / 100 }, live);
+  });
+  bindRange('[data-sl="grain"]', (val, live) => {
+    if (cb.onUpdatePenParams) cb.onUpdatePenParams({ grain: val / 100 }, live);
   });
   bindRange('[data-sl="opacity"]', (val, live) => {
     if (cb.onUpdatePenParams) cb.onUpdatePenParams({ opacity: val / 100 }, live);
@@ -739,27 +749,28 @@ export class HandSafeQuickPopup {
 
   render() {
     const st = this.activeState;
-    const dotPx = Math.max(5, Math.min(15, Math.round(st.size * 2.1)));
+    const dotPx = Math.max(4, Math.min(15, Math.round(st.size * 3.4)));
+    const isDraw = st.toolMode === "draw";
     const isEraser = st.toolMode === "eraser-stroke" || st.toolMode === "eraser-area";
-    const isNotDraw = st.toolMode !== "draw";
     const isExpress = (st.popupLayoutMode || "express") === "express";
     const topFavs = (st.favorites || []).slice(0, 3);
     const quickColors = ["#14181f", "#155e8a", "#0f766e", "#c82829"];
 
     const expressHtml = isExpress
       ? `<div class="qp2-express-strip" aria-label="Acciones rápidas en 1 toque">
-          <button type="button" class="qp2-ex-toggle ${isNotDraw ? "is-return-pen" : "is-to-eraser"}" data-ex-toggle="1" title="${isNotDraw ? "Volver al lápiz activo en 1 toque" : "Cambiar a goma en 1 toque"}">
-            ${
-              isNotDraw
-                ? `${renderPenIllustrationSvg(st.penId, st.penId === "highlighter" ? "#fde047" : st.color, 18)}<span>${getPenShortTag(st.penId)}</span>`
-                : `${renderEraserIllustrationSvg(17)}<span>Goma</span>`
-            }
-          </button>
+          <div class="qp2-ex-pair" role="group" aria-label="Cambio rápido Goma y Lápiz">
+            <button type="button" class="qp2-ex-btn ${isEraser ? "is-active" : ""}" data-ex-mode="eraser" title="Cambiar a goma en 1 toque">
+              ${renderEraserIllustrationSvg(17)}<span>Goma</span>
+            </button>
+            <button type="button" class="qp2-ex-btn ${isDraw ? "is-active" : ""}" data-ex-mode="pen" title="Volver al lápiz (${getPenShortTag(st.penId)}) en 1 toque">
+              ${renderPenIllustrationSvg(st.penId, st.penId === "highlighter" ? "#fde047" : st.color, 18)}<span>${getPenShortTag(st.penId)}</span>
+            </button>
+          </div>
           <span class="top-dd-sep"></span>
           <div class="qp2-ex-favs">
             ${topFavs
               .map(
-                (f) => `<button type="button" class="qp2-ex-fav ${st.activeFavId === f.id && st.toolMode === "draw" ? "is-selected" : ""}" data-ex-fav="${f.id}" title="Cargar ${f.name} en 1 toque">
+                (f) => `<button type="button" class="qp2-ex-fav ${st.activeFavId === f.id && isDraw ? "is-selected" : ""}" data-ex-fav="${f.id}" title="Cargar ${f.name} en 1 toque">
                   <span class="qp2-fav-dot" style="background:${f.color};"></span><span>${f.name}</span>
                 </button>`
               )
@@ -775,9 +786,9 @@ export class HandSafeQuickPopup {
           </div>
           <span class="top-dd-sep"></span>
           <div class="qp2-ex-size">
-            <button type="button" class="qp2-ex-step" data-ex-step="-0.2" title="Más fino">−</button>
+            <button type="button" class="qp2-ex-step" data-ex-step="-0.1" title="Más fino (−0.1 px)">−</button>
             <span data-express-sz>${st.size.toFixed(1)}</span>
-            <button type="button" class="qp2-ex-step" data-ex-step="0.2" title="Más grueso">+</button>
+            <button type="button" class="qp2-ex-step" data-ex-step="0.1" title="Más grueso (+0.1 px)">+</button>
           </div>
         </div>`
       : "";
@@ -786,11 +797,11 @@ export class HandSafeQuickPopup {
       <div class="qp2-shell-card">
         ${expressHtml}
         <div class="qp2-bar qp2-bar-a">
-          <button type="button" class="qp2-tab ${this.openTab === "pens" ? "is-open" : ""}" data-tab="pens">
+          <button type="button" class="qp2-tab ${isDraw ? "is-tool-active" : ""} ${this.openTab === "pens" ? "is-open" : ""}" data-tab="pens">
             ${renderPenIllustrationSvg(st.penId, st.penId === "highlighter" ? "#fde047" : st.color, 20)}
             <span>Lápices</span><em>▾</em>
           </button>
-          <button type="button" class="qp2-tab ${this.openTab === "eraser" || isEraser ? "is-open" : ""}" data-tab="eraser">
+          <button type="button" class="qp2-tab ${isEraser ? "is-tool-active" : ""} ${this.openTab === "eraser" ? "is-open" : ""}" data-tab="eraser">
             ${renderEraserIllustrationSvg(18)}
             <span>Goma</span><em>▾</em>
           </button>
@@ -802,7 +813,7 @@ export class HandSafeQuickPopup {
             <span class="qp2-col-dot" style="background:${st.color};"></span>
             <span>Colores</span><em>▾</em>
           </button>
-          <button type="button" class="qp2-tab ${this.openTab === "shapes" || st.toolMode === "shape" ? "is-open" : ""}" data-tab="shapes">
+          <button type="button" class="qp2-tab ${st.toolMode === "shape" ? "is-tool-active" : ""} ${this.openTab === "shapes" ? "is-open" : ""}" data-tab="shapes">
             <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="9" width="7" height="7" rx="1.2"/><circle cx="13.5" cy="6.5" r="3.5"/><path d="M11.5 16L17 10.5" stroke-linecap="round"/></svg>
             <span>Formas</span><em>▾</em>
           </button>
@@ -819,19 +830,17 @@ export class HandSafeQuickPopup {
     this.el.classList.toggle("is-below", this.openBelow);
     this.el.innerHTML = this.openBelow ? `${barHtml}${ddHtml}` : `${ddHtml}${barHtml}`;
 
-    // Bind Express 1-tap strip actions (auto-close immediately for fluid writing!)
-    const exToggle = this.el.querySelector("[data-ex-toggle]");
-    if (exToggle) {
-      exToggle.addEventListener("click", (e) => {
+    // Bind Express 1-tap dual [Goma] + [Lápiz] buttons (auto-close immediately for fluid writing!)
+    this.el.querySelectorAll("[data-ex-mode]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
         e.stopPropagation();
-        if (isNotDraw) {
-          if (this.callbacks.onSelectTool) this.callbacks.onSelectTool("draw", null);
-        } else {
-          if (this.callbacks.onSelectTool) this.callbacks.onSelectTool("eraser-stroke", null);
+        const mode = btn.dataset.exMode;
+        if (this.callbacks.onSelectTool) {
+          this.callbacks.onSelectTool(mode === "eraser" ? "eraser-stroke" : "draw", null);
         }
         this.close();
       });
-    }
+    });
 
     this.el.querySelectorAll("[data-ex-fav]").forEach((btn) => {
       btn.addEventListener("click", (e) => {
@@ -874,6 +883,6 @@ export class HandSafeQuickPopup {
       });
     });
 
-    bindDropdownPanelEvents(this.el, this.callbacks, () => this.close(), { autoCloseOnPen: false });
+    bindDropdownPanelEvents(this.el, this.callbacks, () => this.close(), { autoCloseOnPen: true });
   }
 }

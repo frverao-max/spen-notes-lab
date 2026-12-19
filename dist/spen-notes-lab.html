@@ -2656,27 +2656,75 @@ body {
   display: none;
 }
 
-.qp2-ex-toggle {
+.qp2-ex-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.qp2-ex-btn {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 9px;
-  border: 1px solid rgba(15, 118, 110, 0.3);
-  background: var(--teal-soft);
-  color: var(--teal);
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink);
   font-size: 11.5px;
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
 }
 
-.qp2-ex-toggle.is-return-pen {
+.qp2-ex-btn:hover {
+  background: rgba(15, 23, 42, 0.06);
+}
+
+.qp2-ex-btn.is-active {
   background: var(--teal);
   border-color: var(--teal);
   color: #fff;
+  box-shadow: 0 2px 6px rgba(15, 118, 110, 0.25);
+}
+
+.qp2-tab.is-tool-active {
+  background: var(--teal-soft);
+  color: var(--teal);
+  border-color: rgba(15, 118, 110, 0.34);
+  box-shadow: inset 0 -2px 0 var(--teal);
+}
+
+.qp2-tab.is-tool-active.is-open {
+  background: rgba(15, 118, 110, 0.16);
+}
+
+.qp2-caret {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 4px;
+  margin-left: 1px;
+  border-radius: 5px;
+  font-style: normal;
+}
+
+.qp2-caret:hover {
+  background: rgba(15, 23, 42, 0.08);
+}
+
+.qp2-mini-pill.is-done {
+  background: #f1f5f9;
+  border-color: rgba(15, 23, 42, 0.18);
+  color: var(--ink);
 }
 
 .qp2-ex-favs,
@@ -3667,22 +3715,22 @@ const PEN_CATALOG = [
     shortLabel: "2H Fino",
     badge: "0.45",
     category: "Grafito",
-    baseSize: 1.0,
-    minSize: 0.4,
+    baseSize: 0.5,
+    minSize: 0.2,
     maxSize: 5,
-    opacity: 0.88,
-    pressureInfluence: 0.68,
-    pressureToOpacity: 0.7,
-    minWidthRatio: 0.48,
-    maxWidthRatio: 1.3,
+    opacity: 0.96,
+    pressureInfluence: 0.55,
+    pressureToOpacity: 0.62,
+    minWidthRatio: 0.45,
+    maxWidthRatio: 1.32,
     velocityThinning: 0.12,
-    tiltSpread: 0.9,
-    grain: 0.56,
-    taperStart: 0.35,
-    taperEnd: 0.45,
-    smoothing: 0.42,
+    tiltSpread: 0.85,
+    grain: 0.52,
+    taperStart: 0.82,
+    taperEnd: 0.94,
+    smoothing: 0.63,
     defaultColor: "#3d4450",
-    description: "Mina dura 2H: trazos finos y densidad sensible a presión.",
+    description: "Mina dura 2H ultra precisa (0.2–5 px) con punta afilada y fluidez natural.",
   },
   {
     id: "graphite-mid",
@@ -3691,20 +3739,20 @@ const PEN_CATALOG = [
     shortLabel: "HB Medio",
     badge: "0.9",
     category: "Grafito",
-    baseSize: 1.6,
-    minSize: 0.6,
-    maxSize: 9,
-    opacity: 0.92,
-    pressureInfluence: 0.78,
-    pressureToOpacity: 0.76,
-    minWidthRatio: 0.42,
+    baseSize: 0.8,
+    minSize: 0.2,
+    maxSize: 8,
+    opacity: 0.94,
+    pressureInfluence: 0.7,
+    pressureToOpacity: 0.72,
+    minWidthRatio: 0.4,
     maxWidthRatio: 1.48,
     velocityThinning: 0.12,
-    tiltSpread: 1.85,
-    grain: 0.65,
-    taperStart: 0.3,
-    taperEnd: 0.4,
-    smoothing: 0.44,
+    tiltSpread: 1.8,
+    grain: 0.62,
+    taperStart: 0.55,
+    taperEnd: 0.72,
+    smoothing: 0.58,
     defaultColor: "#333942",
     description: "Mina intermedia HB/2B estilo Samsung Notes: presión y sombreado al inclinar.",
   },
@@ -3715,9 +3763,9 @@ const PEN_CATALOG = [
     shortLabel: "6B Grueso",
     badge: "2.6",
     category: "Grafito",
-    baseSize: 3.4,
-    minSize: 1.2,
-    maxSize: 18,
+    baseSize: 2.2,
+    minSize: 0.4,
+    maxSize: 16,
     opacity: 0.9,
     pressureInfluence: 0.88,
     pressureToOpacity: 0.82,
@@ -3726,35 +3774,35 @@ const PEN_CATALOG = [
     velocityThinning: 0.08,
     tiltSpread: 3.0,
     grain: 0.76,
-    taperStart: 0.22,
-    taperEnd: 0.35,
-    smoothing: 0.46,
+    taperStart: 0.25,
+    taperEnd: 0.4,
+    smoothing: 0.52,
     defaultColor: "#262b33",
     description: "Mina blanda 6B: sombreado y degradado expresivo por inclinación.",
   },
   {
     id: "fineliner",
     family: "fineliner",
-    label: "Punta Fina 0.4",
-    shortLabel: "Punta Fina",
+    label: "Tinta Fina 0.4",
+    shortLabel: "Tinta 0.4",
     badge: "0.4",
     category: "Lápiz / Tinta",
-    baseSize: 1.1,
-    minSize: 0.4,
+    baseSize: 0.5,
+    minSize: 0.2,
     maxSize: 6,
-    opacity: 0.98,
-    pressureInfluence: 0.16,
-    pressureToOpacity: 0.18,
-    minWidthRatio: 0.84,
-    maxWidthRatio: 1.16,
-    velocityThinning: 0.04,
+    opacity: 1.0,
+    pressureInfluence: 0.32,
+    pressureToOpacity: 0.12,
+    minWidthRatio: 0.72,
+    maxWidthRatio: 1.24,
+    velocityThinning: 0.08,
     tiltSpread: 0,
     grain: 0,
-    taperStart: 0.14,
-    taperEnd: 0.2,
-    smoothing: 0.52,
+    taperStart: 0.76,
+    taperEnd: 0.9,
+    smoothing: 0.62,
     defaultColor: "#14181f",
-    description: "Punta fina técnica 0.4 mm: nítida, uniforme y fluida para apuntes densos.",
+    description: "Tinta líquida ultra fina (0.2–6 px) con punta afilada y trazo limpio.",
   },
   {
     id: "ballpoint",
@@ -3763,20 +3811,20 @@ const PEN_CATALOG = [
     shortLabel: "Bolígrafo",
     badge: "0.7",
     category: "Lápiz / Tinta",
-    baseSize: 1.4,
-    minSize: 0.5,
+    baseSize: 0.9,
+    minSize: 0.2,
     maxSize: 8,
-    opacity: 0.97,
-    pressureInfluence: 0.42,
-    pressureToOpacity: 0.42,
-    minWidthRatio: 0.7,
-    maxWidthRatio: 1.26,
+    opacity: 0.98,
+    pressureInfluence: 0.44,
+    pressureToOpacity: 0.36,
+    minWidthRatio: 0.66,
+    maxWidthRatio: 1.28,
     velocityThinning: 0.16,
     tiltSpread: 0,
-    grain: 0.05,
-    taperStart: 0.26,
-    taperEnd: 0.34,
-    smoothing: 0.56,
+    grain: 0.04,
+    taperStart: 0.42,
+    taperEnd: 0.55,
+    smoothing: 0.6,
     defaultColor: "#155e8a",
     description: "Bolígrafo fluido calibrado: grosor limpio y respuesta natural a la presión.",
   },
@@ -3787,22 +3835,22 @@ const PEN_CATALOG = [
     shortLabel: "Pluma",
     badge: "F",
     category: "Tintas",
-    baseSize: 1.8,
-    minSize: 0.6,
-    maxSize: 14,
-    opacity: 0.98,
-    pressureInfluence: 0.82,
-    pressureToOpacity: 0.16,
-    minWidthRatio: 0.32,
-    maxWidthRatio: 1.55,
-    velocityThinning: 0.28,
-    tiltSpread: 0.2,
+    baseSize: 0.9,
+    minSize: 0.2,
+    maxSize: 10,
+    opacity: 1.0,
+    pressureInfluence: 0.62,
+    pressureToOpacity: 0.12,
+    minWidthRatio: 0.34,
+    maxWidthRatio: 1.52,
+    velocityThinning: 0.24,
+    tiltSpread: 0.18,
     grain: 0,
-    taperStart: 0.52,
-    taperEnd: 0.68,
-    smoothing: 0.6,
+    taperStart: 0.78,
+    taperEnd: 0.92,
+    smoothing: 0.63,
     defaultColor: "#14181f",
-    description: "Pluma fuente calibrada para escritura diaria fluida, con modulación de presión y remate afilado.",
+    description: "Pluma fuente ultra fluida con punta afilada y modulación fina por presión.",
   },
   {
     id: "calligraphy",
@@ -3811,9 +3859,9 @@ const PEN_CATALOG = [
     shortLabel: "Caligrafía",
     badge: "C",
     category: "Tintas",
-    baseSize: 3.2,
-    minSize: 1.0,
-    maxSize: 20,
+    baseSize: 2.6,
+    minSize: 0.6,
+    maxSize: 18,
     opacity: 0.96,
     pressureInfluence: 0.64,
     pressureToOpacity: 0.12,
@@ -3824,8 +3872,8 @@ const PEN_CATALOG = [
     nibAngleDeg: 38,
     nibRatio: 0.26,
     grain: 0,
-    taperStart: 0.22,
-    taperEnd: 0.28,
+    taperStart: 0.26,
+    taperEnd: 0.34,
     smoothing: 0.62,
     defaultColor: "#0f766e",
     description: "Plumilla plana biselada (38°): ascendentes finos y descendentes con carácter.",
@@ -3837,9 +3885,9 @@ const PEN_CATALOG = [
     shortLabel: "Pincel",
     badge: "B",
     category: "Tintas",
-    baseSize: 3.8,
-    minSize: 1.2,
-    maxSize: 24,
+    baseSize: 3.2,
+    minSize: 0.8,
+    maxSize: 22,
     opacity: 0.95,
     pressureInfluence: 0.95,
     pressureToOpacity: 0.38,
@@ -3848,8 +3896,8 @@ const PEN_CATALOG = [
     velocityThinning: 0.36,
     tiltSpread: 0.85,
     grain: 0.14,
-    taperStart: 0.62,
-    taperEnd: 0.76,
+    taperStart: 0.65,
+    taperEnd: 0.8,
     smoothing: 0.64,
     defaultColor: "#14181f",
     description: "Pincel expresivo de tinta con amplio contraste fino-grueso y fluidez sedosa.",
@@ -3881,10 +3929,10 @@ const PEN_CATALOG = [
   },
 ];
 const DEFAULT_FAVORITE_PRESETS = [
-  { id: "fav-1", name: "Pluma 1.6", penId: "fountain", color: "#14181f", size: 1.6, pressureInfluence: 0.82, smoothing: 0.62, taper: 0.6, opacity: 0.98, velocityThinning: 0.28 },
-  { id: "fav-2", name: "Fina 1.0", penId: "fineliner", color: "#14181f", size: 1.0, pressureInfluence: 0.16, smoothing: 0.56, taper: 0.18, opacity: 0.98, velocityThinning: 0.04 },
-  { id: "fav-3", name: "Boli Azul", penId: "ballpoint", color: "#155e8a", size: 1.4, pressureInfluence: 0.42, smoothing: 0.58, taper: 0.3, opacity: 0.97, velocityThinning: 0.16 },
-  { id: "fav-4", name: "Rojo 1.4", penId: "ballpoint", color: "#c82829", size: 1.4, pressureInfluence: 0.42, smoothing: 0.58, taper: 0.3, opacity: 0.97, velocityThinning: 0.16 },
+  { id: "fav-1", name: "Mina 2H 0.4", penId: "graphite-fine", color: "#0f766e", size: 0.4, pressureInfluence: 0.55, smoothing: 0.63, taper: 0.96, opacity: 1.0, grain: 0.52, velocityThinning: 0.12 },
+  { id: "fav-2", name: "Tinta 0.4", penId: "fineliner", color: "#c82829", size: 0.4, pressureInfluence: 0.35, smoothing: 0.63, taper: 0.94, opacity: 1.0, grain: 0, velocityThinning: 0.1 },
+  { id: "fav-3", name: "Pluma 0.7", penId: "fountain", color: "#14181f", size: 0.7, pressureInfluence: 0.6, smoothing: 0.63, taper: 0.94, opacity: 1.0, grain: 0, velocityThinning: 0.2 },
+  { id: "fav-4", name: "Boli 0.9", penId: "ballpoint", color: "#155e8a", size: 0.9, pressureInfluence: 0.45, smoothing: 0.6, taper: 0.55, opacity: 0.98, grain: 0.04, velocityThinning: 0.16 },
 ];
 function getPenProfile(penId) {
   return PEN_CATALOG.find((p) => p.id === penId) || PEN_CATALOG[3];
@@ -3994,7 +4042,7 @@ function buildVariableWidthPolygon(points, stroke) {
   const right = [];
   const radii = new Float32Array(n);
   const alphas = new Float32Array(n);
-  const baseRadius = Math.max(0.28, stroke.size * 0.5);
+  const baseRadius = Math.max(0.1, stroke.size * 0.5);
   const pInf = stroke.pressureInfluence ?? 0.7;
   const pOp = stroke.pressureToOpacity ?? 0;
   const minW = stroke.minWidthRatio ?? 0.3;
@@ -4097,7 +4145,7 @@ function buildVariableWidthPolygon(points, stroke) {
       radius *= nibFactor;
     }
 
-    radius = Math.max(0.18, radius);
+    radius = Math.max(0.08, radius);
     smoothR = i === 0 ? radius : smoothR * 0.58 + radius * 0.42;
     radii[i] = smoothR;
 
@@ -4223,8 +4271,13 @@ function renderVectorStroke(ctx, stroke, { aiHighContrast = false, selected = fa
     return;
   }
 
-  // 4. Fineliner with low pressure variance -> ultra-crisp cached spline
-  if (stroke.family === "fineliner" && (stroke.pressureInfluence ?? 0) < 0.22) {
+  // 4. Fineliner with flat tips & low pressure variance -> ultra-crisp cached spline
+  if (
+    stroke.family === "fineliner" &&
+    (stroke.pressureInfluence ?? 0) < 0.15 &&
+    (stroke.taperEnd ?? 0) < 0.22 &&
+    (stroke.grain ?? 0) < 0.08
+  ) {
     ctx.strokeStyle = drawColor;
     ctx.lineWidth = stroke.size;
     ctx.lineCap = "round";
@@ -4246,7 +4299,7 @@ function renderVectorStroke(ctx, stroke, { aiHighContrast = false, selected = fa
     return;
   }
 
-  // 5. Variable-width ribbon polygon (Graphite 2H/HB/6B, Fountain, Calligraphy, Ballpoint, Brush)
+  // 5. Variable-width ribbon polygon (Graphite 2H/HB/6B, Fineliner tapered, Fountain, Calligraphy, Ballpoint, Brush)
   let poly;
   let path2d = null;
   if (!isLive && stroke._polyCache && stroke._polyCache.n === pts.length && stroke._polyCache.size === stroke.size) {
@@ -4265,6 +4318,7 @@ function renderVectorStroke(ctx, stroke, { aiHighContrast = false, selected = fa
   if (poly && path2d) {
     const { alphas, totalLen } = poly;
     const usePressureOpacity = !aiHighContrast && (stroke.pressureToOpacity ?? 0) >= 0.25 && pts.length >= 3;
+    const hasGrain = (stroke.grain ?? 0) > 0.08 && !aiHighContrast;
 
     if (usePressureOpacity) {
       const cleanHex = drawColor.replace("#", "");
@@ -4287,7 +4341,7 @@ function renderVectorStroke(ctx, stroke, { aiHighContrast = false, selected = fa
       if (isDirectional) {
         const grad = ctx.createLinearGradient(pFirst.x, pFirst.y, pLast.x, pLast.y);
         const stops = Math.min(18, Math.max(4, pts.length));
-        const baseMul = stroke.family === "graphite" ? 0.62 : 1.0;
+        const baseMul = hasGrain ? 0.68 : 1.0;
         for (let sIdx = 0; sIdx < stops; sIdx++) {
           const frac = sIdx / (stops - 1);
           const ptIdx = Math.min(alphas.length - 1, Math.round(frac * (alphas.length - 1)));
@@ -4298,12 +4352,12 @@ function renderVectorStroke(ctx, stroke, { aiHighContrast = false, selected = fa
         ctx.fillStyle = grad;
         ctx.fill(path2d);
       } else {
-        ctx.globalAlpha = clamp(drawAlpha * avgA * (stroke.family === "graphite" ? 0.65 : 1), 0.1, 1);
+        ctx.globalAlpha = clamp(drawAlpha * avgA * (hasGrain ? 0.7 : 1), 0.1, 1);
         ctx.fillStyle = drawColor;
         ctx.fill(path2d);
       }
 
-      if (stroke.family === "graphite" && (stroke.grain ?? 0) > 0.1) {
+      if (hasGrain) {
         const pat = getGraphitePattern(ctx, drawColor, stroke.grain);
         if (pat) {
           ctx.save();
@@ -4315,7 +4369,7 @@ function renderVectorStroke(ctx, stroke, { aiHighContrast = false, selected = fa
         }
       }
     } else {
-      if (stroke.family === "graphite" && (stroke.grain ?? 0) > 0.1 && !aiHighContrast) {
+      if (hasGrain) {
         ctx.fillStyle = getGraphitePattern(ctx, drawColor, stroke.grain) || drawColor;
       } else {
         ctx.fillStyle = drawColor;
@@ -4323,13 +4377,13 @@ function renderVectorStroke(ctx, stroke, { aiHighContrast = false, selected = fa
       ctx.fill(path2d);
     }
 
-    if (stroke.family === "graphite") {
+    if (hasGrain) {
       let sumA = 0;
       for (let i = 0; i < alphas.length; i++) sumA += alphas[i];
       const avgA = sumA / Math.max(1, alphas.length);
-      ctx.globalAlpha = drawAlpha * avgA * (aiHighContrast ? 0.65 : 0.22);
+      ctx.globalAlpha = drawAlpha * avgA * (aiHighContrast ? 0.65 : 0.24);
       ctx.strokeStyle = drawColor;
-      ctx.lineWidth = Math.max(0.4, stroke.size * 0.26);
+      ctx.lineWidth = Math.max(0.2, stroke.size * 0.26);
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
       ctx.beginPath();
@@ -5261,7 +5315,7 @@ class InfiniteVectorCanvas {
       if (size == null) this.size = prof.baseSize;
     }
     if (color) this.color = color;
-    if (typeof size === "number") this.size = clamp(size, 0.4, 48);
+    if (typeof size === "number") this.size = clamp(size, 0.2, 48);
     if (toolMode) this.toolMode = toolMode;
     if (shapeType) this.shapeType = shapeType;
     if (customParams) this.customParams = { ...this.customParams, ...customParams };
@@ -5917,8 +5971,9 @@ class InfiniteVectorCanvas {
       }
 
       // Prune expired taps or taps too far from previous tap / anchor
+      // Medimos el espacio entre levantada anterior y bajada actual para que compresiones firmes no caduquen por tiempo de apoyo
       const lastPrev = this._tapHistory[this._tapHistory.length - 1];
-      if (lastPrev && now - lastPrev.t > cfg.maxGapMs) {
+      if (lastPrev && tapDown.t - lastPrev.t > cfg.maxGapMs) {
         this._tapHistory = [];
       }
       this._tapHistory = this._tapHistory.filter(
@@ -7196,11 +7251,12 @@ function syncLiveSliderReadouts(container, st) {
   setTxt('[data-val="press"]', `${Math.round((st.pressureInfluence ?? 0.8) * 100)}%`);
   setTxt('[data-val="smooth"]', `${Math.round((st.smoothing ?? 0.55) * 100)}%`);
   setTxt('[data-val="taper"]', `${Math.round((st.taper ?? 0.5) * 100)}%`);
+  setTxt('[data-val="grain"]', `${Math.round((st.grain ?? 0) * 100)}%`);
   setTxt('[data-val="opacity"]', `${Math.round((st.opacity ?? 0.98) * 100)}%`);
 
   container.querySelectorAll('[data-preview-path]').forEach((path) => {
     path.setAttribute("stroke", st.color);
-    path.setAttribute("stroke-width", String(Math.min(18, Math.max(0.6, st.size))));
+    path.setAttribute("stroke-width", String(Math.min(18, Math.max(0.35, st.size))));
     path.setAttribute("stroke-opacity", String(st.opacity ?? 0.98));
   });
 }
@@ -7216,6 +7272,7 @@ function buildDropdownPanelHtml(tab, st) {
     const pressPct = Math.round((st.pressureInfluence ?? activeProf.pressureInfluence) * 100);
     const smoothPct = Math.round((st.smoothing ?? activeProf.smoothing) * 100);
     const taperPct = Math.round((st.taper ?? activeProf.taperEnd ?? 0.4) * 100);
+    const grainPct = Math.round((st.grain ?? activeProf.grain ?? 0) * 100);
     const opPct = Math.round((st.opacity ?? activeProf.opacity ?? 0.98) * 100);
     const favs = st.favorites || [];
 
@@ -7226,6 +7283,7 @@ function buildDropdownPanelHtml(tab, st) {
           <div class="qp2-head-actions">
             <button type="button" class="qp2-mini-pill is-save" data-act="save-fav" title="Guardar este lápiz personalizado en tus favoritos">💾 Guardar</button>
             <button type="button" class="qp2-mini-pill" data-act="reset-pen" title="Restaurar este lápiz a sus valores base">↺</button>
+            <button type="button" class="qp2-mini-pill is-done" data-act="close-dd" title="Cerrar y escribir">✓ Listo</button>
           </div>
         </div>
 
@@ -7261,14 +7319,14 @@ function buildDropdownPanelHtml(tab, st) {
 
         <div class="qp2-preview-strip qp2-preview-compact">
           <svg width="280" height="22" viewBox="0 0 280 22">
-            <path data-preview-path="1" d="M12 15 Q 72 2, 140 12 T 268 10" stroke="${st.color}" stroke-width="${Math.min(18, Math.max(0.6, st.size))}" stroke-opacity="${st.opacity ?? activeProf.opacity}" fill="none" stroke-linecap="round"/>
+            <path data-preview-path="1" d="M12 15 Q 72 2, 140 12 T 268 10" stroke="${st.color}" stroke-width="${Math.min(18, Math.max(0.35, st.size))}" stroke-opacity="${st.opacity ?? activeProf.opacity}" fill="none" stroke-linecap="round"/>
           </svg>
         </div>
 
         <div class="qp2-tune-grid">
           <label>
             <span>Grosor <b data-val="size">${st.size.toFixed(1)} px</b></span>
-            <input data-sl="size" type="range" min="${activeProf.minSize || 0.4}" max="${Math.min(24, activeProf.maxSize || 20)}" step="0.1" value="${st.size}" />
+            <input data-sl="size" type="range" min="${activeProf.minSize || 0.2}" max="${Math.min(24, activeProf.maxSize || 12)}" step="0.1" value="${st.size}" />
           </label>
           <label>
             <span>Fluidez <b data-val="smooth">${smoothPct}%</b></span>
@@ -7282,7 +7340,11 @@ function buildDropdownPanelHtml(tab, st) {
             <span>Punta afilada <b data-val="taper">${taperPct}%</b></span>
             <input data-sl="taper" type="range" min="0" max="100" step="1" value="${taperPct}" />
           </label>
-          <label class="qp2-tune-wide">
+          <label>
+            <span>Textura / Mina <b data-val="grain">${grainPct}%</b></span>
+            <input data-sl="grain" type="range" min="0" max="90" step="1" value="${grainPct}" />
+          </label>
+          <label>
             <span>Opacidad tinta <b data-val="opacity">${opPct}%</b></span>
             <input data-sl="opacity" type="range" min="25" max="100" step="1" value="${opPct}" />
           </label>
@@ -7313,34 +7375,34 @@ function buildDropdownPanelHtml(tab, st) {
   }
 
   if (tab === "size") {
-    const presets = [0.8, 1.3, 1.8, 2.8, 4.5, 8.0];
+    const presets = [0.3, 0.4, 0.6, 0.9, 1.4, 2.2];
     return `
       <div class="qp2-dropdown">
         <div class="qp2-dd-head">
           <strong>Grosor del lápiz actual</strong>
           <div class="qp2-step-ctrl">
-            <button type="button" class="qp2-step-btn" data-sz-step="-0.2" title="Más fino (−0.2 px)">−</button>
+            <button type="button" class="qp2-step-btn" data-sz-step="-0.1" title="Más fino (−0.1 px)">−</button>
             <span class="qp2-mono" data-val="size">${st.size.toFixed(1)} px</span>
-            <button type="button" class="qp2-step-btn" data-sz-step="0.2" title="Más grueso (+0.2 px)">+</button>
+            <button type="button" class="qp2-step-btn" data-sz-step="0.1" title="Más grueso (+0.1 px)">+</button>
           </div>
         </div>
         <div class="qp2-size-row">
           <div class="qp2-size-dots">
             ${presets
               .map((v) => {
-                const dot = Math.min(18, Math.max(4, Math.round(v * 2.2)));
-                const sel = Math.abs(st.size - v) < 0.22;
+                const dot = Math.min(18, Math.max(3, Math.round(v * 4.5)));
+                const sel = Math.abs(st.size - v) < 0.08;
                 return `<button type="button" class="qp2-dot-btn ${sel ? "is-selected" : ""}" data-pick-sz="${v}" title="${v} px">
                   <span style="width:${dot}px;height:${dot}px;background:${st.color};"></span>
                 </button>`;
               })
               .join("")}
           </div>
-          <input data-sl="size" type="range" min="0.4" max="24" step="0.1" value="${st.size}" />
+          <input data-sl="size" type="range" min="0.2" max="12" step="0.1" value="${st.size}" />
         </div>
         <div class="qp2-preview-strip">
           <svg width="260" height="22" viewBox="0 0 260 22">
-            <path data-preview-path="1" d="M10 15 Q 72 2, 130 12 T 250 10" stroke="${st.color}" stroke-width="${Math.min(18, Math.max(0.6, st.size))}" stroke-opacity="${st.opacity ?? 0.98}" fill="none" stroke-linecap="round"/>
+            <path data-preview-path="1" d="M10 15 Q 72 2, 130 12 T 250 10" stroke="${st.color}" stroke-width="${Math.min(18, Math.max(0.35, st.size))}" stroke-opacity="${st.opacity ?? 0.98}" fill="none" stroke-linecap="round"/>
           </svg>
         </div>
       </div>`;
@@ -7403,7 +7465,7 @@ function buildDropdownPanelHtml(tab, st) {
     return `
       <div class="qp2-dropdown qp2-dropdown-sheet">
         <div class="qp2-dd-head">
-          <strong>Hoja Infinita (→ ∞ · ↓ ∞) <small class="qp2-ver-tag">v10</small></strong>
+          <strong>Hoja Infinita (→ ∞ · ↓ ∞) <small class="qp2-ver-tag">v11</small></strong>
           <label class="qp2-inline-chk"><input data-chk="tap-debug" type="checkbox" ${st.tapDebugEnabled ? "checked" : ""} /> 🔬 Ver toques</label>
         </div>
         <div class="qp2-paper-grid qp2-paper-grid-7">
@@ -7519,6 +7581,9 @@ function bindDropdownPanelEvents(container, cb = {}, onAutoClose = null, { autoC
   });
   bindRange('[data-sl="taper"]', (val, live) => {
     if (cb.onUpdatePenParams) cb.onUpdatePenParams({ taper: val / 100 }, live);
+  });
+  bindRange('[data-sl="grain"]', (val, live) => {
+    if (cb.onUpdatePenParams) cb.onUpdatePenParams({ grain: val / 100 }, live);
   });
   bindRange('[data-sl="opacity"]', (val, live) => {
     if (cb.onUpdatePenParams) cb.onUpdatePenParams({ opacity: val / 100 }, live);
@@ -7800,27 +7865,28 @@ class HandSafeQuickPopup {
 
   render() {
     const st = this.activeState;
-    const dotPx = Math.max(5, Math.min(15, Math.round(st.size * 2.1)));
+    const dotPx = Math.max(4, Math.min(15, Math.round(st.size * 3.4)));
+    const isDraw = st.toolMode === "draw";
     const isEraser = st.toolMode === "eraser-stroke" || st.toolMode === "eraser-area";
-    const isNotDraw = st.toolMode !== "draw";
     const isExpress = (st.popupLayoutMode || "express") === "express";
     const topFavs = (st.favorites || []).slice(0, 3);
     const quickColors = ["#14181f", "#155e8a", "#0f766e", "#c82829"];
 
     const expressHtml = isExpress
       ? `<div class="qp2-express-strip" aria-label="Acciones rápidas en 1 toque">
-          <button type="button" class="qp2-ex-toggle ${isNotDraw ? "is-return-pen" : "is-to-eraser"}" data-ex-toggle="1" title="${isNotDraw ? "Volver al lápiz activo en 1 toque" : "Cambiar a goma en 1 toque"}">
-            ${
-              isNotDraw
-                ? `${renderPenIllustrationSvg(st.penId, st.penId === "highlighter" ? "#fde047" : st.color, 18)}<span>${getPenShortTag(st.penId)}</span>`
-                : `${renderEraserIllustrationSvg(17)}<span>Goma</span>`
-            }
-          </button>
+          <div class="qp2-ex-pair" role="group" aria-label="Cambio rápido Goma y Lápiz">
+            <button type="button" class="qp2-ex-btn ${isEraser ? "is-active" : ""}" data-ex-mode="eraser" title="Cambiar a goma en 1 toque">
+              ${renderEraserIllustrationSvg(17)}<span>Goma</span>
+            </button>
+            <button type="button" class="qp2-ex-btn ${isDraw ? "is-active" : ""}" data-ex-mode="pen" title="Volver al lápiz (${getPenShortTag(st.penId)}) en 1 toque">
+              ${renderPenIllustrationSvg(st.penId, st.penId === "highlighter" ? "#fde047" : st.color, 18)}<span>${getPenShortTag(st.penId)}</span>
+            </button>
+          </div>
           <span class="top-dd-sep"></span>
           <div class="qp2-ex-favs">
             ${topFavs
               .map(
-                (f) => `<button type="button" class="qp2-ex-fav ${st.activeFavId === f.id && st.toolMode === "draw" ? "is-selected" : ""}" data-ex-fav="${f.id}" title="Cargar ${f.name} en 1 toque">
+                (f) => `<button type="button" class="qp2-ex-fav ${st.activeFavId === f.id && isDraw ? "is-selected" : ""}" data-ex-fav="${f.id}" title="Cargar ${f.name} en 1 toque">
                   <span class="qp2-fav-dot" style="background:${f.color};"></span><span>${f.name}</span>
                 </button>`
               )
@@ -7836,9 +7902,9 @@ class HandSafeQuickPopup {
           </div>
           <span class="top-dd-sep"></span>
           <div class="qp2-ex-size">
-            <button type="button" class="qp2-ex-step" data-ex-step="-0.2" title="Más fino">−</button>
+            <button type="button" class="qp2-ex-step" data-ex-step="-0.1" title="Más fino (−0.1 px)">−</button>
             <span data-express-sz>${st.size.toFixed(1)}</span>
-            <button type="button" class="qp2-ex-step" data-ex-step="0.2" title="Más grueso">+</button>
+            <button type="button" class="qp2-ex-step" data-ex-step="0.1" title="Más grueso (+0.1 px)">+</button>
           </div>
         </div>`
       : "";
@@ -7847,11 +7913,11 @@ class HandSafeQuickPopup {
       <div class="qp2-shell-card">
         ${expressHtml}
         <div class="qp2-bar qp2-bar-a">
-          <button type="button" class="qp2-tab ${this.openTab === "pens" ? "is-open" : ""}" data-tab="pens">
+          <button type="button" class="qp2-tab ${isDraw ? "is-tool-active" : ""} ${this.openTab === "pens" ? "is-open" : ""}" data-tab="pens">
             ${renderPenIllustrationSvg(st.penId, st.penId === "highlighter" ? "#fde047" : st.color, 20)}
             <span>Lápices</span><em>▾</em>
           </button>
-          <button type="button" class="qp2-tab ${this.openTab === "eraser" || isEraser ? "is-open" : ""}" data-tab="eraser">
+          <button type="button" class="qp2-tab ${isEraser ? "is-tool-active" : ""} ${this.openTab === "eraser" ? "is-open" : ""}" data-tab="eraser">
             ${renderEraserIllustrationSvg(18)}
             <span>Goma</span><em>▾</em>
           </button>
@@ -7863,7 +7929,7 @@ class HandSafeQuickPopup {
             <span class="qp2-col-dot" style="background:${st.color};"></span>
             <span>Colores</span><em>▾</em>
           </button>
-          <button type="button" class="qp2-tab ${this.openTab === "shapes" || st.toolMode === "shape" ? "is-open" : ""}" data-tab="shapes">
+          <button type="button" class="qp2-tab ${st.toolMode === "shape" ? "is-tool-active" : ""} ${this.openTab === "shapes" ? "is-open" : ""}" data-tab="shapes">
             <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="9" width="7" height="7" rx="1.2"/><circle cx="13.5" cy="6.5" r="3.5"/><path d="M11.5 16L17 10.5" stroke-linecap="round"/></svg>
             <span>Formas</span><em>▾</em>
           </button>
@@ -7880,19 +7946,17 @@ class HandSafeQuickPopup {
     this.el.classList.toggle("is-below", this.openBelow);
     this.el.innerHTML = this.openBelow ? `${barHtml}${ddHtml}` : `${ddHtml}${barHtml}`;
 
-    // Bind Express 1-tap strip actions (auto-close immediately for fluid writing!)
-    const exToggle = this.el.querySelector("[data-ex-toggle]");
-    if (exToggle) {
-      exToggle.addEventListener("click", (e) => {
+    // Bind Express 1-tap dual [Goma] + [Lápiz] buttons (auto-close immediately for fluid writing!)
+    this.el.querySelectorAll("[data-ex-mode]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
         e.stopPropagation();
-        if (isNotDraw) {
-          if (this.callbacks.onSelectTool) this.callbacks.onSelectTool("draw", null);
-        } else {
-          if (this.callbacks.onSelectTool) this.callbacks.onSelectTool("eraser-stroke", null);
+        const mode = btn.dataset.exMode;
+        if (this.callbacks.onSelectTool) {
+          this.callbacks.onSelectTool(mode === "eraser" ? "eraser-stroke" : "draw", null);
         }
         this.close();
       });
-    }
+    });
 
     this.el.querySelectorAll("[data-ex-fav]").forEach((btn) => {
       btn.addEventListener("click", (e) => {
@@ -7935,7 +7999,7 @@ class HandSafeQuickPopup {
       });
     });
 
-    bindDropdownPanelEvents(this.el, this.callbacks, () => this.close(), { autoCloseOnPen: false });
+    bindDropdownPanelEvents(this.el, this.callbacks, () => this.close(), { autoCloseOnPen: true });
   }
 }
 
@@ -9161,21 +9225,23 @@ class SPenWritingSimulator {
       record("T8", 'Anti-Falso-Positivo "..." (puntos suspensivos)', t8Ok, `popupCerrado=${!this.quickPopup.visible}, puntosConservados=${this.canvasEngine.strokes.length - baseCount}/3`);
       await sleep(120);
 
-      // T9: Express 1-Tap Goma <-> Lápiz workflow from 3-Tap popup
+      // T9: Express 1-Tap dual side-by-side [Goma] + [Lápiz] workflow from 3-Tap popup
       const p9 = this.canvasEngine.worldToScreen(340, 320);
       await this.simulateTripleTapAtClient(p9.clientX, p9.clientY, { gapMs: 105, jitterPx: 6 });
       await sleep(80);
-      const toggleBtn1 = this.quickPopup.el.querySelector("[data-ex-toggle]");
-      if (toggleBtn1) toggleBtn1.click();
+      const exEraserBtn = this.quickPopup.el.querySelector('[data-ex-mode="eraser"]');
+      const exPenBtnPreview = this.quickPopup.el.querySelector('[data-ex-mode="pen"]');
+      const bothVisible = Boolean(exEraserBtn && exPenBtnPreview);
+      if (exEraserBtn) exEraserBtn.click();
       await sleep(80);
       const switchedToEraser = !this.quickPopup.visible && this.canvasEngine.toolMode === "eraser-stroke";
       await this.simulateTripleTapAtClient(p9.clientX, p9.clientY, { gapMs: 105, jitterPx: 6 });
       await sleep(80);
-      const toggleBtn2 = this.quickPopup.el.querySelector("[data-ex-toggle]");
-      if (toggleBtn2) toggleBtn2.click();
+      const exPenBtn = this.quickPopup.el.querySelector('[data-ex-mode="pen"]');
+      if (exPenBtn) exPenBtn.click();
       await sleep(80);
       const switchedBackToPen = !this.quickPopup.visible && this.canvasEngine.toolMode === "draw";
-      record("T9", "Flujo Express 1-Toque Lápiz ↔ Goma", switchedToEraser && switchedBackToPen, `aGoma=${switchedToEraser}, volverLapiz=${switchedBackToPen}`);
+      record("T9", "Flujo Express 1-Toque Lápiz ↔ Goma", bothVisible && switchedToEraser && switchedBackToPen, `ambosBotones=${bothVisible}, aGoma=${switchedToEraser}, volverLapiz=${switchedBackToPen}`);
 
       // T10: Real-Hardware Stress Test — Palma apoyada en pantalla + 3 compresiones firmes (280ms, 14px slip) en GOMA y en FORMAS!
       const sendPalmTouch = (pid) => {
@@ -9483,6 +9549,7 @@ class SPenNotesLabApp {
     this._saveTimer = null;
     this.topOpenTab = null; // null | "pens" | "eraser" | "size" | "colors" | "shapes" | "sheet"
     this.activeFavId = null;
+    this.lastEraserMode = "eraser-stroke";
     this.tapDebugEnabled = false;
     this.tapDebugLog = [];
 
@@ -9535,19 +9602,22 @@ class SPenNotesLabApp {
         }
       },
       onSelectSize: (sz, live = false) => {
-        const clamped = Math.max(0.4, Math.min(36, Number(sz) || 1.6));
+        const clamped = Math.round(Math.max(0.2, Math.min(36, Number(sz) || 0.6)) * 10) / 10;
         this.activeFavId = null;
         this._rememberActivePenPatch({ size: clamped }, !live);
         this.canvasEngine.setPenConfig({ size: clamped, silent: live });
         if (live) this.syncLiveSliders();
       },
       onStepSize: (delta) => {
-        const next = Math.round(Math.max(0.4, Math.min(36, this.canvasEngine.size + delta)) * 10) / 10;
+        const next = Math.round(Math.max(0.2, Math.min(36, this.canvasEngine.size + delta)) * 10) / 10;
         this.activeFavId = null;
         this._rememberActivePenPatch({ size: next }, true);
         this.canvasEngine.setPenConfig({ size: next });
       },
       onSelectTool: (tool, shape) => {
+        if (tool === "eraser-stroke" || tool === "eraser-area") {
+          this.lastEraserMode = tool;
+        }
         this.canvasEngine.setPenConfig({ toolMode: tool, shapeType: shape || this.canvasEngine.shapeType });
       },
       onUpdatePenParams: (customParams, live = false) => {
@@ -9712,6 +9782,7 @@ class SPenNotesLabApp {
       pressureInfluence: st.pressureInfluence,
       smoothing: st.smoothing,
       taper: st.taper,
+      grain: st.grain,
       opacity: st.opacity,
       velocityThinning: this.canvasEngine.customParams.velocityThinning ?? prof.velocityThinning,
     };
@@ -9733,6 +9804,7 @@ class SPenNotesLabApp {
       pressureInfluence: fav.pressureInfluence,
       smoothing: fav.smoothing,
       taper: fav.taper,
+      grain: typeof fav.grain === "number" ? fav.grain : getPenProfile(fav.penId).grain,
       opacity: fav.opacity,
       velocityThinning: fav.velocityThinning,
     };
@@ -9773,6 +9845,7 @@ class SPenNotesLabApp {
       pressureInfluence: this.canvasEngine.customParams.pressureInfluence ?? prof.pressureInfluence,
       smoothing: this.canvasEngine.customParams.smoothing ?? prof.smoothing,
       taper: this.canvasEngine.customParams.taper ?? prof.taperEnd ?? 0.4,
+      grain: this.canvasEngine.customParams.grain ?? prof.grain ?? 0,
       opacity: this.canvasEngine.customParams.opacity ?? prof.opacity ?? 0.98,
       popupTriggerMode: this.canvasEngine.popupTriggerMode,
       tripleTapPreset: this.canvasEngine.tripleTapPreset || "balanced",
@@ -9796,7 +9869,7 @@ class SPenNotesLabApp {
     syncLiveSliderReadouts(panelEl, st);
     const barDot = document.querySelector("#top-dd-bar .qp2-sz-dot");
     if (barDot) {
-      const dotPx = Math.max(5, Math.min(15, Math.round(st.size * 2.1)));
+      const dotPx = Math.max(4, Math.min(15, Math.round(st.size * 3.4)));
       barDot.style.width = `${dotPx}px`;
       barDot.style.height = `${dotPx}px`;
     }
@@ -9820,17 +9893,18 @@ class SPenNotesLabApp {
     if (!barEl || !panelEl) return;
 
     const st = this.getMenuState();
-    const dotPx = Math.max(5, Math.min(15, Math.round(st.size * 2.1)));
+    const dotPx = Math.max(4, Math.min(15, Math.round(st.size * 3.4)));
+    const isDraw = st.toolMode === "draw";
     const isEraser = st.toolMode === "eraser-stroke" || st.toolMode === "eraser-area";
 
     barEl.innerHTML = `
-      <button type="button" class="qp2-tab ${this.topOpenTab === "pens" ? "is-open" : ""}" data-top-tab="pens">
+      <button type="button" class="qp2-tab ${isDraw ? "is-tool-active" : ""} ${this.topOpenTab === "pens" ? "is-open" : ""}" data-top-tab="pens" title="${isDraw ? "Abrir ajustes de lápices" : "Volver a escribir con el lápiz en 1 toque"}">
         ${renderPenIllustrationSvg(st.penId, st.penId === "highlighter" ? "#fde047" : st.color, 22)}
-        <span>Lápices</span><em>▾</em>
+        <span>Lápices</span><em class="qp2-caret" data-top-caret="pens">▾</em>
       </button>
-      <button type="button" class="qp2-tab ${this.topOpenTab === "eraser" || isEraser ? "is-open" : ""}" data-top-tab="eraser">
+      <button type="button" class="qp2-tab ${isEraser ? "is-tool-active" : ""} ${this.topOpenTab === "eraser" ? "is-open" : ""}" data-top-tab="eraser" title="${isEraser ? "Cambiar tipo de goma (Trazo / Precisión)" : "Cambiar a goma en 1 toque"}">
         ${renderEraserIllustrationSvg(19)}
-        <span>Goma</span><em>▾</em>
+        <span>Goma</span><em class="qp2-caret" data-top-caret="eraser">▾</em>
       </button>
       <button type="button" class="qp2-tab ${this.topOpenTab === "size" ? "is-open" : ""}" data-top-tab="size">
         <span class="qp2-sz-dot" style="width:${dotPx}px;height:${dotPx}px;background:${st.color};"></span>
@@ -9840,7 +9914,7 @@ class SPenNotesLabApp {
         <span class="qp2-col-dot" style="background:${st.color};"></span>
         <span>Colores</span><em>▾</em>
       </button>
-      <button type="button" class="qp2-tab ${this.topOpenTab === "shapes" || st.toolMode === "shape" ? "is-open" : ""}" data-top-tab="shapes">
+      <button type="button" class="qp2-tab ${st.toolMode === "shape" ? "is-tool-active" : ""} ${this.topOpenTab === "shapes" ? "is-open" : ""}" data-top-tab="shapes">
         <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="9" width="7" height="7" rx="1.2"/><circle cx="13.5" cy="6.5" r="3.5"/><path d="M11.5 16L17 10.5" stroke-linecap="round"/></svg>
         <span>Formas</span><em>▾</em>
       </button>
@@ -9860,6 +9934,22 @@ class SPenNotesLabApp {
         e.stopPropagation();
         this.quickPopup.close();
         const t = btn.dataset.topTab;
+        const clickedCaret = Boolean(e.target.closest("[data-top-caret]"));
+        const curMode = this.canvasEngine.toolMode;
+        const curIsEraser = curMode === "eraser-stroke" || curMode === "eraser-area";
+
+        // Cambio en 1 toque Lápiz ↔ Goma sin quedar atrapado en el desplegable!
+        if (t === "pens" && curMode !== "draw" && !clickedCaret) {
+          this.topOpenTab = null;
+          this.canvasEngine.setPenConfig({ toolMode: "draw" });
+          return;
+        }
+        if (t === "eraser" && !curIsEraser && !clickedCaret) {
+          this.topOpenTab = null;
+          this.canvasEngine.setPenConfig({ toolMode: this.lastEraserMode || "eraser-stroke" });
+          return;
+        }
+
         this.topOpenTab = this.topOpenTab === t ? null : t;
         this.renderTopDropdownBar();
       });
@@ -9945,7 +10035,7 @@ class SPenNotesLabApp {
 
   async runTripleTapSimTest() {
     this.closeTopDropdown();
-    this.showToast("▶ S-Pen Simulado probando 9 escenarios de 3 toques universales...");
+    this.showToast("▶ S-Pen Simulado probando 10 escenarios de 3 toques universales...");
     const report = await this.simulator.runTripleTapBenchmark();
     if (!report) return null;
     this.latestTripleTapReport = report;
@@ -9998,7 +10088,7 @@ class SPenNotesLabApp {
     hud.hidden = false;
     hud.innerHTML = `
       <div class="sim-3tap-head">
-        <strong>🔬 Diagnóstico 3x (v10 · ${this.canvasEngine.toolMode})</strong>
+        <strong>🔬 Diagnóstico 3x (v11 · ${this.canvasEngine.toolMode})</strong>
         <div class="qp2-head-actions">
           <button type="button" class="qp2-mini-pill is-save" id="btn-copy-tap-log">📋 Copiar log</button>
           <button type="button" class="mini-icon-btn" id="btn-close-tap-hud">✕</button>
@@ -10008,7 +10098,7 @@ class SPenNotesLabApp {
         ${this.tapDebugLog.length === 0 ? "<span>Toca 3 veces la pantalla en Goma o Formas para ver cada evento en vivo...</span>" : this.tapDebugLog.map((l) => `<div>${l}</div>`).join("")}
       </div>`;
     hud.querySelector("#btn-copy-tap-log")?.addEventListener("click", async () => {
-      const txt = `S-Pen Lab v10 | tool=${this.canvasEngine.toolMode} | preset=${this.canvasEngine.tripleTapPreset}\n` + this.tapDebugLog.join("\n");
+      const txt = `S-Pen Lab v11 | tool=${this.canvasEngine.toolMode} | preset=${this.canvasEngine.tripleTapPreset}\n` + this.tapDebugLog.join("\n");
       try {
         await navigator.clipboard.writeText(txt);
         this.showToast("📋 Log de toques copiado — pégalo en el chat");

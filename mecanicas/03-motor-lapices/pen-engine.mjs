@@ -35,22 +35,22 @@ export const PEN_CATALOG = [
     shortLabel: "2H Fino",
     badge: "0.45",
     category: "Grafito",
-    baseSize: 1.0,
-    minSize: 0.4,
+    baseSize: 0.5,
+    minSize: 0.2,
     maxSize: 5,
-    opacity: 0.88,
-    pressureInfluence: 0.68,
-    pressureToOpacity: 0.7,
-    minWidthRatio: 0.48,
-    maxWidthRatio: 1.3,
+    opacity: 0.96,
+    pressureInfluence: 0.55,
+    pressureToOpacity: 0.62,
+    minWidthRatio: 0.45,
+    maxWidthRatio: 1.32,
     velocityThinning: 0.12,
-    tiltSpread: 0.9,
-    grain: 0.56,
-    taperStart: 0.35,
-    taperEnd: 0.45,
-    smoothing: 0.42,
+    tiltSpread: 0.85,
+    grain: 0.52,
+    taperStart: 0.82,
+    taperEnd: 0.94,
+    smoothing: 0.63,
     defaultColor: "#3d4450",
-    description: "Mina dura 2H: trazos finos y densidad sensible a presión.",
+    description: "Mina dura 2H ultra precisa (0.2–5 px) con punta afilada y fluidez natural.",
   },
   {
     id: "graphite-mid",
@@ -59,20 +59,20 @@ export const PEN_CATALOG = [
     shortLabel: "HB Medio",
     badge: "0.9",
     category: "Grafito",
-    baseSize: 1.6,
-    minSize: 0.6,
-    maxSize: 9,
-    opacity: 0.92,
-    pressureInfluence: 0.78,
-    pressureToOpacity: 0.76,
-    minWidthRatio: 0.42,
+    baseSize: 0.8,
+    minSize: 0.2,
+    maxSize: 8,
+    opacity: 0.94,
+    pressureInfluence: 0.7,
+    pressureToOpacity: 0.72,
+    minWidthRatio: 0.4,
     maxWidthRatio: 1.48,
     velocityThinning: 0.12,
-    tiltSpread: 1.85,
-    grain: 0.65,
-    taperStart: 0.3,
-    taperEnd: 0.4,
-    smoothing: 0.44,
+    tiltSpread: 1.8,
+    grain: 0.62,
+    taperStart: 0.55,
+    taperEnd: 0.72,
+    smoothing: 0.58,
     defaultColor: "#333942",
     description: "Mina intermedia HB/2B estilo Samsung Notes: presión y sombreado al inclinar.",
   },
@@ -83,9 +83,9 @@ export const PEN_CATALOG = [
     shortLabel: "6B Grueso",
     badge: "2.6",
     category: "Grafito",
-    baseSize: 3.4,
-    minSize: 1.2,
-    maxSize: 18,
+    baseSize: 2.2,
+    minSize: 0.4,
+    maxSize: 16,
     opacity: 0.9,
     pressureInfluence: 0.88,
     pressureToOpacity: 0.82,
@@ -94,35 +94,35 @@ export const PEN_CATALOG = [
     velocityThinning: 0.08,
     tiltSpread: 3.0,
     grain: 0.76,
-    taperStart: 0.22,
-    taperEnd: 0.35,
-    smoothing: 0.46,
+    taperStart: 0.25,
+    taperEnd: 0.4,
+    smoothing: 0.52,
     defaultColor: "#262b33",
     description: "Mina blanda 6B: sombreado y degradado expresivo por inclinación.",
   },
   {
     id: "fineliner",
     family: "fineliner",
-    label: "Punta Fina 0.4",
-    shortLabel: "Punta Fina",
+    label: "Tinta Fina 0.4",
+    shortLabel: "Tinta 0.4",
     badge: "0.4",
     category: "Lápiz / Tinta",
-    baseSize: 1.1,
-    minSize: 0.4,
+    baseSize: 0.5,
+    minSize: 0.2,
     maxSize: 6,
-    opacity: 0.98,
-    pressureInfluence: 0.16,
-    pressureToOpacity: 0.18,
-    minWidthRatio: 0.84,
-    maxWidthRatio: 1.16,
-    velocityThinning: 0.04,
+    opacity: 1.0,
+    pressureInfluence: 0.32,
+    pressureToOpacity: 0.12,
+    minWidthRatio: 0.72,
+    maxWidthRatio: 1.24,
+    velocityThinning: 0.08,
     tiltSpread: 0,
     grain: 0,
-    taperStart: 0.14,
-    taperEnd: 0.2,
-    smoothing: 0.52,
+    taperStart: 0.76,
+    taperEnd: 0.9,
+    smoothing: 0.62,
     defaultColor: "#14181f",
-    description: "Punta fina técnica 0.4 mm: nítida, uniforme y fluida para apuntes densos.",
+    description: "Tinta líquida ultra fina (0.2–6 px) con punta afilada y trazo limpio.",
   },
   {
     id: "ballpoint",
@@ -131,20 +131,20 @@ export const PEN_CATALOG = [
     shortLabel: "Bolígrafo",
     badge: "0.7",
     category: "Lápiz / Tinta",
-    baseSize: 1.4,
-    minSize: 0.5,
+    baseSize: 0.9,
+    minSize: 0.2,
     maxSize: 8,
-    opacity: 0.97,
-    pressureInfluence: 0.42,
-    pressureToOpacity: 0.42,
-    minWidthRatio: 0.7,
-    maxWidthRatio: 1.26,
+    opacity: 0.98,
+    pressureInfluence: 0.44,
+    pressureToOpacity: 0.36,
+    minWidthRatio: 0.66,
+    maxWidthRatio: 1.28,
     velocityThinning: 0.16,
     tiltSpread: 0,
-    grain: 0.05,
-    taperStart: 0.26,
-    taperEnd: 0.34,
-    smoothing: 0.56,
+    grain: 0.04,
+    taperStart: 0.42,
+    taperEnd: 0.55,
+    smoothing: 0.6,
     defaultColor: "#155e8a",
     description: "Bolígrafo fluido calibrado: grosor limpio y respuesta natural a la presión.",
   },
@@ -155,22 +155,22 @@ export const PEN_CATALOG = [
     shortLabel: "Pluma",
     badge: "F",
     category: "Tintas",
-    baseSize: 1.8,
-    minSize: 0.6,
-    maxSize: 14,
-    opacity: 0.98,
-    pressureInfluence: 0.82,
-    pressureToOpacity: 0.16,
-    minWidthRatio: 0.32,
-    maxWidthRatio: 1.55,
-    velocityThinning: 0.28,
-    tiltSpread: 0.2,
+    baseSize: 0.9,
+    minSize: 0.2,
+    maxSize: 10,
+    opacity: 1.0,
+    pressureInfluence: 0.62,
+    pressureToOpacity: 0.12,
+    minWidthRatio: 0.34,
+    maxWidthRatio: 1.52,
+    velocityThinning: 0.24,
+    tiltSpread: 0.18,
     grain: 0,
-    taperStart: 0.52,
-    taperEnd: 0.68,
-    smoothing: 0.6,
+    taperStart: 0.78,
+    taperEnd: 0.92,
+    smoothing: 0.63,
     defaultColor: "#14181f",
-    description: "Pluma fuente calibrada para escritura diaria fluida, con modulación de presión y remate afilado.",
+    description: "Pluma fuente ultra fluida con punta afilada y modulación fina por presión.",
   },
   {
     id: "calligraphy",
@@ -179,9 +179,9 @@ export const PEN_CATALOG = [
     shortLabel: "Caligrafía",
     badge: "C",
     category: "Tintas",
-    baseSize: 3.2,
-    minSize: 1.0,
-    maxSize: 20,
+    baseSize: 2.6,
+    minSize: 0.6,
+    maxSize: 18,
     opacity: 0.96,
     pressureInfluence: 0.64,
     pressureToOpacity: 0.12,
@@ -192,8 +192,8 @@ export const PEN_CATALOG = [
     nibAngleDeg: 38,
     nibRatio: 0.26,
     grain: 0,
-    taperStart: 0.22,
-    taperEnd: 0.28,
+    taperStart: 0.26,
+    taperEnd: 0.34,
     smoothing: 0.62,
     defaultColor: "#0f766e",
     description: "Plumilla plana biselada (38°): ascendentes finos y descendentes con carácter.",
@@ -205,9 +205,9 @@ export const PEN_CATALOG = [
     shortLabel: "Pincel",
     badge: "B",
     category: "Tintas",
-    baseSize: 3.8,
-    minSize: 1.2,
-    maxSize: 24,
+    baseSize: 3.2,
+    minSize: 0.8,
+    maxSize: 22,
     opacity: 0.95,
     pressureInfluence: 0.95,
     pressureToOpacity: 0.38,
@@ -216,8 +216,8 @@ export const PEN_CATALOG = [
     velocityThinning: 0.36,
     tiltSpread: 0.85,
     grain: 0.14,
-    taperStart: 0.62,
-    taperEnd: 0.76,
+    taperStart: 0.65,
+    taperEnd: 0.8,
     smoothing: 0.64,
     defaultColor: "#14181f",
     description: "Pincel expresivo de tinta con amplio contraste fino-grueso y fluidez sedosa.",
@@ -250,10 +250,10 @@ export const PEN_CATALOG = [
 ];
 
 export const DEFAULT_FAVORITE_PRESETS = [
-  { id: "fav-1", name: "Pluma 1.6", penId: "fountain", color: "#14181f", size: 1.6, pressureInfluence: 0.82, smoothing: 0.62, taper: 0.6, opacity: 0.98, velocityThinning: 0.28 },
-  { id: "fav-2", name: "Fina 1.0", penId: "fineliner", color: "#14181f", size: 1.0, pressureInfluence: 0.16, smoothing: 0.56, taper: 0.18, opacity: 0.98, velocityThinning: 0.04 },
-  { id: "fav-3", name: "Boli Azul", penId: "ballpoint", color: "#155e8a", size: 1.4, pressureInfluence: 0.42, smoothing: 0.58, taper: 0.3, opacity: 0.97, velocityThinning: 0.16 },
-  { id: "fav-4", name: "Rojo 1.4", penId: "ballpoint", color: "#c82829", size: 1.4, pressureInfluence: 0.42, smoothing: 0.58, taper: 0.3, opacity: 0.97, velocityThinning: 0.16 },
+  { id: "fav-1", name: "Mina 2H 0.4", penId: "graphite-fine", color: "#0f766e", size: 0.4, pressureInfluence: 0.55, smoothing: 0.63, taper: 0.96, opacity: 1.0, grain: 0.52, velocityThinning: 0.12 },
+  { id: "fav-2", name: "Tinta 0.4", penId: "fineliner", color: "#c82829", size: 0.4, pressureInfluence: 0.35, smoothing: 0.63, taper: 0.94, opacity: 1.0, grain: 0, velocityThinning: 0.1 },
+  { id: "fav-3", name: "Pluma 0.7", penId: "fountain", color: "#14181f", size: 0.7, pressureInfluence: 0.6, smoothing: 0.63, taper: 0.94, opacity: 1.0, grain: 0, velocityThinning: 0.2 },
+  { id: "fav-4", name: "Boli 0.9", penId: "ballpoint", color: "#155e8a", size: 0.9, pressureInfluence: 0.45, smoothing: 0.6, taper: 0.55, opacity: 0.98, grain: 0.04, velocityThinning: 0.16 },
 ];
 
 export function getPenProfile(penId) {
@@ -365,7 +365,7 @@ function buildVariableWidthPolygon(points, stroke) {
   const right = [];
   const radii = new Float32Array(n);
   const alphas = new Float32Array(n);
-  const baseRadius = Math.max(0.28, stroke.size * 0.5);
+  const baseRadius = Math.max(0.1, stroke.size * 0.5);
   const pInf = stroke.pressureInfluence ?? 0.7;
   const pOp = stroke.pressureToOpacity ?? 0;
   const minW = stroke.minWidthRatio ?? 0.3;
@@ -468,7 +468,7 @@ function buildVariableWidthPolygon(points, stroke) {
       radius *= nibFactor;
     }
 
-    radius = Math.max(0.18, radius);
+    radius = Math.max(0.08, radius);
     smoothR = i === 0 ? radius : smoothR * 0.58 + radius * 0.42;
     radii[i] = smoothR;
 
@@ -594,8 +594,13 @@ export function renderVectorStroke(ctx, stroke, { aiHighContrast = false, select
     return;
   }
 
-  // 4. Fineliner with low pressure variance -> ultra-crisp cached spline
-  if (stroke.family === "fineliner" && (stroke.pressureInfluence ?? 0) < 0.22) {
+  // 4. Fineliner with flat tips & low pressure variance -> ultra-crisp cached spline
+  if (
+    stroke.family === "fineliner" &&
+    (stroke.pressureInfluence ?? 0) < 0.15 &&
+    (stroke.taperEnd ?? 0) < 0.22 &&
+    (stroke.grain ?? 0) < 0.08
+  ) {
     ctx.strokeStyle = drawColor;
     ctx.lineWidth = stroke.size;
     ctx.lineCap = "round";
@@ -617,7 +622,7 @@ export function renderVectorStroke(ctx, stroke, { aiHighContrast = false, select
     return;
   }
 
-  // 5. Variable-width ribbon polygon (Graphite 2H/HB/6B, Fountain, Calligraphy, Ballpoint, Brush)
+  // 5. Variable-width ribbon polygon (Graphite 2H/HB/6B, Fineliner tapered, Fountain, Calligraphy, Ballpoint, Brush)
   let poly;
   let path2d = null;
   if (!isLive && stroke._polyCache && stroke._polyCache.n === pts.length && stroke._polyCache.size === stroke.size) {
@@ -636,6 +641,7 @@ export function renderVectorStroke(ctx, stroke, { aiHighContrast = false, select
   if (poly && path2d) {
     const { alphas, totalLen } = poly;
     const usePressureOpacity = !aiHighContrast && (stroke.pressureToOpacity ?? 0) >= 0.25 && pts.length >= 3;
+    const hasGrain = (stroke.grain ?? 0) > 0.08 && !aiHighContrast;
 
     if (usePressureOpacity) {
       const cleanHex = drawColor.replace("#", "");
@@ -658,7 +664,7 @@ export function renderVectorStroke(ctx, stroke, { aiHighContrast = false, select
       if (isDirectional) {
         const grad = ctx.createLinearGradient(pFirst.x, pFirst.y, pLast.x, pLast.y);
         const stops = Math.min(18, Math.max(4, pts.length));
-        const baseMul = stroke.family === "graphite" ? 0.62 : 1.0;
+        const baseMul = hasGrain ? 0.68 : 1.0;
         for (let sIdx = 0; sIdx < stops; sIdx++) {
           const frac = sIdx / (stops - 1);
           const ptIdx = Math.min(alphas.length - 1, Math.round(frac * (alphas.length - 1)));
@@ -669,12 +675,12 @@ export function renderVectorStroke(ctx, stroke, { aiHighContrast = false, select
         ctx.fillStyle = grad;
         ctx.fill(path2d);
       } else {
-        ctx.globalAlpha = clamp(drawAlpha * avgA * (stroke.family === "graphite" ? 0.65 : 1), 0.1, 1);
+        ctx.globalAlpha = clamp(drawAlpha * avgA * (hasGrain ? 0.7 : 1), 0.1, 1);
         ctx.fillStyle = drawColor;
         ctx.fill(path2d);
       }
 
-      if (stroke.family === "graphite" && (stroke.grain ?? 0) > 0.1) {
+      if (hasGrain) {
         const pat = getGraphitePattern(ctx, drawColor, stroke.grain);
         if (pat) {
           ctx.save();
@@ -686,7 +692,7 @@ export function renderVectorStroke(ctx, stroke, { aiHighContrast = false, select
         }
       }
     } else {
-      if (stroke.family === "graphite" && (stroke.grain ?? 0) > 0.1 && !aiHighContrast) {
+      if (hasGrain) {
         ctx.fillStyle = getGraphitePattern(ctx, drawColor, stroke.grain) || drawColor;
       } else {
         ctx.fillStyle = drawColor;
@@ -694,13 +700,13 @@ export function renderVectorStroke(ctx, stroke, { aiHighContrast = false, select
       ctx.fill(path2d);
     }
 
-    if (stroke.family === "graphite") {
+    if (hasGrain) {
       let sumA = 0;
       for (let i = 0; i < alphas.length; i++) sumA += alphas[i];
       const avgA = sumA / Math.max(1, alphas.length);
-      ctx.globalAlpha = drawAlpha * avgA * (aiHighContrast ? 0.65 : 0.22);
+      ctx.globalAlpha = drawAlpha * avgA * (aiHighContrast ? 0.65 : 0.24);
       ctx.strokeStyle = drawColor;
-      ctx.lineWidth = Math.max(0.4, stroke.size * 0.26);
+      ctx.lineWidth = Math.max(0.2, stroke.size * 0.26);
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
       ctx.beginPath();

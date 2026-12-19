@@ -21,10 +21,10 @@ import {
   getSemanticRoleForColor,
   renderVectorStroke,
   smoothWorldPoints,
-} from "../03-motor-lapices/pen-engine.mjs?v=10";
-import { isStylusBarrelPressed } from "../01-spen-fisica/spen-physics-engine.mjs?v=10";
-import { StudyTapeManager, LaserPointerManager } from "../08-cinta-estudio-y-laser/study-tools.mjs?v=10";
-import { PrecisionRuler } from "../09-regla-y-precision-concepts/precision-ruler.mjs?v=10";
+} from "../03-motor-lapices/pen-engine.mjs?v=11";
+import { isStylusBarrelPressed } from "../01-spen-fisica/spen-physics-engine.mjs?v=11";
+import { StudyTapeManager, LaserPointerManager } from "../08-cinta-estudio-y-laser/study-tools.mjs?v=11";
+import { PrecisionRuler } from "../09-regla-y-precision-concepts/precision-ruler.mjs?v=11";
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 
@@ -275,7 +275,7 @@ export class InfiniteVectorCanvas {
       if (size == null) this.size = prof.baseSize;
     }
     if (color) this.color = color;
-    if (typeof size === "number") this.size = clamp(size, 0.4, 48);
+    if (typeof size === "number") this.size = clamp(size, 0.2, 48);
     if (toolMode) this.toolMode = toolMode;
     if (shapeType) this.shapeType = shapeType;
     if (customParams) this.customParams = { ...this.customParams, ...customParams };
@@ -931,8 +931,9 @@ export class InfiniteVectorCanvas {
       }
 
       // Prune expired taps or taps too far from previous tap / anchor
+      // Medimos el espacio entre levantada anterior y bajada actual para que compresiones firmes no caduquen por tiempo de apoyo
       const lastPrev = this._tapHistory[this._tapHistory.length - 1];
-      if (lastPrev && now - lastPrev.t > cfg.maxGapMs) {
+      if (lastPrev && tapDown.t - lastPrev.t > cfg.maxGapMs) {
         this._tapHistory = [];
       }
       this._tapHistory = this._tapHistory.filter(

@@ -747,21 +747,23 @@ export class SPenWritingSimulator {
       record("T8", 'Anti-Falso-Positivo "..." (puntos suspensivos)', t8Ok, `popupCerrado=${!this.quickPopup.visible}, puntosConservados=${this.canvasEngine.strokes.length - baseCount}/3`);
       await sleep(120);
 
-      // T9: Express 1-Tap Goma <-> Lápiz workflow from 3-Tap popup
+      // T9: Express 1-Tap dual side-by-side [Goma] + [Lápiz] workflow from 3-Tap popup
       const p9 = this.canvasEngine.worldToScreen(340, 320);
       await this.simulateTripleTapAtClient(p9.clientX, p9.clientY, { gapMs: 105, jitterPx: 6 });
       await sleep(80);
-      const toggleBtn1 = this.quickPopup.el.querySelector("[data-ex-toggle]");
-      if (toggleBtn1) toggleBtn1.click();
+      const exEraserBtn = this.quickPopup.el.querySelector('[data-ex-mode="eraser"]');
+      const exPenBtnPreview = this.quickPopup.el.querySelector('[data-ex-mode="pen"]');
+      const bothVisible = Boolean(exEraserBtn && exPenBtnPreview);
+      if (exEraserBtn) exEraserBtn.click();
       await sleep(80);
       const switchedToEraser = !this.quickPopup.visible && this.canvasEngine.toolMode === "eraser-stroke";
       await this.simulateTripleTapAtClient(p9.clientX, p9.clientY, { gapMs: 105, jitterPx: 6 });
       await sleep(80);
-      const toggleBtn2 = this.quickPopup.el.querySelector("[data-ex-toggle]");
-      if (toggleBtn2) toggleBtn2.click();
+      const exPenBtn = this.quickPopup.el.querySelector('[data-ex-mode="pen"]');
+      if (exPenBtn) exPenBtn.click();
       await sleep(80);
       const switchedBackToPen = !this.quickPopup.visible && this.canvasEngine.toolMode === "draw";
-      record("T9", "Flujo Express 1-Toque Lápiz ↔ Goma", switchedToEraser && switchedBackToPen, `aGoma=${switchedToEraser}, volverLapiz=${switchedBackToPen}`);
+      record("T9", "Flujo Express 1-Toque Lápiz ↔ Goma", bothVisible && switchedToEraser && switchedBackToPen, `ambosBotones=${bothVisible}, aGoma=${switchedToEraser}, volverLapiz=${switchedBackToPen}`);
 
       // T10: Real-Hardware Stress Test — Palma apoyada en pantalla + 3 compresiones firmes (280ms, 14px slip) en GOMA y en FORMAS!
       const sendPalmTouch = (pid) => {

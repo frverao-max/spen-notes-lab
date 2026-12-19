@@ -1,0 +1,797 @@
+/**
+ * Mecánica 03 — Motor de Lápices, Minas, Grafito, Tintas y Destacadores
+ * 100% Vectorial (resolución infinita en coordenadas de mundo, sin pixelación al hacer zoom).
+ *
+ * Soporta:
+ * - Grafito Fino (2H), Intermedio (HB/2B) y Grueso (6B) con grano orgánico y sombreado por inclinación (tilt)
+ * - Lápiz Normal / Punta Fina (Fineliner técnico / Gel)
+ * - Pluma Fuente (cinta poligonal variable con presión, velocidad y taper natural)
+ * - Tinta Caligráfica (punta biselada sensible al ángulo/tilt)
+ * - Bolígrafo Fluido & Pincel de Tinta
+ * - Destacador (mezcla multiply que no tapa el texto + opción línea recta automática)
+ * - Formas vectoriales y Auto-Forma (Hold-to-Snap)
+ */
+
+const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+export const SEMANTIC_COLORS = [
+  { id: "ink-black", hex: "#14181f", name: "Negro Tinta", role: "idea_base", shortRole: "Base" },
+  { id: "ink-graphite", hex: "#3d4450", name: "Grafito", role: "borrador_esquema", shortRole: "Grafito" },
+  { id: "ink-blue", hex: "#155e8a", name: "Azul Profundo", role: "dato_detalle", shortRole: "Dato" },
+  { id: "ink-teal", hex: "#0f766e", name: "Verde Clínico", role: "concepto_clave", shortRole: "Clave" },
+  { id: "ink-red", hex: "#c82829", name: "Rojo Alerta", role: "alerta_error", shortRole: "Alerta" },
+  { id: "ink-amber", hex: "#b85d0b", name: "Ámbar Duda", role: "duda_revisar", shortRole: "Duda" },
+  { id: "hl-yellow", hex: "#fde047", name: "Dest. Amarillo", role: "prioridad_alta", shortRole: "Prioridad" },
+  { id: "hl-mint", hex: "#6ee7b7", name: "Dest. Menta", role: "confirmado", shortRole: "Confirmado" },
+  { id: "hl-coral", hex: "#fda4af", name: "Dest. Coral", role: "critico", shortRole: "Crítico" },
+  { id: "ink-white", hex: "#f8fafc", name: "Tiza Blanca", role: "pizarra_claro", shortRole: "Blanco" },
+];
+
+export const PEN_CATALOG = [
+  {
+    id: "graphite-fine",
+    family: "graphite",
+    label: "Grafito Fino 2H",
+    shortLabel: "2H Fino",
+    badge: "0.45",
+    category: "Grafito",
+    baseSize: 1.5,
+    minSize: 0.6,
+    maxSize: 5,
+    opacity: 0.88,
+    pressureInfluence: 0.72,
+    pressureToOpacity: 0.72,
+    minWidthRatio: 0.45,
+    maxWidthRatio: 1.35,
+    velocityThinning: 0.12,
+    tiltSpread: 0.9,
+    grain: 0.58,
+    taperStart: 0.35,
+    taperEnd: 0.45,
+    smoothing: 0.32,
+    defaultColor: "#3d4450",
+    description: "Mina dura 2H: trazos finos y densidad sensible a presión (suave = plata clara, firme = grafito oscuro).",
+  },
+  {
+    id: "graphite-mid",
+    family: "graphite",
+    label: "Grafito Medio HB",
+    shortLabel: "HB Medio",
+    badge: "0.9",
+    category: "Grafito",
+    baseSize: 2.6,
+    minSize: 1.0,
+    maxSize: 9,
+    opacity: 0.92,
+    pressureInfluence: 0.82,
+    pressureToOpacity: 0.78,
+    minWidthRatio: 0.38,
+    maxWidthRatio: 1.55,
+    velocityThinning: 0.12,
+    tiltSpread: 1.85,
+    grain: 0.68,
+    taperStart: 0.3,
+    taperEnd: 0.4,
+    smoothing: 0.35,
+    defaultColor: "#333942",
+    description: "Mina intermedia HB/2B estilo lápiz Samsung Notes: presión controla densidad y grosor + sombreado al inclinar.",
+  },
+  {
+    id: "graphite-thick",
+    family: "graphite",
+    label: "Grafito Grueso 6B",
+    shortLabel: "6B Grueso",
+    badge: "2.6",
+    category: "Grafito",
+    baseSize: 5.4,
+    minSize: 2.0,
+    maxSize: 18,
+    opacity: 0.9,
+    pressureInfluence: 0.92,
+    pressureToOpacity: 0.84,
+    minWidthRatio: 0.32,
+    maxWidthRatio: 1.85,
+    velocityThinning: 0.08,
+    tiltSpread: 3.2,
+    grain: 0.78,
+    taperStart: 0.2,
+    taperEnd: 0.35,
+    smoothing: 0.38,
+    defaultColor: "#262b33",
+    description: "Mina blanda 6B: degradado suave a intenso en un mismo trazo + sombreado lateral amplio por inclinación.",
+  },
+  {
+    id: "fineliner",
+    family: "fineliner",
+    label: "Punta Fina 0.4",
+    shortLabel: "Punta Fina",
+    badge: "0.4",
+    category: "Lápiz / Tinta",
+    baseSize: 1.7,
+    minSize: 0.6,
+    maxSize: 6,
+    opacity: 0.98,
+    pressureInfluence: 0.18,
+    pressureToOpacity: 0.22,
+    minWidthRatio: 0.82,
+    maxWidthRatio: 1.18,
+    velocityThinning: 0.04,
+    tiltSpread: 0,
+    grain: 0,
+    taperStart: 0.12,
+    taperEnd: 0.18,
+    smoothing: 0.42,
+    defaultColor: "#14181f",
+    description: "Lápiz técnico / gel punta fina: trazo constante con micro-matiz de tinta para apuntes densos.",
+  },
+  {
+    id: "ballpoint",
+    family: "ballpoint",
+    label: "Bolígrafo Fluido",
+    shortLabel: "Bolígrafo",
+    badge: "0.7",
+    category: "Lápiz / Tinta",
+    baseSize: 2.3,
+    minSize: 0.8,
+    maxSize: 8,
+    opacity: 0.96,
+    pressureInfluence: 0.42,
+    pressureToOpacity: 0.48,
+    minWidthRatio: 0.68,
+    maxWidthRatio: 1.28,
+    velocityThinning: 0.16,
+    tiltSpread: 0,
+    grain: 0.08,
+    taperStart: 0.25,
+    taperEnd: 0.32,
+    smoothing: 0.48,
+    defaultColor: "#155e8a",
+    description: "Bolígrafo calibrado tipo Samsung Notes: grosor limpio + densidad de tinta sensible a la presión.",
+  },
+  {
+    id: "fountain",
+    family: "fountain",
+    label: "Pluma Fuente",
+    shortLabel: "Pluma",
+    badge: "F",
+    category: "Tintas",
+    baseSize: 3.1,
+    minSize: 1.0,
+    maxSize: 14,
+    opacity: 0.98,
+    pressureInfluence: 0.94,
+    pressureToOpacity: 0.18,
+    minWidthRatio: 0.2,
+    maxWidthRatio: 1.75,
+    velocityThinning: 0.34,
+    tiltSpread: 0.25,
+    grain: 0,
+    taperStart: 0.52,
+    taperEnd: 0.68,
+    smoothing: 0.52,
+    defaultColor: "#14181f",
+    description: "Pluma fuente de alto rango dinámico (0.2× fino hasta 1.75× grueso) con presión 4096 niveles y remate afilado.",
+  },
+  {
+    id: "calligraphy",
+    family: "calligraphy",
+    label: "Tinta Caligráfica",
+    shortLabel: "Caligrafía",
+    badge: "C",
+    category: "Tintas",
+    baseSize: 5.0,
+    minSize: 1.5,
+    maxSize: 20,
+    opacity: 0.96,
+    pressureInfluence: 0.68,
+    pressureToOpacity: 0.12,
+    minWidthRatio: 0.42,
+    maxWidthRatio: 1.58,
+    velocityThinning: 0.16,
+    tiltSpread: 0.6,
+    nibAngleDeg: 38,
+    nibRatio: 0.26,
+    grain: 0,
+    taperStart: 0.2,
+    taperEnd: 0.25,
+    smoothing: 0.55,
+    defaultColor: "#0f766e",
+    description: "Plumilla plana biselada (38°): ascendentes finos, descendentes anchos con respuesta de presión real.",
+  },
+  {
+    id: "brush-ink",
+    family: "brush",
+    label: "Pincel Tinta",
+    shortLabel: "Pincel",
+    badge: "B",
+    category: "Tintas",
+    baseSize: 6.4,
+    minSize: 2.0,
+    maxSize: 26,
+    opacity: 0.95,
+    pressureInfluence: 1.0,
+    pressureToOpacity: 0.42,
+    minWidthRatio: 0.16,
+    maxWidthRatio: 2.25,
+    velocityThinning: 0.4,
+    tiltSpread: 0.9,
+    grain: 0.16,
+    taperStart: 0.65,
+    taperEnd: 0.78,
+    smoothing: 0.58,
+    defaultColor: "#14181f",
+    description: "Pincel de tinta expresivo (0.16× cabello hasta 2.25× cuerpo completo) con fluidez y saturación por presión.",
+  },
+  {
+    id: "highlighter",
+    family: "highlighter",
+    label: "Destacador",
+    shortLabel: "Destacar",
+    badge: "H",
+    category: "Marcado",
+    baseSize: 15,
+    minSize: 6,
+    maxSize: 38,
+    opacity: 0.42,
+    pressureInfluence: 0.08,
+    pressureToOpacity: 0.1,
+    minWidthRatio: 0.92,
+    maxWidthRatio: 1.08,
+    velocityThinning: 0,
+    tiltSpread: 0,
+    grain: 0,
+    straightLock: false,
+    taperStart: 0,
+    taperEnd: 0,
+    smoothing: 0.62,
+    defaultColor: "#fde047",
+    description: "Resaltador con mezcla multiply: destaca sin tapar jamás la tinta negra debajo.",
+  },
+];
+
+export const DEFAULT_FAVORITE_PRESETS = [
+  { id: "fav-1", name: "Punta Fina Negra", penId: "fineliner", color: "#14181f", size: 1.65, semanticRole: "idea_base" },
+  { id: "fav-2", name: "Pluma Azul", penId: "fountain", color: "#155e8a", size: 2.9, semanticRole: "dato_detalle" },
+  { id: "fav-3", name: "Grafito HB", penId: "graphite-mid", color: "#3d4450", size: 2.6, semanticRole: "borrador_esquema" },
+  { id: "fav-4", name: "Rojo Alerta", penId: "ballpoint", color: "#c82829", size: 2.2, semanticRole: "alerta_error" },
+  { id: "fav-5", name: "Verde Clave", penId: "fountain", color: "#0f766e", size: 2.8, semanticRole: "concepto_clave" },
+  { id: "fav-6", name: "Destacador", penId: "highlighter", color: "#fde047", size: 16, semanticRole: "prioridad_alta" },
+];
+
+export function getPenProfile(penId) {
+  return PEN_CATALOG.find((p) => p.id === penId) || PEN_CATALOG[3];
+}
+
+export function getSemanticRoleForColor(hex) {
+  const norm = (hex || "").toLowerCase();
+  if (norm === "#333942" || norm === "#262b33" || norm === "#3d4450") return "borrador_esquema";
+  const found = SEMANTIC_COLORS.find((c) => c.hex.toLowerCase() === norm);
+  return found ? found.role : "nota_libre";
+}
+
+/**
+ * Deterministic offscreen graphite paper grain pattern cache keyed by hex color + grain intensity.
+ * Tiled in world space so zooming never blurs or swims!
+ */
+const graphitePatternCache = new Map();
+
+function getGraphitePattern(ctx, color, grainAmount = 0.65) {
+  const key = `${color}_${Math.round(grainAmount * 10)}`;
+  if (graphitePatternCache.has(key)) return graphitePatternCache.get(key);
+
+  const size = 64;
+  const tile = document.createElement("canvas");
+  tile.width = size;
+  tile.height = size;
+  const tctx = tile.getContext("2d");
+
+  const clean = color.replace("#", "");
+  const r = parseInt(clean.slice(0, 2), 16) || 40;
+  const g = parseInt(clean.slice(2, 4), 16) || 44;
+  const b = parseInt(clean.slice(4, 6), 16) || 52;
+
+  const img = tctx.createImageData(size, size);
+  const data = img.data;
+
+  let seed = 1337;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+
+  const cell = 2;
+  for (let y = 0; y < size; y += cell) {
+    for (let x = 0; x < size; x += cell) {
+      const n1 = rand();
+      const n2 = Math.sin(x * 0.45 + y * 0.35) * 0.5 + 0.5;
+      const tooth = n1 * 0.8 + n2 * 0.2;
+      const threshold = 0.28 + grainAmount * 0.4;
+      const alphaFactor = tooth < threshold ? 0.03 : clamp(((tooth - threshold) / (1 - threshold)) * 0.88 + 0.14, 0.14, 0.94);
+      const aByte = Math.round(alphaFactor * 255);
+      for (let dy = 0; dy < cell; dy++) {
+        for (let dx = 0; dx < cell; dx++) {
+          const idx = ((y + dy) * size + (x + dx)) * 4;
+          data[idx] = r;
+          data[idx + 1] = g;
+          data[idx + 2] = b;
+          data[idx + 3] = aByte;
+        }
+      }
+    }
+  }
+  tctx.putImageData(img, 0, 0);
+
+  const pattern = ctx.createPattern(tile, "repeat");
+  if (graphitePatternCache.size > 40) graphitePatternCache.clear();
+  graphitePatternCache.set(key, pattern);
+  return pattern;
+}
+
+/**
+ * Smooth a polyline using weighted midpoint averaging (preserves endpoints, zero oscillation).
+ */
+export function smoothWorldPoints(points, strength = 0.4) {
+  if (!points || points.length < 3 || strength <= 0.02) return points;
+  const out = [points[0]];
+  const w = clamp(strength * 0.45, 0.05, 0.35);
+  for (let i = 1; i < points.length - 1; i++) {
+    const prev = points[i - 1];
+    const curr = points[i];
+    const next = points[i + 1];
+    out.push({
+      ...curr,
+      x: curr.x * (1 - 2 * w) + (prev.x + next.x) * w,
+      y: curr.y * (1 - 2 * w) + (prev.y + next.y) * w,
+      p: curr.p * 0.6 + (prev.p + next.p) * 0.2,
+    });
+  }
+  out.push(points[points.length - 1]);
+  return out;
+}
+
+/**
+ * Build a crisp variable-width vector ribbon polygon (left edge + right edge)
+ * inspired by perfect-freehand, tuned for fountain pens, brush ink, and tilted graphite.
+ */
+function buildVariableWidthPolygon(points, stroke) {
+  const n = points.length;
+  if (n < 2) return null;
+
+  const left = [];
+  const right = [];
+  const alphas = [];
+  const baseRadius = Math.max(0.25, stroke.size * 0.5);
+  const pInf = stroke.pressureInfluence ?? 0.7;
+  const pOp = stroke.pressureToOpacity ?? 0;
+  const minW = stroke.minWidthRatio ?? 0.3;
+  const maxW = stroke.maxWidthRatio ?? 1.5;
+  const vThin = stroke.velocityThinning ?? 0.2;
+  const tiltSpread = stroke.tiltSpread ?? 0;
+  const taperStart = stroke.taperStart ?? 0.3;
+  const taperEnd = stroke.taperEnd ?? 0.4;
+  const isCalligraphy = stroke.family === "calligraphy";
+  const nibAngleRad = ((stroke.nibAngleDeg ?? 38) * Math.PI) / 180;
+  const nibRatio = stroke.nibRatio ?? 0.26;
+
+  // Precompute cumulative arc length for clean start/end taper
+  const cumLen = new Float64Array(n);
+  for (let i = 1; i < n; i++) {
+    cumLen[i] = cumLen[i - 1] + Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
+  }
+  const totalLen = Math.max(0.001, cumLen[n - 1]);
+  const taperStartLen = Math.min(totalLen * 0.32, Math.max(4, stroke.size * 3.5) * taperStart);
+  const taperEndLen = Math.min(totalLen * 0.35, Math.max(5, stroke.size * 4.2) * taperEnd);
+
+  let lastNx = 0;
+  let lastNy = 1;
+  let smoothR = baseRadius;
+
+  for (let i = 0; i < n; i++) {
+    const pt = points[i];
+    const prev = points[Math.max(0, i - 1)];
+    const next = points[Math.min(n - 1, i + 1)];
+
+    let tx = next.x - prev.x;
+    let ty = next.y - prev.y;
+    const len = Math.hypot(tx, ty);
+    if (len > 0.0001) {
+      tx /= len;
+      ty /= len;
+      lastNx = -ty;
+      lastNy = tx;
+    }
+
+    // Speed thinning (faster stroke -> slightly finer, like real ink flow)
+    const dt = Math.max(1, (pt.t || 0) - (prev.t || 0));
+    const stepDist = i > 0 ? Math.hypot(pt.x - prev.x, pt.y - prev.y) : 0;
+    const speed = clamp(stepDist / dt, 0, 4.5); // world units per ms
+    const velFactor = 1 - clamp(speed * 0.24, 0, 0.55) * vThin;
+
+    // Samsung 4096-level mapped pressure -> width factor
+    const effP = clamp(pt.p ?? 0.5, 0.01, 1);
+    const dynamicSpan = minW + (maxW - minW) * effP;
+    const pressFactor = (1 - pInf) + pInf * dynamicSpan;
+
+    // Pressure -> ink density / graphite opacity (light touch = whisper pale, firm = rich dark)
+    const ptAlpha = (1 - pOp) + pOp * clamp(0.18 + Math.pow(effP, 0.78) * 0.88, 0.14, 1);
+    alphas.push(ptAlpha);
+
+    // Tilt expansion (crucial for 2H/HB/6B graphite shading!)
+    const tiltMag = Math.hypot(pt.tx || 0, pt.ty || 0);
+    const tiltExcess = clamp((tiltMag - 24) / 42, 0, 1);
+    const tiltFactor = 1 + tiltExcess * tiltSpread;
+
+    // Start & end taper (with extra delicate tip when lifting)
+    let taper = 1;
+    if (taperStartLen > 0.1 && cumLen[i] < taperStartLen) {
+      taper *= 0.24 + 0.76 * (cumLen[i] / taperStartLen);
+    }
+    const distFromEnd = totalLen - cumLen[i];
+    if (taperEndLen > 0.1 && distFromEnd < taperEndLen) {
+      taper *= 0.14 + 0.86 * (distFromEnd / taperEndLen);
+    }
+
+    let radius = baseRadius * pressFactor * velFactor * tiltFactor * taper;
+
+    if (isCalligraphy) {
+      const strokeAngle = Math.atan2(ty, tx);
+      const angleDiff = Math.sin(strokeAngle - nibAngleRad);
+      const nibFactor = nibRatio + (1 - nibRatio) * Math.abs(angleDiff);
+      radius *= nibFactor;
+    }
+
+    radius = Math.max(0.16, radius);
+    smoothR = i === 0 ? radius : smoothR * 0.5 + radius * 0.5;
+
+    left.push({ x: pt.x + lastNx * smoothR, y: pt.y + lastNy * smoothR });
+    right.push({ x: pt.x - lastNx * smoothR, y: pt.y - lastNy * smoothR });
+  }
+
+  return { left, right, alphas, startRadius: baseRadius * 0.4, endRadius: baseRadius * 0.3 };
+}
+
+/**
+ * Draw any vector stroke cleanly into a world-transformed CanvasRenderingContext2D.
+ * Works identically for live viewport rendering AND high-DPI AI-Ready export rendering!
+ */
+export function renderVectorStroke(ctx, stroke, { aiHighContrast = false, selected = false } = {}) {
+  const pts = stroke.points;
+  if (!pts || pts.length === 0) return;
+
+  ctx.save();
+
+  let drawColor = stroke.color;
+  let drawAlpha = stroke.opacity ?? 1;
+  if (aiHighContrast) {
+    if (stroke.family === "graphite") {
+      drawAlpha = Math.min(1, drawAlpha + 0.14);
+    } else if (stroke.family !== "highlighter") {
+      drawAlpha = 1;
+    }
+    if (drawColor.toLowerCase() === "#f8fafc" || drawColor.toLowerCase() === "#ffffff") {
+      drawColor = "#14181f";
+    }
+  }
+
+  ctx.globalAlpha = drawAlpha;
+
+  if (stroke.family === "highlighter") {
+    ctx.globalCompositeOperation = "multiply";
+  }
+
+  // 1. Geometric shapes (line, arrow, rect, ellipse)
+  if (stroke.shapeType) {
+    renderGeometricShape(ctx, stroke, drawColor);
+    if (selected) renderSelectionOutline(ctx, stroke);
+    ctx.restore();
+    return;
+  }
+
+  // 2. Single-point dot
+  if (pts.length === 1) {
+    ctx.fillStyle = drawColor;
+    ctx.beginPath();
+    ctx.arc(pts[0].x, pts[0].y, Math.max(0.6, stroke.size * 0.52), 0, Math.PI * 2);
+    ctx.fill();
+    if (selected) renderSelectionOutline(ctx, stroke);
+    ctx.restore();
+    return;
+  }
+
+  // 3. Highlighter (smooth ribbon or straight-locked bar)
+  if (stroke.family === "highlighter") {
+    ctx.strokeStyle = drawColor;
+    ctx.lineWidth = stroke.size;
+    ctx.lineCap = "butt";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    if (stroke.straightLock && pts.length >= 2) {
+      const a = pts[0];
+      const b = pts[pts.length - 1];
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+    } else {
+      traceSmoothSpline(ctx, pts);
+    }
+    ctx.stroke();
+    if (selected) renderSelectionOutline(ctx, stroke);
+    ctx.restore();
+    return;
+  }
+
+  // 4. Fineliner with low pressure variance -> crisp vector spline
+  if (stroke.family === "fineliner" && (stroke.pressureInfluence ?? 0) < 0.22) {
+    ctx.strokeStyle = drawColor;
+    ctx.lineWidth = stroke.size;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    traceSmoothSpline(ctx, pts);
+    ctx.stroke();
+    if (selected) renderSelectionOutline(ctx, stroke);
+    ctx.restore();
+    return;
+  }
+
+  // 5. Variable-width ribbon polygon (Graphite 2H/HB/6B, Fountain, Calligraphy, Ballpoint, Brush)
+  const poly = buildVariableWidthPolygon(pts, stroke);
+  if (poly) {
+    const { left, right, alphas } = poly;
+
+    // Build ONE unified smooth quadratic ribbon path (guarantees ZERO segment seams and ZERO cap overlaps!)
+    const traceUnifiedRibbon = () => {
+      ctx.beginPath();
+      ctx.moveTo(left[0].x, left[0].y);
+      for (let i = 1; i < left.length - 1; i++) {
+        const mx = (left[i].x + left[i + 1].x) * 0.5;
+        const my = (left[i].y + left[i + 1].y) * 0.5;
+        ctx.quadraticCurveTo(left[i].x, left[i].y, mx, my);
+      }
+      ctx.lineTo(left[left.length - 1].x, left[left.length - 1].y);
+
+      const endPt = pts[pts.length - 1];
+      ctx.quadraticCurveTo(endPt.x, endPt.y, right[right.length - 1].x, right[right.length - 1].y);
+
+      for (let i = right.length - 2; i > 0; i--) {
+        const mx = (right[i].x + right[i - 1].x) * 0.5;
+        const my = (right[i].y + right[i - 1].y) * 0.5;
+        ctx.quadraticCurveTo(right[i].x, right[i].y, mx, my);
+      }
+      ctx.lineTo(right[0].x, right[0].y);
+      ctx.quadraticCurveTo(pts[0].x, pts[0].y, left[0].x, left[0].y);
+      ctx.closePath();
+    };
+
+    const usePressureOpacity = !aiHighContrast && (stroke.pressureToOpacity ?? 0) >= 0.25 && pts.length >= 3;
+
+    if (usePressureOpacity) {
+      const cleanHex = drawColor.replace("#", "");
+      const cr = parseInt(cleanHex.slice(0, 2), 16) || 24;
+      const cg = parseInt(cleanHex.slice(2, 4), 16) || 28;
+      const cb = parseInt(cleanHex.slice(4, 6), 16) || 36;
+
+      // Measure linearity along stroke so multi-stop gradient matches pressure seamlessly
+      const pFirst = pts[0];
+      const pLast = pts[pts.length - 1];
+      const chordDist = Math.hypot(pLast.x - pFirst.x, pLast.y - pFirst.y);
+      let pathLen = 0;
+      for (let i = 1; i < pts.length; i++) pathLen += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+      const isDirectional = chordDist > 8 && chordDist / Math.max(1, pathLen) > 0.48;
+
+      const avgA = alphas.reduce((acc, v) => acc + v, 0) / Math.max(1, alphas.length);
+      const maxA = Math.max(...alphas);
+
+      traceUnifiedRibbon();
+      if (isDirectional) {
+        const grad = ctx.createLinearGradient(pFirst.x, pFirst.y, pLast.x, pLast.y);
+        const stops = Math.min(18, Math.max(4, pts.length));
+        const baseMul = stroke.family === "graphite" ? 0.62 : 1.0;
+        for (let sIdx = 0; sIdx < stops; sIdx++) {
+          const frac = sIdx / (stops - 1);
+          const ptIdx = Math.min(alphas.length - 1, Math.round(frac * (alphas.length - 1)));
+          const stopAlpha = clamp(drawAlpha * alphas[ptIdx] * baseMul, 0.06, 1);
+          grad.addColorStop(frac, `rgba(${cr},${cg},${cb},${stopAlpha.toFixed(3)})`);
+        }
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = grad;
+        ctx.fill();
+      } else {
+        ctx.globalAlpha = clamp(drawAlpha * avgA * (stroke.family === "graphite" ? 0.65 : 1), 0.1, 1);
+        ctx.fillStyle = drawColor;
+        ctx.fill();
+      }
+
+      // World-locked tactile paper-tooth graphite texture clipped cleanly inside the exact same unified ribbon!
+      if (stroke.family === "graphite" && (stroke.grain ?? 0) > 0.1) {
+        const pat = getGraphitePattern(ctx, drawColor, stroke.grain);
+        if (pat) {
+          ctx.save();
+          traceUnifiedRibbon();
+          ctx.clip();
+          ctx.globalAlpha = clamp(drawAlpha * (0.28 + maxA * 0.42), 0.18, 0.72);
+          ctx.fillStyle = pat;
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+    } else {
+      if (stroke.family === "graphite" && (stroke.grain ?? 0) > 0.1 && !aiHighContrast) {
+        ctx.fillStyle = getGraphitePattern(ctx, drawColor, stroke.grain) || drawColor;
+      } else {
+        ctx.fillStyle = drawColor;
+      }
+      traceUnifiedRibbon();
+      ctx.fill();
+    }
+
+    // Subtle graphite core filament scaled by average pressure so 2H/HB stays crisp at tiny zoom
+    if (stroke.family === "graphite") {
+      const avgA = alphas.reduce((acc, v) => acc + v, 0) / Math.max(1, alphas.length);
+      ctx.globalAlpha = drawAlpha * avgA * (aiHighContrast ? 0.65 : 0.22);
+      ctx.strokeStyle = drawColor;
+      ctx.lineWidth = Math.max(0.4, stroke.size * 0.26);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      traceSmoothSpline(ctx, pts);
+      ctx.stroke();
+    }
+  }
+
+  if (selected) renderSelectionOutline(ctx, stroke);
+  ctx.restore();
+}
+
+function traceSmoothSpline(ctx, pts) {
+  ctx.moveTo(pts[0].x, pts[0].y);
+  if (pts.length === 2) {
+    ctx.lineTo(pts[1].x, pts[1].y);
+    return;
+  }
+  for (let i = 1; i < pts.length - 1; i++) {
+    const mx = (pts[i].x + pts[i + 1].x) * 0.5;
+    const my = (pts[i].y + pts[i + 1].y) * 0.5;
+    ctx.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
+  }
+  const last = pts[pts.length - 1];
+  ctx.lineTo(last.x, last.y);
+}
+
+function renderGeometricShape(ctx, stroke, drawColor) {
+  const a = stroke.points[0];
+  const b = stroke.points[stroke.points.length - 1];
+  ctx.strokeStyle = drawColor;
+  ctx.lineWidth = stroke.size;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  ctx.beginPath();
+  if (stroke.shapeType === "line" || stroke.shapeType === "arrow") {
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+    if (stroke.shapeType === "arrow") {
+      const ang = Math.atan2(b.y - a.y, b.x - a.x);
+      const head = Math.max(10, stroke.size * 4.2);
+      ctx.beginPath();
+      ctx.moveTo(b.x, b.y);
+      ctx.lineTo(b.x - head * Math.cos(ang - Math.PI / 6.5), b.y - head * Math.sin(ang - Math.PI / 6.5));
+      ctx.moveTo(b.x, b.y);
+      ctx.lineTo(b.x - head * Math.cos(ang + Math.PI / 6.5), b.y - head * Math.sin(ang + Math.PI / 6.5));
+      ctx.stroke();
+    }
+  } else if (stroke.shapeType === "rect") {
+    const x = Math.min(a.x, b.x);
+    const y = Math.min(a.y, b.y);
+    const w = Math.abs(b.x - a.x);
+    const h = Math.abs(b.y - a.y);
+    const r = Math.min(8, w * 0.12, h * 0.12);
+    if (typeof ctx.roundRect === "function") {
+      ctx.roundRect(x, y, w, h, r);
+    } else {
+      ctx.rect(x, y, w, h);
+    }
+    ctx.stroke();
+  } else if (stroke.shapeType === "ellipse") {
+    const cx = (a.x + b.x) * 0.5;
+    const cy = (a.y + b.y) * 0.5;
+    const rx = Math.max(1, Math.abs(b.x - a.x) * 0.5);
+    const ry = Math.max(1, Math.abs(b.y - a.y) * 0.5);
+    ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+}
+
+function renderSelectionOutline(ctx, stroke) {
+  const b = computeStrokeBounds(stroke);
+  ctx.save();
+  ctx.globalAlpha = 0.85;
+  ctx.globalCompositeOperation = "source-over";
+  ctx.strokeStyle = "#0f766e";
+  ctx.lineWidth = 1.4;
+  ctx.setLineDash([4, 3]);
+  ctx.strokeRect(b.minX - 4, b.minY - 4, b.maxX - b.minX + 8, b.maxY - b.minY + 8);
+  ctx.restore();
+}
+
+export function computeStrokeBounds(stroke) {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  const pad = Math.max(2, (stroke.size || 2) * 1.4);
+  for (const pt of stroke.points || []) {
+    if (pt.x < minX) minX = pt.x;
+    if (pt.y < minY) minY = pt.y;
+    if (pt.x > maxX) maxX = pt.x;
+    if (pt.y > maxY) maxY = pt.y;
+  }
+  if (!Number.isFinite(minX)) return { minX: 0, minY: 0, maxX: 0, maxY: 0, width: 0, height: 0 };
+  minX -= pad;
+  minY -= pad;
+  maxX += pad;
+  maxY += pad;
+  return { minX, minY, maxX, maxY, width: maxX - minX, height: maxY - minY };
+}
+
+/**
+ * Heuristic Auto-Shape Detector (Hold-to-Snap):
+ * When the user holds the S-Pen steady for ~380ms at the end of a freehand stroke,
+ * detects whether they intended a Line, Arrow, Ellipse/Circle, or Rectangle!
+ */
+export function detectAutoShape(points) {
+  if (!points || points.length < 6) return null;
+  const first = points[0];
+  const last = points[points.length - 1];
+
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  let pathLen = 0;
+  for (let i = 0; i < points.length; i++) {
+    const p = points[i];
+    if (p.x < minX) minX = p.x;
+    if (p.y < minY) minY = p.y;
+    if (p.x > maxX) maxX = p.x;
+    if (p.y > maxY) maxY = p.y;
+    if (i > 0) pathLen += Math.hypot(p.x - points[i - 1].x, p.y - points[i - 1].y);
+  }
+  const w = maxX - minX;
+  const h = maxY - minY;
+  const diag = Math.hypot(w, h);
+  if (diag < 28 || pathLen < 28) return null;
+
+  const endDist = Math.hypot(last.x - first.x, last.y - first.y);
+
+  // 1. Straight line check (path length almost equals endpoint distance)
+  if (endDist > 26 && pathLen / endDist < 1.13) {
+    return { shapeType: "line", points: [first, last] };
+  }
+
+  // 2. Closed loop -> Ellipse vs Rectangle
+  if (endDist < diag * 0.28 && w > 18 && h > 18) {
+    const cx = (minX + maxX) * 0.5;
+    const cy = (minY + maxY) * 0.5;
+    const rx = Math.max(1, w * 0.5);
+    const ry = Math.max(1, h * 0.5);
+    let ellipseErr = 0;
+    let rectErr = 0;
+    for (const p of points) {
+      const nx = (p.x - cx) / rx;
+      const ny = (p.y - cy) / ry;
+      ellipseErr += Math.abs(Math.hypot(nx, ny) - 1);
+      const dxEdge = Math.min(Math.abs(p.x - minX), Math.abs(p.x - maxX)) / rx;
+      const dyEdge = Math.min(Math.abs(p.y - minY), Math.abs(p.y - maxY)) / ry;
+      rectErr += Math.min(dxEdge, dyEdge);
+    }
+    ellipseErr /= points.length;
+    rectErr /= points.length;
+
+    if (ellipseErr < rectErr && ellipseErr < 0.26) {
+      return { shapeType: "ellipse", points: [{ x: minX, y: minY, p: 0.5 }, { x: maxX, y: maxY, p: 0.5 }] };
+    }
+    if (rectErr < 0.26) {
+      return { shapeType: "rect", points: [{ x: minX, y: minY, p: 0.5 }, { x: maxX, y: maxY, p: 0.5 }] };
+    }
+  }
+
+  return null;
+}

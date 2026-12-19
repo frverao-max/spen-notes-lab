@@ -1,0 +1,352 @@
+/* ============================================================================
+   LAPIZ S-PEN SIMULADO · PORTABLE STYLESHEET (.spen-* namespace)
+   Self-contained styling for the optional S-Pen visual layer, right/left hand
+   occlusion shadow, Air View precision reticle, and live telemetry/simulator dock.
+   ============================================================================ */
+
+.spen-overlay-root {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 92;
+  overflow: hidden;
+}
+
+.spen-overlay-root[hidden] {
+  display: none;
+}
+
+/* Precision Air View Reticle + Pressure Ring */
+.spen-reticle {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 28px;
+  height: 28px;
+  margin-left: -14px;
+  margin-top: -14px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(21, 135, 116, 0.92);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.55), 0 0 12px rgba(21, 135, 116, 0.35);
+  transition: transform 60ms linear, border-color 120ms ease;
+  pointer-events: none;
+}
+
+.spen-reticle::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  margin-top: -2px;
+  border-radius: 50%;
+  background: #158774;
+}
+
+.spen-reticle.is-contact {
+  border-color: #f59e0b;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.35), 0 0 14px rgba(245, 158, 11, 0.45);
+}
+
+.spen-reticle.is-contact::after {
+  background: #f59e0b;
+}
+
+.spen-reticle.is-barrel {
+  border-color: #38bdf8;
+  border-style: dashed;
+}
+
+/* Visual S-Pen Body SVG (tilts dynamically with handedness & tiltX/tiltY) */
+.spen-visual-rig {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.spen-stylus-svg {
+  position: absolute;
+  left: -4px;
+  top: -4px;
+  width: 128px;
+  height: 128px;
+  overflow: visible;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.34));
+  transform-origin: 4px 4px;
+  transition: transform 90ms ease-out;
+}
+
+/* Realistic translucent Hand Occlusion Silhouette (shows EXACT zone covered by Right or Left hand) */
+.spen-hand-shadow {
+  position: fixed;
+  left: 0;
+  top: 0;
+  border-radius: 28px 44px 36px 52px;
+  background: radial-gradient(circle at 28% 24%, rgba(212, 165, 126, 0.34) 0%, rgba(164, 118, 86, 0.24) 68%, rgba(120, 82, 58, 0.10) 100%);
+  border: 1.5px dashed rgba(194, 141, 34, 0.65);
+  box-shadow: inset 0 0 22px rgba(180, 120, 74, 0.16);
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 3px;
+  padding: 10px 11px;
+  text-align: right;
+  backdrop-filter: blur(1.5px);
+  -webkit-backdrop-filter: blur(1.5px);
+  will-change: transform;
+}
+
+.spen-hand-shadow.is-left-hand {
+  align-items: flex-start;
+  text-align: left;
+  border-radius: 44px 28px 52px 36px;
+}
+
+.spen-hand-shadow.is-occluding {
+  border-color: rgba(220, 58, 46, 0.9);
+  background: radial-gradient(circle at 28% 24%, rgba(220, 58, 46, 0.28) 0%, rgba(185, 42, 34, 0.18) 72%, rgba(185, 42, 34, 0.08) 100%);
+}
+
+.spen-hand-shadow span {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--amber-text, #6e4b08);
+  background: rgba(255, 252, 244, 0.90);
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.spen-hand-shadow small {
+  font-size: 9.5px;
+  font-weight: 600;
+  color: var(--text-muted, #4b5d56);
+  background: rgba(255, 252, 244, 0.84);
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
+/* Simulated Resting Palm Marker (proves Palm Rejection visually!) */
+.spen-palm-marker {
+  position: fixed;
+  width: 56px;
+  height: 56px;
+  margin-left: -28px;
+  margin-top: -28px;
+  border-radius: 50%;
+  border: 2px dashed #ef4444;
+  background: rgba(239, 68, 68, 0.18);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 800;
+  color: #b91c1c;
+  pointer-events: none;
+  z-index: 93;
+}
+
+.spen-palm-marker[hidden] {
+  display: none;
+}
+
+/* Floating S-Pen Simulator & Telemetry Console */
+.spen-console {
+  position: fixed;
+  top: 152px;
+  left: 12px;
+  width: 244px;
+  max-width: calc(100vw - 24px);
+  background: var(--hud-bg, rgba(248, 245, 234, 0.95));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1.5px solid var(--teal-border, rgba(21, 135, 116, 0.56));
+  border-radius: 12px;
+  box-shadow: var(--shadow-float, 0 18px 40px rgba(0, 0, 0, 0.24));
+  color: var(--text, #1c2924);
+  z-index: 78;
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-size: 11px;
+  overflow: hidden;
+  touch-action: manipulation;
+}
+
+.spen-console[hidden] {
+  display: none;
+}
+
+.spen-console.is-minimized .spen-console-body {
+  display: none;
+}
+
+.spen-console.is-real-mode .spen-sim-only {
+  display: none;
+}
+
+.spen-console-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 9px;
+  background: var(--surface-card, rgba(252, 249, 240, 0.92));
+  border-bottom: 1px solid var(--border, rgba(74, 92, 78, 0.2));
+  cursor: move;
+  touch-action: none;
+}
+
+.spen-console-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 800;
+  font-size: 11.5px;
+  color: var(--teal-text, #0c4d42);
+}
+
+.spen-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--teal, #158774);
+  box-shadow: 0 0 0 2px var(--teal-soft, rgba(21, 135, 116, 0.2));
+}
+
+.spen-console-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.spen-console-body {
+  padding: 7px 9px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.spen-seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  padding: 2px;
+  background: var(--bg, #e7e3d3);
+  border: 1px solid var(--border, rgba(74, 92, 78, 0.2));
+  border-radius: 7px;
+}
+
+.spen-seg button {
+  padding: 4px 6px;
+  font-size: 11px;
+  border-radius: 5px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted, #4b5d56);
+  font-weight: 600;
+}
+
+.spen-seg button.is-active {
+  background: var(--surface-elev, #fffdf7);
+  border-color: var(--teal-border, rgba(21, 135, 116, 0.56));
+  color: var(--teal-text, #0c4d42);
+}
+
+.spen-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.spen-slider-box {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.spen-slider-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10.5px;
+  color: var(--text-muted, #4b5d56);
+}
+
+.spen-slider-head strong {
+  font-family: var(--font-mono, monospace);
+  color: var(--amber-text, #6e4b08);
+}
+
+.spen-telemetry {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 6px;
+  padding: 6px 7px;
+  background: var(--surface-inset, rgba(226, 222, 206, 0.62));
+  border: 1px solid var(--border, rgba(74, 92, 78, 0.2));
+  border-radius: 7px;
+  font-family: var(--font-mono, monospace);
+  font-size: 10px;
+  color: var(--text-muted, #4b5d56);
+}
+
+.spen-telemetry b {
+  color: var(--text, #1c2924);
+  font-weight: 700;
+}
+
+.spen-demo-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
+.spen-btn {
+  padding: 5px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 7px;
+  border: 1px solid var(--border-strong, rgba(168, 129, 44, 0.44));
+  background: var(--surface-elev, #fffdf7);
+  color: var(--text, #1c2924);
+  text-align: center;
+}
+
+.spen-btn.is-primary {
+  background: var(--teal-soft, rgba(21, 135, 116, 0.14));
+  border-color: var(--teal-border, rgba(21, 135, 116, 0.54));
+  color: var(--teal-text, #0c4d42);
+}
+
+.spen-btn.is-amber {
+  background: var(--amber-soft, rgba(194, 141, 34, 0.16));
+  border-color: var(--amber-border, rgba(194, 141, 34, 0.58));
+  color: var(--amber-text, #6e4b08);
+}
+
+.spen-status-pill {
+  font-size: 10px;
+  padding: 4px 7px;
+  border-radius: 6px;
+  background: var(--teal-soft, rgba(21, 135, 116, 0.14));
+  border: 1px solid var(--teal-border, rgba(21, 135, 116, 0.4));
+  color: var(--teal-text, #0c4d42);
+  line-height: 1.3;
+}
+
+@media (max-width: 900px) {
+  .spen-console {
+    top: 156px;
+    left: 10px;
+    width: 244px;
+  }
+}

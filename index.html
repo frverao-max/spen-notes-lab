@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>S-Pen Notes Lab — Hoja Infinita Vectorial & Infraestructura AI-Ready</title>
+  <meta name="description" content="Laboratorio modular de mecánicas de escritura con Samsung S-Pen: hoja infinita vectorial, grafito 2H/HB/6B, tintas, ventana emergente hand-safe y puente AI-Ready." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f766e'/%3E%3Cpath d='M18 46l6-2 22-22-4-4-22 22-2 6z' fill='%23fff'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Full-viewport Infinite Vector Canvas -->
+  <main class="studio-stage" id="studio-stage">
+    <canvas id="infinite-canvas" aria-label="Lienzo de hoja infinita vectorial S-Pen"></canvas>
+
+    <!-- Compact Floating Top Command Rail -->
+    <header class="top-rail" role="toolbar" aria-label="Barra principal de herramientas">
+      <div class="rail-group rail-brand">
+        <span class="brand-mark" aria-hidden="true">✎</span>
+        <input id="doc-title" class="doc-title-input" type="text" value="Cuaderno S-Pen Lab" aria-label="Título del cuaderno" />
+      </div>
+
+      <div class="rail-divider"></div>
+
+      <!-- Primary Favorite Pen Strip (1-tap switching like Samsung Notes / WiseNote) -->
+      <div class="rail-group rail-favorites" id="rail-favorites" aria-label="Lápices favoritos"></div>
+
+      <div class="rail-divider"></div>
+
+      <!-- Core Quick Tools -->
+      <div class="rail-group">
+        <button id="btn-tool-eraser" type="button" class="rail-btn" title="Borrador (clic para alternar Trazo / Área)">
+          <span>⌫</span><small>Borrar</small>
+        </button>
+        <button id="btn-tool-lasso" type="button" class="rail-btn" title="Lazo: seleccionar y mover trazos">
+          <span>◎</span><small>Lazo</small>
+        </button>
+        <button id="btn-tool-shape" type="button" class="rail-btn" title="Formas rápidas (Flecha / Caja / Óvalo)">
+          <span>↗</span><small>Forma</small>
+        </button>
+        <button id="btn-tool-tape" type="button" class="rail-btn icon-only" title="M08 · Cinta de Estudio (arrastra para cubrir, 1 toque para revelar)">▦</button>
+        <button id="btn-tool-laser" type="button" class="rail-btn icon-only" title="M08 · Puntero Láser efímero (1.4 s)">✦</button>
+        <button id="btn-tool-ruler" type="button" class="rail-btn icon-only" title="M09 · Regla Imantada rotable">📐</button>
+        <button id="btn-tool-pan" type="button" class="rail-btn icon-only" title="Desplazar hoja infinita">✋</button>
+      </div>
+
+      <div class="rail-divider"></div>
+
+      <!-- Undo / Redo & Zoom -->
+      <div class="rail-group">
+        <button id="btn-undo" type="button" class="rail-btn icon-only" title="Deshacer (2 dedos / Ctrl+Z)">↶</button>
+        <button id="btn-redo" type="button" class="rail-btn icon-only" title="Rehacer (3 dedos / Ctrl+Y)">↷</button>
+        <button id="btn-zoom-out" type="button" class="rail-btn icon-only" title="Alejar">−</button>
+        <button id="btn-zoom-reset" type="button" class="rail-zoom-pill" title="Restablecer zoom / encuadrar">100%</button>
+        <button id="btn-zoom-in" type="button" class="rail-btn icon-only" title="Acercar">+</button>
+      </div>
+
+      <div class="rail-divider"></div>
+
+      <!-- Modular Lab Drawers -->
+      <div class="rail-group">
+        <button id="btn-open-penlab" type="button" class="rail-btn" title="Laboratorio de Lápices, Grafito y Tintas">
+          <span>✒</span><small>Lápices</small>
+        </button>
+        <button id="btn-open-crop" type="button" class="rail-btn is-teal" title="Recorte libre en hoja infinita → Portapapeles + Vista IA">
+          <span>✂</span><small>Recorte IA</small>
+        </button>
+        <button id="btn-open-ai" type="button" class="rail-btn" title="Panel Vista IA Inmediata y Recortes guardados">
+          <span>◈</span><small>Vista IA</small>
+        </button>
+        <button id="btn-open-sim" type="button" class="rail-btn is-amber" title="Simulador S-Pen y Auditor en vivo">
+          <span>▶</span><small>Sim S-Pen</small>
+        </button>
+      </div>
+    </header>
+
+    <!-- Non-Writing Thumb Floating Trigger for Hand-Safe Quick Popup -->
+    <button id="thumb-popup-fab" type="button" class="thumb-popup-fab" data-spen-aux-hand="true" title="Abrir Paleta Rápida S-Pen junto a la punta (Espacio)">
+      <span class="fab-icon">⚡</span>
+      <span class="fab-text">Paleta Rápida</span>
+    </button>
+
+    <!-- Active Selection Mini Bar (visible when Lasso selects strokes) -->
+    <div id="selection-bar" class="selection-bar" hidden>
+      <span id="selection-count">0 trazos</span>
+      <div class="sel-swatches" id="sel-swatches"></div>
+      <button id="btn-sel-delete" type="button" class="sel-btn is-danger">Eliminar</button>
+      <button id="btn-sel-clear" type="button" class="sel-btn">Listo</button>
+    </div>
+
+    <!-- Bottom Minimal Telemetry Pill -->
+    <footer class="status-dock" aria-live="polite">
+      <span id="status-pen-pill" class="dock-chip">Punta Fina · 1.7px</span>
+      <span id="status-strokes" class="dock-chip">0 trazos</span>
+      <span id="status-palm" class="dock-chip">Palmas bloq.: 0</span>
+      <span id="status-save" class="dock-chip is-muted">Guardado local listo</span>
+    </footer>
+
+    <!-- Drawer 1: Pen, Graphite & Ink Laboratory (Mecánica 03) -->
+    <aside id="drawer-penlab" class="lab-drawer drawer-left" hidden aria-label="Laboratorio de lápices y tintas">
+      <div class="drawer-head">
+        <div>
+          <h2>Laboratorio de Lápices y Tintas</h2>
+          <p>Prueba minas de grafito, tintas, presión y grano en vivo</p>
+        </div>
+        <button type="button" class="drawer-close" data-close-drawer="drawer-penlab">✕</button>
+      </div>
+
+      <div class="drawer-body">
+        <div class="field-label">Catálogo de puntas (9 motores vectoriales)</div>
+        <div id="penlab-catalog" class="pen-catalog-grid"></div>
+
+        <div class="field-label">Colores semánticos (entendibles por la IA)</div>
+        <div id="penlab-colors" class="semantic-color-grid"></div>
+
+        <div class="slider-group">
+          <div class="slider-row">
+            <label for="sl-pen-size">Tamaño / Grosor</label>
+            <strong id="val-pen-size">1.7 px</strong>
+          </div>
+          <input id="sl-pen-size" type="range" min="0.5" max="32" step="0.1" value="1.7" />
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-row">
+            <label for="sl-pen-opacity">Opacidad / Flujo</label>
+            <strong id="val-pen-opacity">98%</strong>
+          </div>
+          <input id="sl-pen-opacity" type="range" min="15" max="100" step="1" value="98" />
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-row">
+            <label for="sl-pen-pressure">Sensibilidad Presión S-Pen</label>
+            <strong id="val-pen-pressure">16%</strong>
+          </div>
+          <input id="sl-pen-pressure" type="range" min="0" max="100" step="1" value="16" />
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-row">
+            <label for="sl-pen-grain">Grano Grafito / Textura</label>
+            <strong id="val-pen-grain">0%</strong>
+          </div>
+          <input id="sl-pen-grain" type="range" min="0" max="100" step="1" value="0" />
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-row">
+            <label for="sl-pen-smooth">Estabilizador de Trazo</label>
+            <strong id="val-pen-smooth">42%</strong>
+          </div>
+          <input id="sl-pen-smooth" type="range" min="0" max="90" step="1" value="42" />
+        </div>
+
+        <div class="pressure-curve-card">
+          <div class="pc-head">
+            <span class="field-label" style="margin:0;">Curva Presión Wacom EMR (4096 niv.)</span>
+            <strong id="pc-live-level" class="pc-meter">0 / 4096</strong>
+          </div>
+          <div class="seg-control" id="seg-pressure-preset">
+            <button type="button" data-preset="samsung-natural" class="is-active">Samsung</button>
+            <button type="button" data-preset="soft-calligraphy">Suave+</button>
+            <button type="button" data-preset="firm-technical">Firme</button>
+            <button type="button" data-preset="linear-4096">Lineal</button>
+          </div>
+          <svg id="pressure-curve-svg" class="pressure-curve-svg" viewBox="0 0 220 92" aria-label="Curva de presión 4096 niveles">
+            <rect x="0" y="0" width="220" height="92" rx="8" fill="#f8fafc" stroke="rgba(30,41,59,0.12)" />
+            <line x1="20" y1="76" x2="208" y2="12" stroke="rgba(148,163,184,0.45)" stroke-dasharray="3 3" stroke-width="1" />
+            <line x1="20" y1="44" x2="208" y2="44" stroke="rgba(148,163,184,0.22)" stroke-width="1" />
+            <line x1="114" y1="12" x2="114" y2="76" stroke="rgba(148,163,184,0.22)" stroke-width="1" />
+            <path id="pc-curve-fill" d="" fill="rgba(15,118,110,0.12)" />
+            <path id="pc-curve-path" d="" fill="none" stroke="#0f766e" stroke-width="2.4" stroke-linecap="round" />
+            <circle id="pc-live-dot" cx="20" cy="76" r="4.5" fill="#b45309" stroke="#fff" stroke-width="1.6" />
+            <text x="20" y="88" font-size="8.5" fill="#64748b" font-family="monospace">0 (Pluma aire)</text>
+            <text x="155" y="88" font-size="8.5" fill="#64748b" font-family="monospace">4096 (Firme)</text>
+          </svg>
+          <div class="slider-group">
+            <div class="slider-row">
+              <label for="sl-curve-gamma">Ajuste fino (Suave ↔ Firme)</label>
+              <strong id="val-curve-gamma">0.00</strong>
+            </div>
+            <input id="sl-curve-gamma" type="range" min="-40" max="40" step="2" value="0" />
+          </div>
+        </div>
+
+        <div class="toggle-grid">
+          <label class="toggle-chip">
+            <input id="chk-hold-snap" type="checkbox" checked />
+            <span>Auto-Forma (mantener 0.4s)</span>
+          </label>
+          <label class="toggle-chip">
+            <input id="chk-scribble-erase" type="checkbox" checked />
+            <span>Tachar para borrar (M07)</span>
+          </label>
+          <label class="toggle-chip">
+            <input id="chk-hl-straight" type="checkbox" />
+            <span>Destacador recto</span>
+          </label>
+          <label class="toggle-chip">
+            <input id="chk-pen-only" type="checkbox" />
+            <span>Solo S-Pen (dedo mueve)</span>
+          </label>
+          <label class="toggle-chip">
+            <input id="chk-palm-guard" type="checkbox" checked />
+            <span>Rechazo de Palma</span>
+          </label>
+        </div>
+
+        <div class="pro-tools-card">
+          <div class="field-label" style="margin:0;">Cinta de Estudio (M08) · Regla Imantada (M09)</div>
+          <div class="pro-row-3">
+            <button id="btn-tapes-hide" type="button" class="action-btn">Ocultar cintas</button>
+            <button id="btn-tapes-reveal" type="button" class="action-btn">Revelar cintas</button>
+            <button id="btn-tapes-clear" type="button" class="action-btn is-danger">Quitar cintas</button>
+          </div>
+          <div class="seg-control" id="seg-ruler-angle">
+            <button type="button" data-angle="off" class="is-active">Regla Off</button>
+            <button type="button" data-angle="0">0°</button>
+            <button type="button" data-angle="30">30°</button>
+            <button type="button" data-angle="45">45°</button>
+            <button type="button" data-angle="90">90°</button>
+          </div>
+        </div>
+
+        <div class="field-label">Acción botón lateral S-Pen</div>
+        <div class="seg-control" id="seg-barrel-action">
+          <button type="button" data-barrel="popup" class="is-active">Paleta Rápida</button>
+          <button type="button" data-barrel="eraser">Borrador</button>
+          <button type="button" data-barrel="pan">Mover Hoja</button>
+        </div>
+
+        <div class="field-label">Fondo de Hoja Infinita</div>
+        <div id="paper-picker" class="paper-grid"></div>
+
+        <div class="drawer-actions-row">
+          <button id="btn-save-favorite" type="button" class="action-btn is-primary">★ Guardar en Favorito activo</button>
+          <button id="btn-clear-canvas" type="button" class="action-btn is-danger">Limpiar Hoja</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Drawer 2: AI-Ready Bridge & Crops Gallery (Mecánica 05) -->
+    <aside id="drawer-ai" class="lab-drawer drawer-right" hidden aria-label="Puente Vista IA Inmediata">
+      <div class="drawer-head">
+        <div>
+          <h2>Vista IA Inmediata · Recorte HD</h2>
+          <p>Imagen limpia de alto contraste + grafo semántico de tus apuntes</p>
+        </div>
+        <button type="button" class="drawer-close" data-close-drawer="drawer-ai">✕</button>
+      </div>
+
+      <div class="drawer-body">
+        <div class="ai-top-actions">
+          <button id="btn-ai-crop-area" type="button" class="action-btn is-primary">✂ Recortar Área</button>
+          <button id="btn-ai-capture-all" type="button" class="action-btn">⊞ Capturar Todo para IA</button>
+        </div>
+
+        <div id="ai-preview-card" class="ai-preview-card">
+          <div class="ai-preview-head">
+            <span id="ai-preview-meta">Sin captura aún — pulsa Recortar o Capturar Todo</span>
+            <span id="ai-preview-badge" class="mini-badge">Modo Lectura IA</span>
+          </div>
+          <div class="ai-preview-img-wrap">
+            <img id="ai-preview-img" alt="Vista previa HD para lectura IA" hidden />
+            <div id="ai-preview-empty" class="ai-empty-state">
+              Escribe con el S-Pen (o corre la Demo S-Pen) y captura un recorte para ver aquí la imagen limpia de alto contraste + el mapa de bloques/flechas que lee la IA.
+            </div>
+          </div>
+
+          <div class="ai-copy-grid">
+            <button id="btn-copy-png" type="button" class="action-btn is-primary" disabled>📋 Copiar PNG (Portapapeles)</button>
+            <button id="btn-copy-md" type="button" class="action-btn" disabled>⎘ Copiar Paquete IA (.md)</button>
+            <button id="btn-dl-png" type="button" class="action-btn" disabled>⬇ Descargar .PNG</button>
+            <button id="btn-dl-json" type="button" class="action-btn" disabled>⬇ Paquete .JSON</button>
+          </div>
+        </div>
+
+        <div class="field-label">Estructura interpretada por la IA en vivo</div>
+        <pre id="ai-semantic-preview" class="ai-code-box">Esperando trazos en el lienzo…</pre>
+
+        <div class="field-label">Recortes guardados en tu dispositivo (<span id="saved-crops-count">0</span>)</div>
+        <div id="saved-crops-list" class="crops-gallery"></div>
+      </div>
+    </aside>
+
+    <!-- Drawer 3: Live S-Pen Simulator & Self-Auditor (Mecánica 06) -->
+    <aside id="spen-sim-panel" class="lab-drawer drawer-sim" hidden aria-label="Simulador S-Pen y Auditor">
+      <div class="drawer-head">
+        <div>
+          <h2>Simulador S-Pen + Auditor Vivo</h2>
+          <p>Prueba lápices, presión 4096 Samsung, oclusión y zoom</p>
+        </div>
+        <button type="button" class="drawer-close" data-close-drawer="spen-sim-panel">✕</button>
+      </div>
+
+      <div class="drawer-body">
+        <div class="seg-control" id="seg-sim-hand">
+          <button type="button" data-hand="right" class="is-active">Mano Diestra</button>
+          <button type="button" data-hand="left">Mano Zurda</button>
+        </div>
+
+        <div class="seg-control" id="seg-sim-speed">
+          <button type="button" data-speed="1">Vel. 1×</button>
+          <button type="button" data-speed="2" class="is-active">Vel. 2×</button>
+          <button type="button" data-speed="4">Vel. 4×</button>
+        </div>
+
+        <div class="toggle-grid">
+          <label class="toggle-chip">
+            <input id="chk-sim-rig" type="checkbox" checked />
+            <span>Mostrar S-Pen visual</span>
+          </label>
+          <label class="toggle-chip">
+            <input id="chk-sim-shadow" type="checkbox" checked />
+            <span>Sombra de mano</span>
+          </label>
+        </div>
+
+        <div class="sim-scenarios">
+          <button id="btn-sim-audit-all" type="button" class="action-btn is-primary">★ Auditar 10 Mecánicas (M01–M10)</button>
+          <button id="btn-sim-showcase" type="button" class="action-btn">▶ Demo Completa (Escritura + Popup + IA)</button>
+          <button id="btn-sim-pressure" type="button" class="action-btn">〰 Test Presión 4096 (Samsung vs Suave vs Firme)</button>
+          <button id="btn-sim-penlab" type="button" class="action-btn">✒ Test Comparativo 9 Lápices y Grafito</button>
+          <button id="btn-sim-audit" type="button" class="action-btn">◎ Auditar Oclusión Mano + Zoom 400%</button>
+          <div class="sim-row-2">
+            <button id="btn-sim-palm" type="button" class="action-btn">✋ Test Palma</button>
+            <button id="btn-sim-stop" type="button" class="action-btn is-danger">■ Detener</button>
+          </div>
+        </div>
+
+        <div class="sim-telemetry-grid">
+          <div><span>Punta</span><strong id="tel-xy">0, 0</strong></div>
+          <div><span>Presión</span><strong id="tel-press">0%</strong></div>
+          <div><span>Tilt</span><strong id="tel-tilt">+28°, +24°</strong></div>
+          <div><span>FPS</span><strong id="tel-fps">60</strong></div>
+        </div>
+
+        <div class="field-label">Estado de las 10 Mecánicas (M01–M10)</div>
+        <div id="audit-scorecard" class="audit-scorecard"></div>
+
+        <div class="field-label">Bitácora de Auditoría de Mecánicas</div>
+        <div id="audit-log" class="audit-log"></div>
+      </div>
+    </aside>
+
+    <!-- Toast feedback banner -->
+    <div id="toast-banner" class="toast-banner" hidden></div>
+  </main>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

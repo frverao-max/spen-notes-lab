@@ -461,11 +461,13 @@ export class PalmRejectionGuard {
     this.penCooldownMs = penCooldownMs;
     this.activePenId = null;
     this.lastPenActivityTs = 0;
+    this.hasSeenRealPen = false;
     this.rejectedPalmIds = new Set();
     this.rejectedCount = 0;
   }
 
   notePenActivity(pointerId, isContact, now = performance.now()) {
+    this.hasSeenRealPen = true;
     this.lastPenActivityTs = now;
     if (isContact) this.activePenId = pointerId;
   }
@@ -477,7 +479,8 @@ export class PalmRejectionGuard {
 
   /**
    * Evaluate whether an incoming touch pointer event on a primary canvas should be rejected as palm.
-   * Note: Intentional auxiliary-hand taps on virtual keypad buttons should bypass this guard.
+   * On touch-only PCs (Windows/Chromebook) without a stylus, normal fingers report 50-95px contact width
+   * and must NEVER be rejected; aggressive palm rejection activates when a real stylus is active or used.
    */
   shouldRejectTouch(e, { now = performance.now(), simulatedPalmActive = false } = {}) {
     if (e.pointerType !== "touch") return { reject: false, reason: null };
@@ -487,16 +490,23 @@ export class PalmRejectionGuard {
     }
 
     const contactMax = Math.max(Number(e.width) || 0, Number(e.height) || 0);
-    if (contactMax >= this.palmSizePx) {
+    const penActiveOrRecent =
+      simulatedPalmActive ||
+      this.activePenId !== null ||
+      (this.lastPenActivityTs > 0 && now - this.lastPenActivityTs <= this.penCooldownMs);
+
+    if (penActiveOrRecent) {
+      const reason = contactMax >= this.palmSizePx ? `large-contact-${Math.round(contactMax)}px` : "pen-priority-active";
+      this.rejectedPalmIds.add(e.pointerId);
+      this.rejectedCount++;
+      return { reject: true, reason };
+    }
+
+    // Only reject truly huge palm slabs (>= 115px) once a real stylus has been used in this session
+    if (this.hasSeenRealPen && contactMax >= 115) {
       this.rejectedPalmIds.add(e.pointerId);
       this.rejectedCount++;
       return { reject: true, reason: `large-contact-${Math.round(contactMax)}px` };
-    }
-
-    if (simulatedPalmActive || this.activePenId !== null || now - this.lastPenActivityTs <= this.penCooldownMs) {
-      this.rejectedPalmIds.add(e.pointerId);
-      this.rejectedCount++;
-      return { reject: true, reason: "pen-priority-active" };
     }
 
     return { reject: false, reason: null };

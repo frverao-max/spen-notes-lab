@@ -611,6 +611,7 @@ body {
 .drawer-body {
   padding: 12px 14px 16px;
   overflow-y: auto;
+  touch-action: pan-y;
   display: flex;
   flex-direction: column;
   gap: 10px;

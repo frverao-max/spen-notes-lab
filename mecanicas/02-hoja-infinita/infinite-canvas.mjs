@@ -529,15 +529,16 @@ export class InfiniteVectorCanvas {
   _bindPointerEvents() {
     let activeDrawPointerId = null;
     let barrelEraserActive = false;
+    let nativeTouchPinch = false;
 
-    const startPinchAnchor = () => {
-      const pts = [...this._activeTouches.values()];
-      if (pts.length < 2) return;
-      const midX = (pts[0].x + pts[1].x) * 0.5;
-      const midY = (pts[0].y + pts[1].y) * 0.5;
+    const anchorPinchFromPair = (p0, p1) => {
+      const x0 = p0.clientX ?? p0.x, y0 = p0.clientY ?? p0.y;
+      const x1 = p1.clientX ?? p1.x, y1 = p1.clientY ?? p1.y;
+      const midX = (x0 + x1) * 0.5;
+      const midY = (y0 + y1) * 0.5;
       const wMid = this.screenToWorld(midX, midY);
       this._pinchStart = {
-        dist: Math.max(12, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y)),
+        dist: Math.max(12, Math.hypot(x1 - x0, y1 - y0)),
         midX,
         midY,
         worldX: wMid.x,
@@ -546,11 +547,65 @@ export class InfiniteVectorCanvas {
       };
     };
 
-    // Block native browser pinch-zoom / overscroll on Android Chrome, Samsung Internet, and iPadOS Safari
+    const applyPinchFromPair = (p0, p1) => {
+      const x0 = p0.clientX ?? p0.x, y0 = p0.clientY ?? p0.y;
+      const x1 = p1.clientX ?? p1.x, y1 = p1.clientY ?? p1.y;
+      if (!this._pinchStart) anchorPinchFromPair(p0, p1);
+      const dist = Math.hypot(x1 - x0, y1 - y0);
+      const midX = (x0 + x1) * 0.5;
+      const midY = (y0 + y1) * 0.5;
+      if (Math.hypot(midX - this._pinchStart.midX, midY - this._pinchStart.midY) > 8 || Math.abs(dist - this._pinchStart.dist) > 8) {
+        if (this._tapGestureCandidate) this._tapGestureCandidate.moved = true;
+      }
+      const scale = dist / Math.max(12, this._pinchStart.dist);
+      const nextZoom = clamp(this._pinchStart.zoom * scale, this.minZoom, this.maxZoom);
+      const rect = this.canvas.getBoundingClientRect();
+      const sx = midX - rect.left;
+      const sy = midY - rect.top;
+      this.camera.zoom = nextZoom;
+      this.camera.x = this._pinchStart.worldX - (sx - this.viewW * 0.5) / nextZoom;
+      this.camera.y = this._pinchStart.worldY - (sy - this.viewH * 0.5) / nextZoom;
+      this._emitState();
+      this.requestRender();
+    };
+
+    const cancelActiveToolsForPinch = () => {
+      if (this.activeStroke) {
+        this.activeStroke = null;
+        this.predictedTail = null;
+        this._clearHoldTimer();
+        this.ruler.releaseEdgeLock();
+      }
+      if (this.strokes.length > 0) {
+        const prev = this.strokes[this.strokes.length - 1];
+        if (Date.now() - (prev.createdAt || 0) < 200 && (prev.points?.length || 0) <= 4) {
+          this.strokes.pop();
+        }
+      }
+      activeDrawPointerId = null;
+      this._panStart = null;
+      this._tapeDown = null;
+      this._rulerPointerId = null;
+    };
+
+    const startPinchAnchor = () => {
+      const pts = [...this._activeTouches.values()];
+      if (pts.length >= 2) anchorPinchFromPair(pts[0], pts[1]);
+    };
+
+    // Native TouchEvent 2-finger pinch-zoom + guaranteed self-healing on Windows Touch PCs, Android, and iPadOS
     this.canvas.addEventListener(
       "touchstart",
       (e) => {
-        if (e.touches && e.touches.length >= 2) e.preventDefault();
+        if (e.touches && e.touches.length >= 2) {
+          e.preventDefault();
+          cancelActiveToolsForPinch();
+          nativeTouchPinch = true;
+          this._inMultiTouchGesture = true;
+          anchorPinchFromPair(e.touches[0], e.touches[1]);
+          this._tapGestureCandidate = { count: e.touches.length, startTs: performance.now(), moved: false };
+          this.requestRender();
+        }
       },
       { passive: false }
     );
@@ -558,9 +613,36 @@ export class InfiniteVectorCanvas {
       "touchmove",
       (e) => {
         e.preventDefault();
+        if (e.touches && e.touches.length >= 2) {
+          nativeTouchPinch = true;
+          this._inMultiTouchGesture = true;
+          applyPinchFromPair(e.touches[0], e.touches[1]);
+        }
       },
       { passive: false }
     );
+    const onNativeTouchEnd = (e) => {
+      if (!e.touches || e.touches.length === 0) {
+        if (this._tapGestureCandidate && nativeTouchPinch) {
+          const dur = performance.now() - this._tapGestureCandidate.startTs;
+          if (!this._tapGestureCandidate.moved && dur < 280) {
+            if (this._tapGestureCandidate.count === 2) this.undo();
+            else if (this._tapGestureCandidate.count >= 3) this.redo();
+          }
+        }
+        nativeTouchPinch = false;
+        this._inMultiTouchGesture = false;
+        this._pinchStart = null;
+        this._tapGestureCandidate = null;
+        this._activeTouches.clear();
+      } else if (e.touches.length >= 2) {
+        anchorPinchFromPair(e.touches[0], e.touches[1]);
+      } else {
+        this._pinchStart = null;
+      }
+    };
+    this.canvas.addEventListener("touchend", onNativeTouchEnd, { passive: true });
+    this.canvas.addEventListener("touchcancel", onNativeTouchEnd, { passive: true });
     this.canvas.addEventListener("gesturestart", (e) => e.preventDefault());
     this.canvas.addEventListener("gesturechange", (e) => e.preventDefault());
 
@@ -571,13 +653,14 @@ export class InfiniteVectorCanvas {
       }
     });
 
-    // Wheel zoom (centered on pointer!) + trackpad pan
+    // Wheel zoom + Windows Precision Touchpad pinch (ctrlKey === true) centered on pointer!
     this.canvas.addEventListener(
       "wheel",
       (e) => {
         e.preventDefault();
         if (e.ctrlKey || Math.abs(e.deltaY) > 0) {
-          const factor = Math.exp(-e.deltaY * 0.0014);
+          const sens = e.ctrlKey ? 0.0085 : 0.0016;
+          const factor = Math.exp(-e.deltaY * sens);
           this.setZoom(this.camera.zoom * factor, e.clientX, e.clientY);
         }
       },
@@ -595,30 +678,14 @@ export class InfiniteVectorCanvas {
           }
         }
         this._activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now() });
-        try { this.canvas.setPointerCapture(e.pointerId); } catch {}
 
-        if (this._activeTouches.size >= 2) {
-          // Cancel any accidental single-finger stroke, pan, tape, or ruler drag & enter smooth 2-finger pinch-zoom + pan!
-          if (this.activeStroke) {
-            this.activeStroke = null;
-            this.predictedTail = null;
-            this._clearHoldTimer();
-            this.ruler.releaseEdgeLock();
-          }
-          // Auto-discard tiny accidental finger-1 dot created moments before finger-2 landed
-          if (this.strokes.length > 0) {
-            const prev = this.strokes[this.strokes.length - 1];
-            if (Date.now() - (prev.createdAt || 0) < 180 && (prev.points?.length || 0) <= 4) {
-              this.strokes.pop();
-            }
-          }
-          activeDrawPointerId = null;
-          this._panStart = null;
-          this._tapeDown = null;
-          this._rulerPointerId = null;
+        if (nativeTouchPinch || this._activeTouches.size >= 2) {
+          cancelActiveToolsForPinch();
           this._inMultiTouchGesture = true;
-          startPinchAnchor();
-          this._tapGestureCandidate = { count: this._activeTouches.size, startTs: performance.now(), moved: false };
+          if (!nativeTouchPinch) {
+            startPinchAnchor();
+            this._tapGestureCandidate = { count: this._activeTouches.size, startTs: performance.now(), moved: false };
+          }
           this.requestRender();
           return;
         }
@@ -727,7 +794,9 @@ export class InfiniteVectorCanvas {
 
       // 6. Standard Drawing / Shape with OneEuroFilter2D & 4096-Level Samsung Pressure
       activeDrawPointerId = e.pointerId;
-      try { this.canvas.setPointerCapture(e.pointerId); } catch {}
+      if (e.pointerType !== "touch") {
+        try { this.canvas.setPointerCapture(e.pointerId); } catch {}
+      }
 
       let cx = e.clientX;
       let cy = e.clientY;
@@ -762,27 +831,14 @@ export class InfiniteVectorCanvas {
 
     this.canvas.addEventListener("pointermove", (e) => {
       // Multi-touch pinch-zoom (expand / shrink) + simultaneous 2-finger pan anchored under fingertips!
-      if (e.pointerType === "touch" && this._activeTouches.has(e.pointerId)) {
-        this._activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now() });
+      if (e.pointerType === "touch") {
+        if (this._activeTouches.has(e.pointerId)) {
+          this._activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now() });
+        }
+        if (nativeTouchPinch) return;
         if (this._activeTouches.size >= 2) {
-          if (!this._pinchStart) startPinchAnchor();
           const pts = [...this._activeTouches.values()];
-          const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
-          const midX = (pts[0].x + pts[1].x) * 0.5;
-          const midY = (pts[0].y + pts[1].y) * 0.5;
-          if (Math.hypot(midX - this._pinchStart.midX, midY - this._pinchStart.midY) > 8 || Math.abs(dist - this._pinchStart.dist) > 8) {
-            if (this._tapGestureCandidate) this._tapGestureCandidate.moved = true;
-          }
-          const scale = dist / Math.max(12, this._pinchStart.dist);
-          const nextZoom = clamp(this._pinchStart.zoom * scale, this.minZoom, this.maxZoom);
-          const rect = this.canvas.getBoundingClientRect();
-          const sx = midX - rect.left;
-          const sy = midY - rect.top;
-          this.camera.zoom = nextZoom;
-          this.camera.x = this._pinchStart.worldX - (sx - this.viewW * 0.5) / nextZoom;
-          this.camera.y = this._pinchStart.worldY - (sy - this.viewH * 0.5) / nextZoom;
-          this._emitState();
-          this.requestRender();
+          applyPinchFromPair(pts[0], pts[1]);
           return;
         }
         if (this._inMultiTouchGesture) {
@@ -1019,8 +1075,17 @@ export class InfiniteVectorCanvas {
       this.finishActiveStroke();
     };
 
-    this.canvas.addEventListener("pointerup", endPointer);
-    this.canvas.addEventListener("pointercancel", endPointer);
+    window.addEventListener("pointerup", endPointer);
+    window.addEventListener("pointercancel", endPointer);
+    window.addEventListener("blur", () => {
+      nativeTouchPinch = false;
+      this._inMultiTouchGesture = false;
+      this._pinchStart = null;
+      this._tapGestureCandidate = null;
+      this._activeTouches.clear();
+      this._panStart = null;
+      activeDrawPointerId = null;
+    });
   }
 
   _isInsideSelectionBounds(wx, wy) {

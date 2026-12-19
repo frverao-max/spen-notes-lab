@@ -140,28 +140,36 @@ export async function runFull10MechanicsAudit({ simulator, canvasEngine, spenEng
     spenEngine.telemetry.tiltX = 28;
     record("M04", "Hand-Safe 0px²", occFails === 0, `Oclusiones esquinas críticas = ${occFails} (0 px²)`);
 
-    // 7. M02 Infinite Canvas 400% Vector Zoom + Real 2-Finger Touch Pinch (Expand & Shrink) Check
+    // 7. M02 Infinite Canvas 400% Vector Zoom + Windows/Tablet Touch (72px finger draw + 2-finger pinch expand/shrink)
     const cvEl = canvasEngine.canvas;
-    const strokesBeforePinch = canvasEngine.strokes.length;
+    const strokesBeforeTouch = canvasEngine.strokes.length;
     const dispatchTouch = (type, id, x, y) =>
       cvEl.dispatchEvent(
-        new PointerEvent(type, { pointerId: id, pointerType: "touch", clientX: x, clientY: y, width: 34, height: 34, bubbles: true })
+        new PointerEvent(type, { pointerId: id, pointerType: "touch", clientX: x, clientY: y, width: 72, height: 72, bubbles: true })
       );
     const cx0 = vw * 0.45, cy0 = vh * 0.5;
+    // 7a. Verify 1-finger touch draw with Windows-sized 72px finger works with 0 false palm rejections!
+    dispatchTouch("pointerdown", 500, cx0 - 40, cy0 + 80);
+    dispatchTouch("pointermove", 500, cx0 + 40, cy0 + 80);
+    dispatchTouch("pointerup", 500, cx0 + 40, cy0 + 80);
+    const touchDrawOk = canvasEngine.strokes.length === strokesBeforeTouch + 1;
+    // Remove test touch stroke so canvas stays clean
+    if (touchDrawOk) canvasEngine.undo();
+
+    // 7b. Verify 2-finger pinch expand (>180%) and shrink (<75%) with 0 stray ink
+    const strokesBeforePinch = canvasEngine.strokes.length;
     dispatchTouch("pointerdown", 501, cx0 - 60, cy0);
     dispatchTouch("pointerdown", 502, cx0 + 60, cy0);
-    // Spread fingers outward (120px -> 264px = ~220% expand)
     dispatchTouch("pointermove", 501, cx0 - 132, cy0);
     dispatchTouch("pointermove", 502, cx0 + 132, cy0);
     const expandedZoom = canvasEngine.camera.zoom;
-    // Pinch fingers inward (264px -> 72px = ~60% shrink)
     dispatchTouch("pointermove", 501, cx0 - 36, cy0);
     dispatchTouch("pointermove", 502, cx0 + 36, cy0);
     const shrunkZoom = canvasEngine.camera.zoom;
     dispatchTouch("pointerup", 501, cx0 - 36, cy0);
     dispatchTouch("pointerup", 502, cx0 + 36, cy0);
     const pinchNoStrayInk = canvasEngine.strokes.length === strokesBeforePinch;
-    const pinchOk = expandedZoom > 1.8 && shrunkZoom < 0.75 && pinchNoStrayInk;
+    const pinchOk = touchDrawOk && expandedZoom > 1.8 && shrunkZoom < 0.75 && pinchNoStrayInk;
 
     canvasEngine.setZoom(4.0);
     await waitAuditMs(240 / simulator.speedMultiplier);
@@ -169,9 +177,9 @@ export async function runFull10MechanicsAudit({ simulator, canvasEngine, spenEng
     canvasEngine.resetView();
     record(
       "M02",
-      "Hoja + Pinch",
+      "Hoja + Touch",
       zoomedOk && pinchOk,
-      `Pinch 2 dedos: ${Math.round(expandedZoom * 100)}% ↔ ${Math.round(shrunkZoom * 100)}% + Zoom 400% (0 trazos fantasma)`
+      `Dedo 72px OK · Pinch 2 dedos: ${Math.round(expandedZoom * 100)}% ↔ ${Math.round(shrunkZoom * 100)}% + Zoom 400%`
     );
 
     // 8. M05 AI-Ready Extraction Check (without hiding simulator panel so user sees the 10/10 scorecard!)

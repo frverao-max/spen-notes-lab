@@ -4,21 +4,21 @@
  * + Lápices y Goma Visuales Reales + Sin "Tachar para borrar" + Exportación HD Auto-Encuadre para IA
  */
 
-import { StylusPhysicsEngine } from "./mecanicas/01-spen-fisica/spen-physics-engine.mjs";
-import { InfiniteVectorCanvas, PAPER_BACKGROUNDS } from "./mecanicas/02-hoja-infinita/infinite-canvas.mjs";
+import { StylusPhysicsEngine } from "./mecanicas/01-spen-fisica/spen-physics-engine.mjs?v=3";
+import { InfiniteVectorCanvas, PAPER_BACKGROUNDS } from "./mecanicas/02-hoja-infinita/infinite-canvas.mjs?v=3";
 import {
   DEFAULT_FAVORITE_PRESETS,
   PEN_CATALOG,
   SEMANTIC_COLORS,
   getPenProfile,
   getSemanticRoleForColor,
-} from "./mecanicas/03-motor-lapices/pen-engine.mjs";
+} from "./mecanicas/03-motor-lapices/pen-engine.mjs?v=3";
 import {
   HandSafeQuickPopup,
   getPenShortTag,
   renderEraserIllustrationSvg,
   renderPenIllustrationSvg,
-} from "./mecanicas/04-popup-rapido-spen/hand-safe-popup.mjs";
+} from "./mecanicas/04-popup-rapido-spen/hand-safe-popup.mjs?v=3";
 import {
   LabNotebookStore,
   analyzeInkForAI,
@@ -26,9 +26,9 @@ import {
   copyTextToClipboard,
   renderVectorCropToDataUrl,
   triggerDownload,
-} from "./mecanicas/05-recorte-ia-export/ai-ink-bridge.mjs";
-import { SPenWritingSimulator } from "./mecanicas/06-simulador-spen/spen-writing-simulator.mjs";
-import { runFull10MechanicsAudit } from "./mecanicas/10-auditoria-integral/mechanics-audit.mjs";
+} from "./mecanicas/05-recorte-ia-export/ai-ink-bridge.mjs?v=3";
+import { SPenWritingSimulator } from "./mecanicas/06-simulador-spen/spen-writing-simulator.mjs?v=3";
+import { runFull10MechanicsAudit } from "./mecanicas/10-auditoria-integral/mechanics-audit.mjs?v=3";
 
 const MY_PEN_KEY = "spen_notes_lab_my_pen_v2";
 const POPUP_PREFS_KEY = "spen_notes_lab_popup_prefs_v2";
@@ -326,6 +326,21 @@ class SPenNotesLabApp {
     });
 
     // Rincón discreto inferior izquierdo
+    document.getElementById("btn-open-popup-mini").addEventListener("click", (e) => {
+      e.stopPropagation();
+      this.quickPopup.toggleAt(
+        Math.min(this.lastCursor.x || window.innerWidth * 0.42, window.innerWidth - 340),
+        Math.min(this.lastCursor.y || window.innerHeight * 0.52, window.innerHeight - 140),
+        "mini-button"
+      );
+    });
+    document.getElementById("btn-blank-sheet-now").addEventListener("click", () => {
+      this.canvasEngine.clearAll();
+      this.canvasEngine.setPaper("paper-blank");
+      this._renderPaperPicker();
+      this.scheduleAutosave();
+      this.showToast("📄 Hoja en blanco limpia lista");
+    });
     document.getElementById("btn-undo").addEventListener("click", () => this.canvasEngine.undo());
     document.getElementById("btn-redo").addEventListener("click", () => this.canvasEngine.redo());
     document.getElementById("btn-zoom-in").addEventListener("click", () => this.canvasEngine.setZoom(this.canvasEngine.camera.zoom * 1.25));

@@ -8,7 +8,7 @@
  * - Posicionamiento anti-oclusión de mano (0 px² bajo la mano diestra o zurda)
  */
 
-import { PEN_CATALOG, SEMANTIC_COLORS, getPenProfile } from "../03-motor-lapices/pen-engine.mjs";
+import { PEN_CATALOG, SEMANTIC_COLORS, getPenProfile } from "../03-motor-lapices/pen-engine.mjs?v=3";
 
 const VISUAL_META = {
   "graphite-fine": { kind: "pencil", body: "#d6b27c", tip: "#8b929e", tag: "2H" },
@@ -245,6 +245,7 @@ export class HandSafeQuickPopup {
       if (e.target.closest("#spen-quick-popup")) return;
       if (e.target.closest("#right-studio-bar")) return;
       if (e.target.closest("#studio-toggle-btn")) return;
+      if (e.target.closest("#btn-open-popup-mini")) return;
       this.close();
     });
   }

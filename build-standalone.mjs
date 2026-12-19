@@ -53,8 +53,8 @@ const combinedJs = `(() => {\n"use strict";\n${jsParts.join("\n\n")}\n})();`;
 new Function(combinedJs);
 
 const bundledHtml = html
-  .replace('<link rel="stylesheet" href="./styles.css" />', `<style>\n${css}\n</style>`)
-  .replace('<script type="module" src="./app.js"></script>', `<script>\n${combinedJs}\n</script>`);
+  .replace(/<link rel="stylesheet" href="\.\/styles\.css(?:\?[^"]*)?" \/>/, `<style>\n${css}\n</style>`)
+  .replace(/<script type="module" src="\.\/app\.js(?:\?[^"]*)?"><\/script>/, `<script>\n${combinedJs}\n</script>`);
 
 const outPath = path.join(OUT_DIR, "spen-notes-lab.html");
 fs.writeFileSync(outPath, bundledHtml, "utf8");

@@ -21,10 +21,10 @@ import {
   getSemanticRoleForColor,
   renderVectorStroke,
   smoothWorldPoints,
-} from "../03-motor-lapices/pen-engine.mjs";
-import { isStylusBarrelPressed } from "../01-spen-fisica/spen-physics-engine.mjs";
-import { StudyTapeManager, LaserPointerManager } from "../08-cinta-estudio-y-laser/study-tools.mjs";
-import { PrecisionRuler } from "../09-regla-y-precision-concepts/precision-ruler.mjs";
+} from "../03-motor-lapices/pen-engine.mjs?v=3";
+import { isStylusBarrelPressed } from "../01-spen-fisica/spen-physics-engine.mjs?v=3";
+import { StudyTapeManager, LaserPointerManager } from "../08-cinta-estudio-y-laser/study-tools.mjs?v=3";
+import { PrecisionRuler } from "../09-regla-y-precision-concepts/precision-ruler.mjs?v=3";
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 

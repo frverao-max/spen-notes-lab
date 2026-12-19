@@ -327,7 +327,10 @@ body {
   position: fixed;
   z-index: 80;
   width: 278px;
-  padding: 11px;
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
+  touch-action: pan-y;
+  padding: 10px 11px;
   background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
@@ -5270,24 +5273,20 @@ class HandSafeQuickPopup {
         gap: 20,
         pad: 12,
       });
-      // Keep clear of top compact toolbar (52px)
-      if (anchor.y < 54) {
-        anchor.y = Math.min(vh - boxH - 12, 54);
-        const recheck = this.spenEngine.measurePopupOcclusion(
-          { left: anchor.x, top: anchor.y, right: anchor.x + boxW, bottom: anchor.y + boxH },
-          clientX,
-          clientY
-        );
-        anchor.occluded = recheck.occluded;
-        anchor.occlusionPx2 = recheck.areaPx2;
-      } else {
-        const check = this.spenEngine.measurePopupOcclusion(
-          { left: anchor.x, top: anchor.y, right: anchor.x + boxW, bottom: anchor.y + boxH },
-          clientX,
-          clientY
-        );
-        anchor.occlusionPx2 = check.areaPx2;
+      // Keep clear of top compact toolbar (54px) and bottom status dock / thumb FAB (64px)
+      const minY = 54;
+      const maxY = Math.max(minY, vh - boxH - 64);
+      const clampedY = Math.max(minY, Math.min(maxY, anchor.y));
+      if (clampedY !== anchor.y) {
+        anchor.y = Math.round(clampedY);
       }
+      const check = this.spenEngine.measurePopupOcclusion(
+        { left: anchor.x, top: anchor.y, right: anchor.x + boxW, bottom: anchor.y + boxH },
+        clientX,
+        clientY
+      );
+      anchor.occluded = check.occluded;
+      anchor.occlusionPx2 = check.areaPx2;
     }
 
     this.lastAnchor = { ...anchor, tipX: clientX, tipY: clientY, triggerSource, boxW, boxH };
@@ -6480,7 +6479,7 @@ async function runFull10MechanicsAudit({ simulator, canvasEngine, spenEngine, qu
     const palmBefore = spenEngine.palmGuard.rejectedCount;
     await simulator.runPalmRejectionAudit();
     const palmOk = spenEngine.palmGuard.rejectedCount > palmBefore;
-    record("M01", "EMR 4096 + Palma", midSamsung > midFirm && palmOk, `Samsung=${midSamsung}% vs Firme=${midFirm}% · Palma bloqueada`);
+    record("M01", "EMR 4096/Palma", midSamsung > midFirm && palmOk, `Samsung=${midSamsung}% vs Firme=${midFirm}% · Palma bloqueada`);
 
     // Title in Calligraphic Ink (M03 + M06)
     canvasEngine.setPenConfig({ penId: "calligraphy", color: "#0f766e", size: 4.2, toolMode: "draw" });

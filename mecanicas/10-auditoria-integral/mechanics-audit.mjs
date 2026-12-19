@@ -43,7 +43,7 @@ export async function runFull10MechanicsAudit({ simulator, canvasEngine, spenEng
     const palmBefore = spenEngine.palmGuard.rejectedCount;
     await simulator.runPalmRejectionAudit();
     const palmOk = spenEngine.palmGuard.rejectedCount > palmBefore;
-    record("M01", "EMR 4096 + Palma", midSamsung > midFirm && palmOk, `Samsung=${midSamsung}% vs Firme=${midFirm}% · Palma bloqueada`);
+    record("M01", "EMR 4096/Palma", midSamsung > midFirm && palmOk, `Samsung=${midSamsung}% vs Firme=${midFirm}% · Palma bloqueada`);
 
     // Title in Calligraphic Ink (M03 + M06)
     canvasEngine.setPenConfig({ penId: "calligraphy", color: "#0f766e", size: 4.2, toolMode: "draw" });

@@ -93,24 +93,20 @@ export class HandSafeQuickPopup {
         gap: 20,
         pad: 12,
       });
-      // Keep clear of top compact toolbar (52px)
-      if (anchor.y < 54) {
-        anchor.y = Math.min(vh - boxH - 12, 54);
-        const recheck = this.spenEngine.measurePopupOcclusion(
-          { left: anchor.x, top: anchor.y, right: anchor.x + boxW, bottom: anchor.y + boxH },
-          clientX,
-          clientY
-        );
-        anchor.occluded = recheck.occluded;
-        anchor.occlusionPx2 = recheck.areaPx2;
-      } else {
-        const check = this.spenEngine.measurePopupOcclusion(
-          { left: anchor.x, top: anchor.y, right: anchor.x + boxW, bottom: anchor.y + boxH },
-          clientX,
-          clientY
-        );
-        anchor.occlusionPx2 = check.areaPx2;
+      // Keep clear of top compact toolbar (54px) and bottom status dock / thumb FAB (64px)
+      const minY = 54;
+      const maxY = Math.max(minY, vh - boxH - 64);
+      const clampedY = Math.max(minY, Math.min(maxY, anchor.y));
+      if (clampedY !== anchor.y) {
+        anchor.y = Math.round(clampedY);
       }
+      const check = this.spenEngine.measurePopupOcclusion(
+        { left: anchor.x, top: anchor.y, right: anchor.x + boxW, bottom: anchor.y + boxH },
+        clientX,
+        clientY
+      );
+      anchor.occluded = check.occluded;
+      anchor.occlusionPx2 = check.areaPx2;
     }
 
     this.lastAnchor = { ...anchor, tipX: clientX, tipY: clientY, triggerSource, boxW, boxH };

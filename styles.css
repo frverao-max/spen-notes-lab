@@ -318,7 +318,10 @@ body {
   position: fixed;
   z-index: 80;
   width: 278px;
-  padding: 11px;
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
+  touch-action: pan-y;
+  padding: 10px 11px;
   background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);

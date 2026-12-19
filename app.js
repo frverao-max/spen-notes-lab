@@ -4,22 +4,22 @@
  * + Sin "Tachar para borrar" + Copia HD Auto-Encuadre para IA
  */
 
-import { StylusPhysicsEngine } from "./mecanicas/01-spen-fisica/spen-physics-engine.mjs?v=6";
-import { InfiniteVectorCanvas } from "./mecanicas/02-hoja-infinita/infinite-canvas.mjs?v=6";
-import { SEMANTIC_COLORS, getPenProfile } from "./mecanicas/03-motor-lapices/pen-engine.mjs?v=6";
+import { StylusPhysicsEngine } from "./mecanicas/01-spen-fisica/spen-physics-engine.mjs?v=7";
+import { InfiniteVectorCanvas } from "./mecanicas/02-hoja-infinita/infinite-canvas.mjs?v=7";
+import { SEMANTIC_COLORS, getPenProfile } from "./mecanicas/03-motor-lapices/pen-engine.mjs?v=7";
 import {
   HandSafeQuickPopup,
   bindDropdownPanelEvents,
   buildDropdownPanelHtml,
   renderEraserIllustrationSvg,
   renderPenIllustrationSvg,
-} from "./mecanicas/04-popup-rapido-spen/hand-safe-popup.mjs?v=6";
+} from "./mecanicas/04-popup-rapido-spen/hand-safe-popup.mjs?v=7";
 import {
   LabNotebookStore,
   analyzeInkForAI,
   copyDataUrlToClipboard,
   renderVectorCropToDataUrl,
-} from "./mecanicas/05-recorte-ia-export/ai-ink-bridge.mjs?v=6";
+} from "./mecanicas/05-recorte-ia-export/ai-ink-bridge.mjs?v=7";
 
 const RING_CIRC = 131.95;
 
@@ -150,6 +150,7 @@ class SPenNotesLabApp {
       holdToSnap: this.canvasEngine.holdToSnap,
       handedness: this.spenEngine.handedness,
       zoom: this.canvasEngine.camera.zoom,
+      atOrigin: this.canvasEngine.isNearOrigin(),
       canUndo: this.canvasEngine.undoStack.length > 0,
       canRedo: this.canvasEngine.redoStack.length > 0,
     };
@@ -198,7 +199,7 @@ class SPenNotesLabApp {
       <span class="top-dd-sep"></span>
       <button type="button" class="mini-icon-btn" data-top-act="undo" ${st.canUndo ? "" : "disabled"} title="Deshacer (2 dedos / Ctrl+Z)">↶</button>
       <button type="button" class="mini-icon-btn" data-top-act="redo" ${st.canRedo ? "" : "disabled"} title="Rehacer (3 dedos / Ctrl+Y)">↷</button>
-      <button type="button" class="mini-zoom-btn" data-top-act="zoom-reset" title="Zoom / encuadrar">${Math.round(st.zoom * 100)}%</button>
+      <button type="button" class="mini-zoom-btn ${st.atOrigin ? "" : "is-away"}" data-top-act="zoom-reset" title="Volver al inicio (arriba-izquierda) · 100%">${st.atOrigin ? "" : "↖ "}${Math.round(st.zoom * 100)}%</button>
       <button type="button" class="mini-ai-btn" data-top-act="copy-ai" title="Copiar hoja HD al portapapeles para la IA">📋 Copiar IA</button>
       <button type="button" class="mini-icon-btn ${st.toolMode === "crop" ? "is-active" : ""}" data-top-act="crop-ai" title="Recortar zona para IA">✂</button>
     `;
@@ -220,7 +221,7 @@ class SPenNotesLabApp {
         if (a === "undo") this.canvasEngine.undo();
         else if (a === "redo") this.canvasEngine.redo();
         else if (a === "zoom-reset") {
-          if (Math.abs(this.canvasEngine.camera.zoom - 1) < 0.05 && this.canvasEngine.strokes.length > 0) this.canvasEngine.fitContentToView();
+          if (this.canvasEngine.isNearOrigin() && this.canvasEngine.strokes.length > 0) this.canvasEngine.fitContentToView();
           else this.canvasEngine.resetView();
         } else if (a === "copy-ai") this.copyCaptureForAI(null, "Hoja HD");
         else if (a === "crop-ai") {

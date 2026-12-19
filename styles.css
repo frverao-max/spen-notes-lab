@@ -1425,6 +1425,12 @@ body {
   font-size: 11px;
 }
 
+.mini-zoom-btn.is-away {
+  background: var(--teal-soft);
+  color: var(--teal);
+  border-color: rgba(15, 118, 110, 0.28);
+}
+
 .mini-ai-btn {
   background: var(--teal-soft);
   color: var(--teal);

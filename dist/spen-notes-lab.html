@@ -1434,6 +1434,12 @@ body {
   font-size: 11px;
 }
 
+.mini-zoom-btn.is-away {
+  background: var(--teal-soft);
+  color: var(--teal);
+  border-color: rgba(15, 118, 110, 0.28);
+}
+
 .mini-ai-btn {
   background: var(--teal-soft);
   color: var(--teal);
@@ -4542,6 +4548,10 @@ class InfiniteVectorCanvas {
     this.onHoverDwell = onHoverDwell || null;
     this.isPopupOpen = isPopupOpen || (() => false);
 
+    // Hoja con límite fijo en Izquierda (x = 0) y Superior (y = 0) -> Infinita hacia Derecha (+X) y Abajo (+Y)
+    this.originPadX = 34;
+    this.originPadY = 74;
+    this._cameraInitialized = false;
     // Camera (world -> screen: sx = (wx - cam.x) * zoom + vw/2)
     this.camera = { x: 0, y: 0, zoom: 1.0 };
     this.minZoom = 0.18;
@@ -4651,8 +4661,40 @@ class InfiniteVectorCanvas {
       this._staticCanvas.width = targetW;
       this._staticCanvas.height = targetH;
     }
+    if (!this._cameraInitialized && this.viewW > 40 && this.viewH > 40) {
+      this.camera = this._getHomeCamera(1.0);
+      this._cameraInitialized = true;
+    } else {
+      this._clampCamera();
+    }
     this._staticDirty = true;
     this.requestRender();
+  }
+
+  _getHomeCamera(zoom = 1.0) {
+    const z = clamp(zoom, this.minZoom, this.maxZoom);
+    return {
+      x: (this.viewW * 0.5 - this.originPadX) / z,
+      y: (this.viewH * 0.5 - this.originPadY) / z,
+      zoom: z,
+    };
+  }
+
+  _clampCamera() {
+    if (!this.viewW || !this.viewH) return;
+    const minCamX = (this.viewW * 0.5 - this.originPadX) / this.camera.zoom;
+    const minCamY = (this.viewH * 0.5 - this.originPadY) / this.camera.zoom;
+    if (this.camera.x < minCamX) this.camera.x = minCamX;
+    if (this.camera.y < minCamY) this.camera.y = minCamY;
+  }
+
+  isNearOrigin() {
+    const home = this._getHomeCamera(1.0);
+    return (
+      Math.abs(this.camera.zoom - 1.0) < 0.05 &&
+      Math.abs(this.camera.x - home.x) < 16 &&
+      Math.abs(this.camera.y - home.y) < 16
+    );
   }
 
   screenToWorld(clientX, clientY) {
@@ -4709,13 +4751,15 @@ class InfiniteVectorCanvas {
     } else {
       this.camera.zoom = clamped;
     }
+    this._clampCamera();
     this._staticDirty = true;
     this._emitState();
     this.requestRender();
   }
 
   resetView() {
-    this.camera = { x: 0, y: 0, zoom: 1.0 };
+    this.camera = this._getHomeCamera(1.0);
+    this._cameraInitialized = true;
     this._staticDirty = true;
     this._emitState();
     this.requestRender();
@@ -4741,6 +4785,7 @@ class InfiniteVectorCanvas {
     this.camera.x = (minX + maxX) * 0.5;
     this.camera.y = (minY + maxY) * 0.5;
     this.camera.zoom = clamp(Math.min(zx, zy, 1.35), this.minZoom, this.maxZoom);
+    this._clampCamera();
     this._staticDirty = true;
     this._emitState();
     this.requestRender();
@@ -4820,12 +4865,14 @@ class InfiniteVectorCanvas {
    * so simulated strokes flow through the EXACT same physics & vector pipeline as hardware S-Pen!
    */
   beginStrokeAtWorld(wx, wy, { pressure = 0.55, tiltX = 28, tiltY = 24, toolOverride = null, shapeOverride = null, timeStamp = null } = {}) {
+    wx = Math.max(0, wx);
+    wy = Math.max(0, wy);
     const mode = toolOverride || this.toolMode;
     const prof = getPenProfile(this.penId);
     if (this.ruler.active && mode === "draw") {
       const snap = this.ruler.tryLockEdge(wx, wy, this.camera.zoom);
-      wx = snap.x;
-      wy = snap.y;
+      wx = Math.max(0, snap.x);
+      wy = Math.max(0, snap.y);
     } else {
       this.ruler.releaseEdgeLock();
     }
@@ -4865,10 +4912,12 @@ class InfiniteVectorCanvas {
 
   appendPointAtWorld(wx, wy, { pressure = 0.55, tiltX = 28, tiltY = 24, timeStamp = null } = {}) {
     if (!this.activeStroke) return;
+    wx = Math.max(0, wx);
+    wy = Math.max(0, wy);
     if (this.ruler.active && this.ruler.lockedEdge !== 0 && !this.activeStroke.shapeType) {
       const snap = this.ruler.projectLockedPoint(wx, wy);
-      wx = snap.x;
-      wy = snap.y;
+      wx = Math.max(0, snap.x);
+      wy = Math.max(0, snap.y);
     }
     const pts = this.activeStroke.points;
     const last = pts[pts.length - 1];
@@ -5092,6 +5141,7 @@ class InfiniteVectorCanvas {
       this.camera.zoom = nextZoom;
       this.camera.x = this._pinchStart.worldX - (sx - this.viewW * 0.5) / nextZoom;
       this.camera.y = this._pinchStart.worldY - (sy - this.viewH * 0.5) / nextZoom;
+      this._clampCamera();
       this._staticDirty = true;
       this._emitState();
       this.requestRender();
@@ -5377,6 +5427,10 @@ class InfiniteVectorCanvas {
       }
 
       // 6. Standard Drawing / Shape with OneEuroFilter2D & 4096-Level Samsung Pressure
+      // Si el toque cae fuera del límite izquierdo o superior (en el margen gris), no ensucia la hoja
+      const wProbe = this.screenToWorld(e.clientX, e.clientY);
+      if (wProbe.x < -2 || wProbe.y < -2) return;
+
       activeDrawPointerId = e.pointerId;
       if (e.pointerType !== "touch") {
         try { this.canvas.setPointerCapture(e.pointerId); } catch {}
@@ -5468,11 +5522,13 @@ class InfiniteVectorCanvas {
         }
       }
 
-      // Pan drag
+      // Pan drag (clamped to fixed left & top origin, infinite right & down)
       if (this._panStart && this._panStart.pointerId === e.pointerId) {
         this.camera.x = this._panStart.camX - (e.clientX - this._panStart.sx) / this.camera.zoom;
         this.camera.y = this._panStart.camY - (e.clientY - this._panStart.sy) / this.camera.zoom;
+        this._clampCamera();
         this._staticDirty = true;
+        this._emitState();
         this.requestRender();
         return;
       }
@@ -5533,8 +5589,8 @@ class InfiniteVectorCanvas {
           for (const s of this.strokes) {
             if (!this.selectedIds.has(s.id)) continue;
             for (const p of s.points) {
-              p.x += dx;
-              p.y += dy;
+              p.x = Math.max(0, p.x + dx);
+              p.y = Math.max(0, p.y + dy);
             }
             delete s._polyCache;
             delete s._splineCache;
@@ -5780,6 +5836,88 @@ class InfiniteVectorCanvas {
     });
   }
 
+  _getSheetOriginScreen() {
+    const zoom = this.camera.zoom;
+    return {
+      sx0: (0 - this.camera.x) * zoom + this.viewW * 0.5,
+      sy0: (0 - this.camera.y) * zoom + this.viewH * 0.5,
+    };
+  }
+
+  _drawSheetBoundaryFrame(ctx, paper, sx0, sy0, w, h) {
+    const leftVis = sx0 >= -2 && sx0 <= w + 2;
+    const topVis = sy0 >= -2 && sy0 <= h + 2;
+    if (!leftVis && !topVis) return;
+
+    const r = 10;
+    const borderCol = paper.dark ? "rgba(45, 212, 191, 0.45)" : "rgba(15, 118, 110, 0.38)";
+    const accentCol = paper.dark ? "#2dd4bf" : "#0f766e";
+    const labelCol = paper.dark ? "rgba(148, 163, 184, 0.78)" : "rgba(71, 85, 105, 0.78)";
+
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    // Borde continuo izquierda y superior de la hoja
+    ctx.strokeStyle = borderCol;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    if (leftVis && topVis) {
+      ctx.moveTo(sx0 + 0.5, h);
+      ctx.lineTo(sx0 + 0.5, sy0 + r);
+      ctx.quadraticCurveTo(sx0 + 0.5, sy0 + 0.5, sx0 + r, sy0 + 0.5);
+      ctx.lineTo(w, sy0 + 0.5);
+    } else if (leftVis) {
+      ctx.moveTo(sx0 + 0.5, Math.max(0, sy0));
+      ctx.lineTo(sx0 + 0.5, h);
+    } else if (topVis) {
+      ctx.moveTo(Math.max(0, sx0), sy0 + 0.5);
+      ctx.lineTo(w, sy0 + 0.5);
+    }
+    ctx.stroke();
+
+    // Escuadra acentuada justo en la esquina de inicio (0,0)
+    if (leftVis && topVis && sx0 > -20 && sy0 > -20) {
+      ctx.strokeStyle = accentCol;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(sx0 + 0.5, sy0 + 26);
+      ctx.lineTo(sx0 + 0.5, sy0 + r);
+      ctx.quadraticCurveTo(sx0 + 0.5, sy0 + 0.5, sx0 + r, sy0 + 0.5);
+      ctx.lineTo(sx0 + 26, sy0 + 0.5);
+      ctx.stroke();
+    }
+
+    // Etiquetas sutiles en el margen externo (nunca invaden la hoja blanca)
+    ctx.font = "600 10.5px 'Inter', system-ui, -apple-system, sans-serif";
+    ctx.fillStyle = labelCol;
+    if (topVis && sy0 >= 18) {
+      ctx.textAlign = "left";
+      ctx.textBaseline = "bottom";
+      if (leftVis) {
+        ctx.fillStyle = accentCol;
+        ctx.fillText("Inicio", Math.max(10, sx0 + 2), sy0 - 7);
+      } else {
+        ctx.fillText("↑ Límite superior", 14, sy0 - 7);
+      }
+      ctx.fillStyle = labelCol;
+      ctx.textAlign = "right";
+      ctx.fillText("→ ∞", w - 14, sy0 - 7);
+    }
+    if (leftVis && sx0 >= 22) {
+      ctx.fillStyle = labelCol;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const midX = sx0 * 0.5;
+      const anchorY = Math.min(h - 46, Math.max(sy0 + 44, 118));
+      ctx.font = "700 12px 'Inter', system-ui, sans-serif";
+      ctx.fillText("↓", midX, anchorY);
+      ctx.font = "600 13px 'Inter', system-ui, sans-serif";
+      ctx.fillText("∞", midX, anchorY + 15);
+    }
+    ctx.restore();
+  }
+
   _rebuildStaticLayer() {
     const sctx = this._staticCtx;
     const w = this.viewW;
@@ -5788,9 +5926,9 @@ class InfiniteVectorCanvas {
 
     sctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
 
-    // 1. Infinite world-locked paper background
-    const paper = PAPER_BACKGROUNDS.find((p) => p.id === this.paperId) || PAPER_BACKGROUNDS[1];
-    sctx.fillStyle = paper.bg;
+    // 1. Fondo de escritorio exterior (fuera del límite izquierdo x < 0 o superior y < 0)
+    const paper = PAPER_BACKGROUNDS.find((p) => p.id === this.paperId) || PAPER_BACKGROUNDS[0];
+    sctx.fillStyle = paper.dark ? "#090c12" : "#ebeff5";
     sctx.fillRect(0, 0, w, h);
 
     // Compute visible world rectangle for spatial culling
@@ -5801,27 +5939,69 @@ class InfiniteVectorCanvas {
     const viewMinY = this.camera.y - halfH;
     const viewMaxY = this.camera.y + halfH;
 
-    sctx.save();
-    sctx.translate(w * 0.5, h * 0.5);
-    sctx.scale(zoom, zoom);
-    sctx.translate(-this.camera.x, -this.camera.y);
+    const { sx0, sy0 } = this._getSheetOriginScreen();
+    const r = 10;
 
-    this._drawInfinitePaperPattern(sctx, paper, viewMinX, viewMaxX, viewMinY, viewMaxY, zoom);
-
-    // 2. Render only visible committed vector strokes (using cached Path2D geometry!)
-    let drawn = 0;
-    for (let i = 0; i < this.strokes.length; i++) {
-      const s = this.strokes[i];
-      const b = s.bounds || (s.bounds = computeStrokeBounds(s));
-      if (b.maxX < viewMinX || b.minX > viewMaxX || b.maxY < viewMinY || b.minY > viewMaxY) {
-        continue;
+    // 2. Superficie de la hoja (solo x >= 0, y >= 0, infinita a derecha y abajo)
+    if (sx0 < w && sy0 < h) {
+      sctx.save();
+      sctx.beginPath();
+      const leftEdge = sx0;
+      const topEdge = sy0;
+      if (leftEdge > -20 && topEdge > -20) {
+        sctx.moveTo(leftEdge, h + 24);
+        sctx.lineTo(leftEdge, topEdge + r);
+        sctx.quadraticCurveTo(leftEdge, topEdge, leftEdge + r, topEdge);
+        sctx.lineTo(w + 24, topEdge);
+        sctx.lineTo(w + 24, h + 24);
+        sctx.closePath();
+      } else {
+        const rx = Math.max(0, leftEdge);
+        const ry = Math.max(0, topEdge);
+        sctx.rect(rx, ry, w - rx + 24, h - ry + 24);
       }
-      renderVectorStroke(sctx, s, { selected: this.selectedIds.has(s.id), isLive: false });
-      drawn++;
-    }
-    this.visibleStrokeCount = drawn;
 
-    sctx.restore();
+      // Sombra suave para distinguir claramente el borde de la hoja sobre el escritorio
+      sctx.save();
+      sctx.shadowColor = paper.dark ? "rgba(0, 0, 0, 0.45)" : "rgba(15, 23, 42, 0.09)";
+      sctx.shadowBlur = 16;
+      sctx.shadowOffsetX = -2;
+      sctx.shadowOffsetY = -2;
+      sctx.fillStyle = paper.bg;
+      sctx.fill();
+      sctx.restore();
+
+      // Recorte estricto: plantilla y trazos viven solo dentro de la hoja (x >= 0, y >= 0)
+      sctx.clip();
+
+      sctx.save();
+      sctx.translate(w * 0.5, h * 0.5);
+      sctx.scale(zoom, zoom);
+      sctx.translate(-this.camera.x, -this.camera.y);
+
+      const sheetMinX = Math.max(0, viewMinX);
+      const sheetMinY = Math.max(0, viewMinY);
+      this._drawInfinitePaperPattern(sctx, paper, sheetMinX, viewMaxX, sheetMinY, viewMaxY, zoom);
+
+      // 3. Render only visible committed vector strokes (using cached Path2D geometry!)
+      let drawn = 0;
+      for (let i = 0; i < this.strokes.length; i++) {
+        const s = this.strokes[i];
+        const b = s.bounds || (s.bounds = computeStrokeBounds(s));
+        if (b.maxX < viewMinX || b.minX > viewMaxX || b.maxY < viewMinY || b.minY > viewMaxY) {
+          continue;
+        }
+        renderVectorStroke(sctx, s, { selected: this.selectedIds.has(s.id), isLive: false });
+        drawn++;
+      }
+      this.visibleStrokeCount = drawn;
+      sctx.restore();
+      sctx.restore();
+    }
+
+    // 4. Borde nítido izquierdo/superior + guías de orientación (Inicio, → ∞, ↓ ∞)
+    this._drawSheetBoundaryFrame(sctx, paper, sx0, sy0, w, h);
+
     this._staticDirty = false;
   }
 
@@ -5838,9 +6018,15 @@ class InfiniteVectorCanvas {
     const w = this.viewW;
     const h = this.viewH;
     const zoom = this.camera.zoom;
+    const { sx0, sy0 } = this._getSheetOriginScreen();
 
     sctx.save();
     sctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    sctx.beginPath();
+    const rx = Math.max(0, sx0);
+    const ry = Math.max(0, sy0);
+    sctx.rect(rx, ry, Math.max(0, w - rx), Math.max(0, h - ry));
+    sctx.clip();
     sctx.translate(w * 0.5, h * 0.5);
     sctx.scale(zoom, zoom);
     sctx.translate(-this.camera.x, -this.camera.y);
@@ -5872,8 +6058,14 @@ class InfiniteVectorCanvas {
     ctx.drawImage(this._staticCanvas, 0, 0);
 
     // 2. Enter DPR + World Coordinate Space ONLY for live active stroke & transient overlays
+    const { sx0, sy0 } = this._getSheetOriginScreen();
     ctx.save();
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.beginPath();
+    const rx = Math.max(0, sx0);
+    const ry = Math.max(0, sy0);
+    ctx.rect(rx, ry, Math.max(0, w - rx), Math.max(0, h - ry));
+    ctx.clip();
     ctx.translate(w * 0.5, h * 0.5);
     ctx.scale(zoom, zoom);
     ctx.translate(-this.camera.x, -this.camera.y);
@@ -8025,6 +8217,7 @@ class SPenNotesLabApp {
       holdToSnap: this.canvasEngine.holdToSnap,
       handedness: this.spenEngine.handedness,
       zoom: this.canvasEngine.camera.zoom,
+      atOrigin: this.canvasEngine.isNearOrigin(),
       canUndo: this.canvasEngine.undoStack.length > 0,
       canRedo: this.canvasEngine.redoStack.length > 0,
     };
@@ -8073,7 +8266,7 @@ class SPenNotesLabApp {
       <span class="top-dd-sep"></span>
       <button type="button" class="mini-icon-btn" data-top-act="undo" ${st.canUndo ? "" : "disabled"} title="Deshacer (2 dedos / Ctrl+Z)">↶</button>
       <button type="button" class="mini-icon-btn" data-top-act="redo" ${st.canRedo ? "" : "disabled"} title="Rehacer (3 dedos / Ctrl+Y)">↷</button>
-      <button type="button" class="mini-zoom-btn" data-top-act="zoom-reset" title="Zoom / encuadrar">${Math.round(st.zoom * 100)}%</button>
+      <button type="button" class="mini-zoom-btn ${st.atOrigin ? "" : "is-away"}" data-top-act="zoom-reset" title="Volver al inicio (arriba-izquierda) · 100%">${st.atOrigin ? "" : "↖ "}${Math.round(st.zoom * 100)}%</button>
       <button type="button" class="mini-ai-btn" data-top-act="copy-ai" title="Copiar hoja HD al portapapeles para la IA">📋 Copiar IA</button>
       <button type="button" class="mini-icon-btn ${st.toolMode === "crop" ? "is-active" : ""}" data-top-act="crop-ai" title="Recortar zona para IA">✂</button>
     `;
@@ -8095,7 +8288,7 @@ class SPenNotesLabApp {
         if (a === "undo") this.canvasEngine.undo();
         else if (a === "redo") this.canvasEngine.redo();
         else if (a === "zoom-reset") {
-          if (Math.abs(this.canvasEngine.camera.zoom - 1) < 0.05 && this.canvasEngine.strokes.length > 0) this.canvasEngine.fitContentToView();
+          if (this.canvasEngine.isNearOrigin() && this.canvasEngine.strokes.length > 0) this.canvasEngine.fitContentToView();
           else this.canvasEngine.resetView();
         } else if (a === "copy-ai") this.copyCaptureForAI(null, "Hoja HD");
         else if (a === "crop-ai") {

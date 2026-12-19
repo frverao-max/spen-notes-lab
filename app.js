@@ -53,7 +53,6 @@ class SPenNotesLabApp {
     });
     this.canvasEngine.hoverPopupEnabled = true;
     this.canvasEngine.hoverDwellMs = 2000;
-    this.canvasEngine.setPaper("paper-blank");
 
     this.canvasEngine.onCropFinished = async (worldRect) => {
       await this.copyCaptureForAI(worldRect, "Recorte libre");
@@ -123,6 +122,7 @@ class SPenNotesLabApp {
     });
 
     this._bindDomControls();
+    this.canvasEngine.setPaper("paper-blank");
     this.selectPenById("fountain", "#14181f", 2.6);
     window.__SPEN_LAB__ = this;
   }
@@ -262,6 +262,7 @@ class SPenNotesLabApp {
   }
 
   syncPopupState() {
+    if (!this.quickPopup) return;
     const prof = getPenProfile(this.canvasEngine.penId);
     this.quickPopup.syncState({
       penId: this.canvasEngine.penId,

@@ -14,7 +14,7 @@ import {
   copyDataUrlToClipboard,
   copyTextToClipboard,
   triggerDownload,
-} from "../05-recorte-ia-export/ai-ink-bridge.mjs?v=12";
+} from "../05-recorte-ia-export/ai-ink-bridge.mjs?v=13";
 
 const SEMANTIC_TAGS = [
   { id: "good", label: "Bueno", emoji: "🟢", color: "#16a34a" },

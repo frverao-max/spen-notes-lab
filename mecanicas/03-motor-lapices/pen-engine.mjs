@@ -27,6 +27,8 @@ export const SEMANTIC_COLORS = [
   { id: "ink-white", hex: "#f8fafc", name: "Tiza Blanca", role: "pizarra_claro", shortRole: "Blanco" },
 ];
 
+export const CORE_PEN_IDS = ["graphite-mid", "fineliner", "brush-ink", "highlighter"];
+
 export const PEN_CATALOG = [
   {
     id: "graphite-fine",
@@ -35,46 +37,46 @@ export const PEN_CATALOG = [
     shortLabel: "2H Fino",
     badge: "0.45",
     category: "Grafito",
-    baseSize: 0.5,
+    baseSize: 0.4,
     minSize: 0.2,
     maxSize: 5,
-    opacity: 0.96,
-    pressureInfluence: 0.55,
+    opacity: 0.98,
+    pressureInfluence: 0.62,
     pressureToOpacity: 0.62,
     minWidthRatio: 0.45,
-    maxWidthRatio: 1.32,
+    maxWidthRatio: 1.35,
     velocityThinning: 0.12,
     tiltSpread: 0.85,
-    grain: 0.52,
-    taperStart: 0.82,
-    taperEnd: 0.94,
-    smoothing: 0.63,
+    grain: 0.54,
+    taperStart: 0.85,
+    taperEnd: 0.98,
+    smoothing: 0.6,
     defaultColor: "#3d4450",
     description: "Mina dura 2H ultra precisa (0.2–5 px) con punta afilada y fluidez natural.",
   },
   {
     id: "graphite-mid",
     family: "graphite",
-    label: "Grafito Medio HB",
-    shortLabel: "HB Medio",
-    badge: "0.9",
+    label: "Lápiz Mina HB",
+    shortLabel: "Mina",
+    badge: "HB",
     category: "Grafito",
-    baseSize: 0.8,
+    baseSize: 0.6,
     minSize: 0.2,
-    maxSize: 8,
-    opacity: 0.94,
-    pressureInfluence: 0.7,
+    maxSize: 6,
+    opacity: 1.0,
+    pressureInfluence: 0.78,
     pressureToOpacity: 0.72,
-    minWidthRatio: 0.4,
-    maxWidthRatio: 1.48,
+    minWidthRatio: 0.36,
+    maxWidthRatio: 1.54,
     velocityThinning: 0.12,
     tiltSpread: 1.8,
     grain: 0.62,
-    taperStart: 0.55,
-    taperEnd: 0.72,
-    smoothing: 0.58,
+    taperStart: 0.85,
+    taperEnd: 1.0,
+    smoothing: 0.6,
     defaultColor: "#333942",
-    description: "Mina intermedia HB/2B estilo Samsung Notes: presión y sombreado al inclinar.",
+    description: "Tu receta calibrada de Lápiz Mina HB (0.6 px · Fluidez 60% · Presión 78% · Punta 100% · Mina 62%).",
   },
   {
     id: "graphite-thick",
@@ -83,10 +85,10 @@ export const PEN_CATALOG = [
     shortLabel: "6B Grueso",
     badge: "2.6",
     category: "Grafito",
-    baseSize: 2.2,
+    baseSize: 2.0,
     minSize: 0.4,
     maxSize: 16,
-    opacity: 0.9,
+    opacity: 0.92,
     pressureInfluence: 0.88,
     pressureToOpacity: 0.82,
     minWidthRatio: 0.36,
@@ -94,35 +96,35 @@ export const PEN_CATALOG = [
     velocityThinning: 0.08,
     tiltSpread: 3.0,
     grain: 0.76,
-    taperStart: 0.25,
-    taperEnd: 0.4,
-    smoothing: 0.52,
+    taperStart: 0.35,
+    taperEnd: 0.55,
+    smoothing: 0.56,
     defaultColor: "#262b33",
     description: "Mina blanda 6B: sombreado y degradado expresivo por inclinación.",
   },
   {
     id: "fineliner",
     family: "fineliner",
-    label: "Tinta Fina 0.4",
-    shortLabel: "Tinta 0.4",
+    label: "Lápiz Punta Fina",
+    shortLabel: "Punta Fina",
     badge: "0.4",
     category: "Lápiz / Tinta",
-    baseSize: 0.5,
+    baseSize: 0.4,
     minSize: 0.2,
-    maxSize: 6,
+    maxSize: 5,
     opacity: 1.0,
-    pressureInfluence: 0.32,
-    pressureToOpacity: 0.12,
-    minWidthRatio: 0.72,
-    maxWidthRatio: 1.24,
-    velocityThinning: 0.08,
+    pressureInfluence: 0.42,
+    pressureToOpacity: 0.1,
+    minWidthRatio: 0.64,
+    maxWidthRatio: 1.32,
+    velocityThinning: 0.1,
     tiltSpread: 0,
     grain: 0,
-    taperStart: 0.76,
-    taperEnd: 0.9,
-    smoothing: 0.62,
+    taperStart: 0.85,
+    taperEnd: 1.0,
+    smoothing: 0.6,
     defaultColor: "#14181f",
-    description: "Tinta líquida ultra fina (0.2–6 px) con punta afilada y trazo limpio.",
+    description: "Tinta líquida punta fina calibrada (0.4 px · Fluidez 60% · Punta afilada 100% · 0% grano).",
   },
   {
     id: "ballpoint",
@@ -131,7 +133,7 @@ export const PEN_CATALOG = [
     shortLabel: "Bolígrafo",
     badge: "0.7",
     category: "Lápiz / Tinta",
-    baseSize: 0.9,
+    baseSize: 0.8,
     minSize: 0.2,
     maxSize: 8,
     opacity: 0.98,
@@ -142,8 +144,8 @@ export const PEN_CATALOG = [
     velocityThinning: 0.16,
     tiltSpread: 0,
     grain: 0.04,
-    taperStart: 0.42,
-    taperEnd: 0.55,
+    taperStart: 0.5,
+    taperEnd: 0.68,
     smoothing: 0.6,
     defaultColor: "#155e8a",
     description: "Bolígrafo fluido calibrado: grosor limpio y respuesta natural a la presión.",
@@ -155,20 +157,20 @@ export const PEN_CATALOG = [
     shortLabel: "Pluma",
     badge: "F",
     category: "Tintas",
-    baseSize: 0.9,
+    baseSize: 0.8,
     minSize: 0.2,
     maxSize: 10,
     opacity: 1.0,
-    pressureInfluence: 0.62,
+    pressureInfluence: 0.68,
     pressureToOpacity: 0.12,
     minWidthRatio: 0.34,
-    maxWidthRatio: 1.52,
-    velocityThinning: 0.24,
+    maxWidthRatio: 1.54,
+    velocityThinning: 0.22,
     tiltSpread: 0.18,
     grain: 0,
-    taperStart: 0.78,
-    taperEnd: 0.92,
-    smoothing: 0.63,
+    taperStart: 0.82,
+    taperEnd: 0.96,
+    smoothing: 0.62,
     defaultColor: "#14181f",
     description: "Pluma fuente ultra fluida con punta afilada y modulación fina por presión.",
   },
@@ -179,9 +181,9 @@ export const PEN_CATALOG = [
     shortLabel: "Caligrafía",
     badge: "C",
     category: "Tintas",
-    baseSize: 2.6,
+    baseSize: 2.2,
     minSize: 0.6,
-    maxSize: 18,
+    maxSize: 16,
     opacity: 0.96,
     pressureInfluence: 0.64,
     pressureToOpacity: 0.12,
@@ -201,40 +203,40 @@ export const PEN_CATALOG = [
   {
     id: "brush-ink",
     family: "brush",
-    label: "Pincel Tinta",
+    label: "Pincel Fluido",
     shortLabel: "Pincel",
     badge: "B",
     category: "Tintas",
-    baseSize: 3.2,
-    minSize: 0.8,
-    maxSize: 22,
-    opacity: 0.95,
-    pressureInfluence: 0.95,
-    pressureToOpacity: 0.38,
-    minWidthRatio: 0.2,
+    baseSize: 1.4,
+    minSize: 0.3,
+    maxSize: 14,
+    opacity: 0.98,
+    pressureInfluence: 0.9,
+    pressureToOpacity: 0.28,
+    minWidthRatio: 0.22,
     maxWidthRatio: 2.05,
-    velocityThinning: 0.36,
-    tiltSpread: 0.85,
-    grain: 0.14,
-    taperStart: 0.65,
-    taperEnd: 0.8,
+    velocityThinning: 0.3,
+    tiltSpread: 0.65,
+    grain: 0.08,
+    taperStart: 0.82,
+    taperEnd: 0.96,
     smoothing: 0.64,
     defaultColor: "#14181f",
-    description: "Pincel expresivo de tinta con amplio contraste fino-grueso y fluidez sedosa.",
+    description: "Pincel expresivo calibrado para escritura fina-gruesa sedosa (1.4 px · Fluidez 64% · Punta 96%).",
   },
   {
     id: "highlighter",
     family: "highlighter",
     label: "Destacador",
-    shortLabel: "Destacar",
+    shortLabel: "Destacador",
     badge: "H",
     category: "Marcado",
-    baseSize: 13,
-    minSize: 5,
-    maxSize: 36,
-    opacity: 0.42,
+    baseSize: 11,
+    minSize: 4,
+    maxSize: 32,
+    opacity: 0.4,
     pressureInfluence: 0.08,
-    pressureToOpacity: 0.1,
+    pressureToOpacity: 0.08,
     minWidthRatio: 0.92,
     maxWidthRatio: 1.08,
     velocityThinning: 0,
@@ -245,19 +247,19 @@ export const PEN_CATALOG = [
     taperEnd: 0,
     smoothing: 0.68,
     defaultColor: "#fde047",
-    description: "Resaltador con mezcla multiply: destaca sin tapar jamás la tinta negra debajo.",
+    description: "Resaltador con mezcla multiply: destaca sin tapar jamás tu letra fina debajo.",
   },
 ];
 
 export const DEFAULT_FAVORITE_PRESETS = [
-  { id: "fav-1", name: "Mina 2H 0.4", penId: "graphite-fine", color: "#0f766e", size: 0.4, pressureInfluence: 0.55, smoothing: 0.63, taper: 0.96, opacity: 1.0, grain: 0.52, velocityThinning: 0.12 },
-  { id: "fav-2", name: "Tinta 0.4", penId: "fineliner", color: "#c82829", size: 0.4, pressureInfluence: 0.35, smoothing: 0.63, taper: 0.94, opacity: 1.0, grain: 0, velocityThinning: 0.1 },
-  { id: "fav-3", name: "Pluma 0.7", penId: "fountain", color: "#14181f", size: 0.7, pressureInfluence: 0.6, smoothing: 0.63, taper: 0.94, opacity: 1.0, grain: 0, velocityThinning: 0.2 },
-  { id: "fav-4", name: "Boli 0.9", penId: "ballpoint", color: "#155e8a", size: 0.9, pressureInfluence: 0.45, smoothing: 0.6, taper: 0.55, opacity: 0.98, grain: 0.04, velocityThinning: 0.16 },
+  { id: "fav-1", name: "Mina 0.6", penId: "graphite-mid", color: "#333942", size: 0.6, pressureInfluence: 0.78, smoothing: 0.6, taper: 1.0, opacity: 1.0, grain: 0.62, velocityThinning: 0.12 },
+  { id: "fav-2", name: "Punta Fina 0.4", penId: "fineliner", color: "#14181f", size: 0.4, pressureInfluence: 0.42, smoothing: 0.6, taper: 1.0, opacity: 1.0, grain: 0, velocityThinning: 0.1 },
+  { id: "fav-3", name: "Pincel 1.4", penId: "brush-ink", color: "#155e8a", size: 1.4, pressureInfluence: 0.9, smoothing: 0.64, taper: 0.96, opacity: 0.98, grain: 0.08, velocityThinning: 0.3 },
+  { id: "fav-4", name: "Destacador", penId: "highlighter", color: "#fde047", size: 11, pressureInfluence: 0.08, smoothing: 0.68, taper: 0, opacity: 0.4, grain: 0, velocityThinning: 0 },
 ];
 
 export function getPenProfile(penId) {
-  return PEN_CATALOG.find((p) => p.id === penId) || PEN_CATALOG[3];
+  return PEN_CATALOG.find((p) => p.id === penId) || PEN_CATALOG[1];
 }
 
 export function getSemanticRoleForColor(hex) {
@@ -331,9 +333,50 @@ function getGraphitePattern(ctx, color, grainAmount = 0.65) {
  */
 export function smoothWorldPoints(points, strength = 0.5) {
   if (!points || points.length < 3 || strength <= 0.02) return points;
+
+  // Densificación adaptativa suave en tramos largos/curvos para eliminar esquinas poligonales en letras (c, e, o) con zoom 300%
+  const dense = [points[0]];
+  for (let i = 0; i < points.length - 1; i++) {
+    const p0 = points[Math.max(0, i - 1)];
+    const p1 = points[i];
+    const p2 = points[i + 1];
+    const p3 = points[Math.min(points.length - 1, i + 2)];
+    const d = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+    if (d > 3.2) {
+      const steps = Math.min(4, Math.ceil(d / 2.6));
+      for (let s = 1; s < steps; s++) {
+        const t = s / steps;
+        const t2 = t * t;
+        const t3 = t2 * t;
+        const x =
+          0.5 *
+          (2 * p1.x +
+            (-p0.x + p2.x) * t +
+            (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 +
+            (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3);
+        const y =
+          0.5 *
+          (2 * p1.y +
+            (-p0.y + p2.y) * t +
+            (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 +
+            (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3);
+        dense.push({
+          ...p1,
+          x,
+          y,
+          p: p1.p + (p2.p - p1.p) * t,
+          tx: (p1.tx || 0) + ((p2.tx || 0) - (p1.tx || 0)) * t,
+          ty: (p1.ty || 0) + ((p2.ty || 0) - (p1.ty || 0)) * t,
+          t: (p1.t || 0) + ((p2.t || 0) - (p1.t || 0)) * t,
+        });
+      }
+    }
+    dense.push(p2);
+  }
+
   const passes = strength > 0.65 ? 3 : strength > 0.35 ? 2 : 1;
   const w = clamp(strength * 0.28, 0.05, 0.22);
-  let cur = points;
+  let cur = dense;
   for (let pass = 0; pass < passes; pass++) {
     const out = [cur[0]];
     for (let i = 1; i < cur.length - 1; i++) {

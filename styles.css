@@ -1968,6 +1968,26 @@ body {
   padding-top: 4px;
 }
 
+.qp2-pen-tray.is-core-4 {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  padding: 6px 6px 2px;
+}
+
+.qp2-pen-tray.is-core-4 .qp2-pen-item {
+  padding: 6px 4px;
+}
+
+.qp2-pen-tray.is-core-4 .qp2-pen-item span {
+  font-size: 11px;
+}
+
+.qp2-mini-pill.is-all-open {
+  border-color: var(--teal);
+  color: var(--teal);
+  background: var(--teal-soft);
+}
+
 .qp2-pen-item {
   display: flex;
   flex-direction: column;

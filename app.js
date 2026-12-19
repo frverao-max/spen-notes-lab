@@ -4,9 +4,9 @@
  * + Sin "Tachar para borrar" + Copia HD Auto-Encuadre para IA
  */
 
-import { StylusPhysicsEngine } from "./mecanicas/01-spen-fisica/spen-physics-engine.mjs?v=12";
-import { InfiniteVectorCanvas } from "./mecanicas/02-hoja-infinita/infinite-canvas.mjs?v=12";
-import { DEFAULT_FAVORITE_PRESETS, SEMANTIC_COLORS, getPenProfile } from "./mecanicas/03-motor-lapices/pen-engine.mjs?v=12";
+import { StylusPhysicsEngine } from "./mecanicas/01-spen-fisica/spen-physics-engine.mjs?v=13";
+import { InfiniteVectorCanvas } from "./mecanicas/02-hoja-infinita/infinite-canvas.mjs?v=13";
+import { DEFAULT_FAVORITE_PRESETS, SEMANTIC_COLORS, getPenProfile } from "./mecanicas/03-motor-lapices/pen-engine.mjs?v=13";
 import {
   HandSafeQuickPopup,
   bindDropdownPanelEvents,
@@ -15,15 +15,15 @@ import {
   renderEraserIllustrationSvg,
   renderPenIllustrationSvg,
   syncLiveSliderReadouts,
-} from "./mecanicas/04-popup-rapido-spen/hand-safe-popup.mjs?v=12";
+} from "./mecanicas/04-popup-rapido-spen/hand-safe-popup.mjs?v=13";
 import {
   LabNotebookStore,
   analyzeInkForAI,
   copyDataUrlToClipboard,
   renderVectorCropToDataUrl,
-} from "./mecanicas/05-recorte-ia-export/ai-ink-bridge.mjs?v=12";
-import { SPenWritingSimulator } from "./mecanicas/06-simulador-spen/spen-writing-simulator.mjs?v=12";
-import { CaptureAnnotateStudio } from "./mecanicas/11-captura-anotacion-ia/capture-studio.mjs?v=12";
+} from "./mecanicas/05-recorte-ia-export/ai-ink-bridge.mjs?v=13";
+import { SPenWritingSimulator } from "./mecanicas/06-simulador-spen/spen-writing-simulator.mjs?v=13";
+import { CaptureAnnotateStudio } from "./mecanicas/11-captura-anotacion-ia/capture-studio.mjs?v=13";
 
 const RING_CIRC = 131.95;
 const LS_PROFILES_KEY = "spen_lab_pen_profiles_v2";
@@ -68,9 +68,29 @@ class SPenNotesLabApp {
       popupTriggerMode: "triple-tap",
       tripleTapPreset: "balanced",
       popupLayoutMode: "express",
+      showAllPens: false,
       handedness: "right",
-      lastPenId: "fountain",
+      lastPenId: "graphite-mid",
     });
+
+    // Migración suave v13: conserva tus favoritos propios guardados (fav_*) y actualiza los 4 base calibrados (Mina 0.6, Punta Fina 0.4, Pincel 1.4, Destacador)
+    if (!this.sheetPrefs.v13Calibrated) {
+      const customUserFavs = this.favorites.filter((f) => String(f.id || "").startsWith("fav_"));
+      const freshDefaults = DEFAULT_FAVORITE_PRESETS.map((f) => ({ ...f }));
+      this.favorites = [...customUserFavs, ...freshDefaults].slice(0, 8);
+      // Si brush-ink o fineliner tenían los valores antiguos sin personalizar, refrescar con la calibración fina v13
+      if (this.penProfiles["brush-ink"] && this.penProfiles["brush-ink"].size >= 3.0) {
+        delete this.penProfiles["brush-ink"];
+      }
+      if (this.penProfiles["highlighter"] && this.penProfiles["highlighter"].size === 13) {
+        delete this.penProfiles["highlighter"];
+      }
+      this.sheetPrefs.showAllPens = false;
+      this.sheetPrefs.v13Calibrated = true;
+      safeWriteJson(LS_FAVS_KEY, this.favorites);
+      safeWriteJson(LS_PROFILES_KEY, this.penProfiles);
+      safeWriteJson(LS_SHEET_KEY, this.sheetPrefs);
+    }
 
     // 1. Physics Engine (4096-Level Samsung EMR + Zero-Lag OneEuroFilter)
     this.spenEngine = new StylusPhysicsEngine({
@@ -170,7 +190,11 @@ class SPenNotesLabApp {
       },
       onAction: async (act, val) => {
         if (act === "undo") this.canvasEngine.undo();
-        else if (act === "save-fav") this.saveCurrentPenAsFavorite();
+        else if (act === "toggle-all-pens") {
+          this.sheetPrefs.showAllPens = !this.sheetPrefs.showAllPens;
+          safeWriteJson(LS_SHEET_KEY, this.sheetPrefs);
+          this.syncMenusState();
+        } else if (act === "save-fav") this.saveCurrentPenAsFavorite();
         else if (act === "reset-pen") this.resetCurrentPenToDefault();
         else if (act === "zoom-in") this.canvasEngine.setZoom(this.canvasEngine.camera.zoom * 1.25);
         else if (act === "zoom-out") this.canvasEngine.setZoom(this.canvasEngine.camera.zoom / 1.25);
@@ -253,7 +277,7 @@ class SPenNotesLabApp {
       paperOpacity: this.sheetPrefs.paperOpacity || 1.0,
       showMarginLine: Boolean(this.sheetPrefs.showMarginLine),
     });
-    this.selectPenById(this.sheetPrefs.lastPenId || "fountain");
+    this.selectPenById(this.sheetPrefs.lastPenId || "graphite-mid");
     this.renderTopDropdownBar();
     window.__SPEN_LAB__ = this;
   }
@@ -363,6 +387,7 @@ class SPenNotesLabApp {
       popupTriggerMode: this.canvasEngine.popupTriggerMode,
       tripleTapPreset: this.canvasEngine.tripleTapPreset || "balanced",
       popupLayoutMode: this.sheetPrefs.popupLayoutMode || "express",
+      showAllPens: Boolean(this.sheetPrefs.showAllPens),
       tapDebugEnabled: this.tapDebugEnabled,
       holdToSnap: this.canvasEngine.holdToSnap,
       handedness: this.spenEngine.handedness,
@@ -602,7 +627,7 @@ class SPenNotesLabApp {
     hud.hidden = false;
     hud.innerHTML = `
       <div class="sim-3tap-head">
-        <strong>🔬 Diagnóstico 3x (v12 · ${this.canvasEngine.toolMode})</strong>
+        <strong>🔬 Diagnóstico 3x (v13 · ${this.canvasEngine.toolMode})</strong>
         <div class="qp2-head-actions">
           <button type="button" class="qp2-mini-pill is-save" id="btn-copy-tap-log">📋 Copiar log</button>
           <button type="button" class="mini-icon-btn" id="btn-close-tap-hud">✕</button>
@@ -612,7 +637,7 @@ class SPenNotesLabApp {
         ${this.tapDebugLog.length === 0 ? "<span>Toca 3 veces la pantalla en Goma o Formas para ver cada evento en vivo...</span>" : this.tapDebugLog.map((l) => `<div>${l}</div>`).join("")}
       </div>`;
     hud.querySelector("#btn-copy-tap-log")?.addEventListener("click", async () => {
-      const txt = `S-Pen Lab v12 | tool=${this.canvasEngine.toolMode} | preset=${this.canvasEngine.tripleTapPreset}\n` + this.tapDebugLog.join("\n");
+      const txt = `S-Pen Lab v13 | tool=${this.canvasEngine.toolMode} | preset=${this.canvasEngine.tripleTapPreset}\n` + this.tapDebugLog.join("\n");
       try {
         await navigator.clipboard.writeText(txt);
         this.showToast("📋 Log de toques copiado — pégalo en el chat");

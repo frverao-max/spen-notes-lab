@@ -7,18 +7,18 @@
  * - Modo Hover 2s opcional desde Hoja ▾
  */
 
-import { PEN_CATALOG, SEMANTIC_COLORS, getPenProfile } from "../03-motor-lapices/pen-engine.mjs?v=12";
+import { CORE_PEN_IDS, PEN_CATALOG, SEMANTIC_COLORS, getPenProfile } from "../03-motor-lapices/pen-engine.mjs?v=13";
 
 const VISUAL_META = {
   "graphite-fine": { kind: "pencil", body: "#d6b27c", tip: "#8b929e", tag: "2H" },
-  "graphite-mid": { kind: "pencil", body: "#c49a62", tip: "#4b5563", tag: "HB" },
+  "graphite-mid": { kind: "pencil", body: "#c49a62", tip: "#4b5563", tag: "Mina" },
   "graphite-thick": { kind: "pencil-wide", body: "#4b5563", tip: "#1f2937", tag: "6B" },
-  fineliner: { kind: "fineliner", body: "#334155", tip: null, tag: "0.4" },
+  fineliner: { kind: "fineliner", body: "#334155", tip: null, tag: "P. Fina" },
   ballpoint: { kind: "ballpoint", body: "#1e3a5f", tip: null, tag: "Boli" },
   fountain: { kind: "fountain", body: "#1e293b", tip: null, tag: "Pluma" },
   calligraphy: { kind: "chisel", body: "#374151", tip: null, tag: "Bisel" },
   "brush-ink": { kind: "brush", body: "#27272a", tip: null, tag: "Pincel" },
-  highlighter: { kind: "highlighter", body: "#fde047", tip: "#facc15", tag: "Dest." },
+  highlighter: { kind: "highlighter", body: "#fde047", tip: "#facc15", tag: "Destac." },
 };
 
 export function renderPenIllustrationSvg(penId, inkColor = "#155e8a", height = 52) {
@@ -157,12 +157,18 @@ export function buildDropdownPanelHtml(tab, st) {
     const grainPct = Math.round((st.grain ?? activeProf.grain ?? 0) * 100);
     const opPct = Math.round((st.opacity ?? activeProf.opacity ?? 0.98) * 100);
     const favs = st.favorites || [];
+    const showAll = Boolean(st.showAllPens);
+    const visiblePens = showAll
+      ? PEN_CATALOG
+      : CORE_PEN_IDS.map((id) => PEN_CATALOG.find((p) => p.id === id)).filter(Boolean);
+    const svgH = showAll ? 42 : 48;
 
     return `
       <div class="qp2-dropdown qp2-dropdown-pens">
         <div class="qp2-dd-head">
-          <strong>${activeProf.label} <small class="qp2-head-sub">· recuerda tu ajuste</small></strong>
+          <strong>${activeProf.label}</strong>
           <div class="qp2-head-actions">
+            <button type="button" class="qp2-mini-pill ${showAll ? "is-all-open" : ""}" data-act="toggle-all-pens" title="${showAll ? "Volver a tus 4 lápices clave" : "Ver los otros 5 lápices adicionales"}">${showAll ? "Solo mis 4" : "Ver todos (9)"}</button>
             <button type="button" class="qp2-mini-pill is-save" data-act="save-fav" title="Guardar este lápiz personalizado en tus favoritos">💾 Guardar</button>
             <button type="button" class="qp2-mini-pill" data-act="reset-pen" title="Restaurar este lápiz a sus valores base">↺</button>
             <button type="button" class="qp2-mini-pill is-done" data-act="close-dd" title="Cerrar y escribir">✓ Listo</button>
@@ -185,14 +191,14 @@ export function buildDropdownPanelHtml(tab, st) {
             .join("")}
         </div>
 
-        <div class="qp2-pen-tray">
-          ${PEN_CATALOG.map((p) => {
+        <div class="qp2-pen-tray ${showAll ? "" : "is-core-4"}">
+          ${visiblePens.map((p) => {
             const sel = st.toolMode === "draw" && st.penId === p.id;
             const mem = st.penProfiles?.[p.id];
             const penColor = p.family === "highlighter" ? "#fde047" : (mem?.color || st.color);
             const penSize = mem?.size ?? p.baseSize;
             return `<button type="button" class="qp2-pen-item ${sel ? "is-selected" : ""}" data-pick-pen="${p.id}" title="${p.label} (${penSize.toFixed(1)} px)">
-              ${renderPenIllustrationSvg(p.id, penColor, 42)}
+              ${renderPenIllustrationSvg(p.id, penColor, svgH)}
               <span>${getPenShortTag(p.id)}</span>
               <small class="qp2-pen-sz">${penSize.toFixed(1)}</small>
             </button>`;
@@ -347,7 +353,7 @@ export function buildDropdownPanelHtml(tab, st) {
     return `
       <div class="qp2-dropdown qp2-dropdown-sheet">
         <div class="qp2-dd-head">
-          <strong>Hoja Infinita (→ ∞ · ↓ ∞) <small class="qp2-ver-tag">v12</small></strong>
+          <strong>Hoja Infinita (→ ∞ · ↓ ∞) <small class="qp2-ver-tag">v13</small></strong>
           <label class="qp2-inline-chk"><input data-chk="tap-debug" type="checkbox" ${st.tapDebugEnabled ? "checked" : ""} /> 🔬 Ver toques</label>
         </div>
         <div class="qp2-paper-grid qp2-paper-grid-7">
@@ -590,7 +596,15 @@ export function bindDropdownPanelEvents(container, cb = {}, onAutoClose = null, 
       e.stopPropagation();
       const act = btn.dataset.act;
       if (cb.onAction) cb.onAction(act);
-      if (onAutoClose && act !== "save-fav" && act !== "reset-pen" && act !== "zoom-in" && act !== "zoom-out" && act !== "zoom-origin") {
+      if (
+        onAutoClose &&
+        act !== "save-fav" &&
+        act !== "reset-pen" &&
+        act !== "toggle-all-pens" &&
+        act !== "zoom-in" &&
+        act !== "zoom-out" &&
+        act !== "zoom-origin"
+      ) {
         onAutoClose();
       }
     });

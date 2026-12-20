@@ -4,9 +4,9 @@
  * + Sin "Tachar para borrar" + Copia HD Auto-Encuadre para IA
  */
 
-import { StylusPhysicsEngine } from "./mecanicas/01-spen-fisica/spen-physics-engine.mjs?v=15";
-import { InfiniteVectorCanvas } from "./mecanicas/02-hoja-infinita/infinite-canvas.mjs?v=15";
-import { DEFAULT_FAVORITE_PRESETS, SEMANTIC_COLORS, getPenProfile } from "./mecanicas/03-motor-lapices/pen-engine.mjs?v=15";
+import { StylusPhysicsEngine } from "./mecanicas/01-spen-fisica/spen-physics-engine.mjs?v=16";
+import { InfiniteVectorCanvas } from "./mecanicas/02-hoja-infinita/infinite-canvas.mjs?v=16";
+import { CORE_PEN_IDS, DEFAULT_FAVORITE_PRESETS, SEMANTIC_COLORS, getPenProfile } from "./mecanicas/03-motor-lapices/pen-engine.mjs?v=16";
 import {
   HandSafeQuickPopup,
   bindDropdownPanelEvents,
@@ -15,15 +15,15 @@ import {
   renderEraserIllustrationSvg,
   renderPenIllustrationSvg,
   syncLiveSliderReadouts,
-} from "./mecanicas/04-popup-rapido-spen/hand-safe-popup.mjs?v=15";
+} from "./mecanicas/04-popup-rapido-spen/hand-safe-popup.mjs?v=16";
 import {
   LabNotebookStore,
   analyzeInkForAI,
   copyDataUrlToClipboard,
   renderVectorCropToDataUrl,
-} from "./mecanicas/05-recorte-ia-export/ai-ink-bridge.mjs?v=15";
-import { SPenWritingSimulator } from "./mecanicas/06-simulador-spen/spen-writing-simulator.mjs?v=15";
-import { CaptureAnnotateStudio } from "./mecanicas/11-captura-anotacion-ia/capture-studio.mjs?v=15";
+} from "./mecanicas/05-recorte-ia-export/ai-ink-bridge.mjs?v=16";
+import { SPenWritingSimulator } from "./mecanicas/06-simulador-spen/spen-writing-simulator.mjs?v=16";
+import { CaptureAnnotateStudio } from "./mecanicas/11-captura-anotacion-ia/capture-studio.mjs?v=16";
 
 const RING_CIRC = 131.95;
 const LS_PROFILES_KEY = "spen_lab_pen_profiles_v2";
@@ -481,38 +481,108 @@ class SPenNotesLabApp {
     const dotPx = Math.max(4, Math.min(15, Math.round(st.size * 3.4)));
     const isDraw = st.toolMode === "draw";
     const isEraser = st.toolMode === "eraser-stroke" || st.toolMode === "eraser-area";
+    const isHlActive = st.penId === "highlighter";
+
+    // Tus 4 lápices clave directo en 1 toque (+ el lápiz extra activo si elegiste uno de "Ver todos")
+    const dockPenIds = CORE_PEN_IDS.includes(st.penId) ? CORE_PEN_IDS : [...CORE_PEN_IDS, st.penId];
+    const quickPensHtml = dockPenIds
+      .map((pid) => {
+        const prof = getPenProfile(pid);
+        const mem = st.penProfiles?.[pid];
+        const col = prof.family === "highlighter" ? (mem?.color || "#fde047") : (mem?.color || prof.defaultColor || "#14181f");
+        const isSel = isDraw && st.penId === pid;
+        return `<button type="button" class="top-qpen ${isSel ? "is-selected" : ""} ${isSel && this.topOpenTab === "pens" ? "is-open" : ""}" data-top-qpen="${pid}" title="${isSel ? `Ajustar ${prof.label}` : `Cambiar a ${prof.label} en 1 toque`}">
+          ${renderPenIllustrationSvg(pid, col, 22)}
+          <span>${getPenShortTag(pid)}</span>
+        </button>`;
+      })
+      .join("");
+
+    // 4 colores rápidos sensibles al contexto (tinta vs pastel si estás en Destacador!)
+    const baseDark = st.penId === "graphite-mid" ? "#333942" : "#14181f";
+    const quickColors = isHlActive
+      ? [
+          { hex: "#fde047", label: "Amarillo" },
+          { hex: "#6ee7b7", label: "Menta" },
+          { hex: "#fda4af", label: "Coral" },
+          { hex: "#93c5fd", label: "Celeste" },
+        ]
+      : [
+          { hex: baseDark, label: st.penId === "graphite-mid" ? "Grafito" : "Negro" },
+          { hex: "#155e8a", label: "Azul" },
+          { hex: "#0f766e", label: "Verde" },
+          { hex: "#c82829", label: "Rojo" },
+        ];
+
+    const quickColorsHtml = quickColors
+      .map((c) => {
+        const sel = st.color.toLowerCase() === c.hex.toLowerCase();
+        return `<button type="button" class="top-qcol ${sel ? "is-selected" : ""}" data-top-qcol="${c.hex}" style="--sw:${c.hex};" title="${c.label} (1 toque)"></button>`;
+      })
+      .join("");
 
     barEl.innerHTML = `
-      <button type="button" class="qp2-tab ${isDraw ? "is-tool-active" : ""} ${this.topOpenTab === "pens" ? "is-open" : ""}" data-top-tab="pens" title="${isDraw ? "Abrir ajustes de lápices" : "Volver a escribir con el lápiz en 1 toque"}">
-        ${renderPenIllustrationSvg(st.penId, st.penId === "highlighter" ? (st.color || "#fde047") : st.color, 22)}
-        <span>Lápices</span><em class="qp2-caret" data-top-caret="pens">▾</em>
-      </button>
+      <div class="top-qpen-group" role="group" aria-label="Tus 4 lápices rápidos">
+        ${quickPensHtml}
+        <button type="button" class="top-qpen-more ${this.topOpenTab === "pens" ? "is-open" : ""}" data-top-tab="pens" data-top-caret="pens" title="Ajustes de lápiz, favoritos y ver todos (9)">▾</button>
+      </div>
       <button type="button" class="qp2-tab ${isEraser ? "is-tool-active" : ""} ${this.topOpenTab === "eraser" ? "is-open" : ""}" data-top-tab="eraser" title="${isEraser ? "Ajustar tamaño y modo de goma" : "Cambiar a goma en 1 toque"}">
         ${renderEraserIllustrationSvg(19)}
         <span>Goma</span><em class="qp2-caret" data-top-caret="eraser">▾</em>
       </button>
-      <button type="button" class="qp2-tab ${this.topOpenTab === "size" ? "is-open" : ""}" data-top-tab="size">
+      <span class="top-dd-sep"></span>
+      <div class="top-qcol-group" role="group" aria-label="Colores rápidos 1 toque">
+        ${quickColorsHtml}
+        <button type="button" class="top-qcol-more ${this.topOpenTab === "colors" ? "is-open" : ""}" data-top-tab="colors" title="Más colores (10 tonos)">
+          <span class="top-qcol-more-dot" style="background:${st.color};"></span><em>▾</em>
+        </button>
+      </div>
+      <button type="button" class="qp2-tab ${this.topOpenTab === "size" ? "is-open" : ""}" data-top-tab="size" title="Grosor del lápiz actual">
         <span class="qp2-sz-dot" style="width:${dotPx}px;height:${dotPx}px;background:${st.color};"></span>
         <span>${st.size.toFixed(1)}</span><em>▾</em>
       </button>
-      <button type="button" class="qp2-tab ${this.topOpenTab === "colors" ? "is-open" : ""}" data-top-tab="colors">
-        <span class="qp2-col-dot" style="background:${st.color};"></span>
-        <span>Colores</span><em>▾</em>
-      </button>
-      <button type="button" class="qp2-tab ${st.toolMode === "shape" ? "is-tool-active" : ""} ${this.topOpenTab === "shapes" ? "is-open" : ""}" data-top-tab="shapes">
+      <button type="button" class="qp2-tab ${st.toolMode === "shape" ? "is-tool-active" : ""} ${this.topOpenTab === "shapes" ? "is-open" : ""}" data-top-tab="shapes" title="Líneas, formas y regla">
         <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="9" width="7" height="7" rx="1.2"/><circle cx="13.5" cy="6.5" r="3.5"/><path d="M11.5 16L17 10.5" stroke-linecap="round"/></svg>
         <span>Formas</span><em>▾</em>
       </button>
-      <button type="button" class="qp2-tab ${this.topOpenTab === "sheet" ? "is-open" : ""}" data-top-tab="sheet">
+      <button type="button" class="qp2-tab ${this.topOpenTab === "sheet" ? "is-open" : ""}" data-top-tab="sheet" title="Hoja, guías, zoom y S-Pen">
         <span>Hoja</span><em>▾</em>
       </button>
       <span class="top-dd-sep"></span>
       <button type="button" class="mini-icon-btn" data-top-act="undo" ${st.canUndo ? "" : "disabled"} title="Deshacer (2 dedos / Ctrl+Z)">↶</button>
       <button type="button" class="mini-icon-btn" data-top-act="redo" ${st.canRedo ? "" : "disabled"} title="Rehacer (3 dedos / Ctrl+Y)">↷</button>
       <button type="button" class="mini-zoom-btn ${st.atOrigin ? "" : "is-away"}" data-top-act="zoom-reset" title="Volver al inicio (arriba-izquierda) · 100%">${st.zoomLocked ? "🔒 " : st.atOrigin ? "" : "↖ "}${Math.round(st.zoom * 100)}%</button>
-      <button type="button" class="mini-ai-btn" data-top-act="copy-ai" title="Copiar hoja HD al portapapeles para la IA">📋 Copiar IA</button>
+      <button type="button" class="mini-ai-btn" data-top-act="copy-ai" title="Copiar hoja HD al portapapeles para la IA">📋 IA</button>
       <button type="button" class="mini-cap-btn" data-top-act="capture-annotate" title="Capturar, recortar y señalar Bueno / Error / Idea para la IA">📸 Anotar</button>
     `;
+
+    // 1-tap direct pen switcher (2nd tap on already-active pen toggles its sliders panel!)
+    barEl.querySelectorAll("[data-top-qpen]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        this.quickPopup.close();
+        const pid = btn.dataset.topQpen;
+        const alreadyActive = this.canvasEngine.toolMode === "draw" && this.canvasEngine.penId === pid;
+        if (alreadyActive) {
+          this.topOpenTab = this.topOpenTab === "pens" ? null : "pens";
+          this.renderTopDropdownBar();
+        } else {
+          this.topOpenTab = null;
+          this.activeFavId = null;
+          this.selectPenById(pid);
+        }
+      });
+    });
+
+    // 1-tap direct quick color switcher (also returns from Goma straight to writing!)
+    barEl.querySelectorAll("[data-top-qcol]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        this.quickPopup.close();
+        this.topOpenTab = null;
+        this.menuCallbacks.onSelectColor(btn.dataset.topQcol);
+      });
+    });
 
     barEl.querySelectorAll("[data-top-tab]").forEach((btn) => {
       btn.addEventListener("click", (e) => {
@@ -675,7 +745,7 @@ class SPenNotesLabApp {
     hud.hidden = false;
     hud.innerHTML = `
       <div class="sim-3tap-head">
-        <strong>🔬 Diagnóstico 3x (v15 · ${this.canvasEngine.toolMode})</strong>
+        <strong>🔬 Diagnóstico 3x (v16 · ${this.canvasEngine.toolMode})</strong>
         <div class="qp2-head-actions">
           <button type="button" class="qp2-mini-pill is-save" id="btn-copy-tap-log">📋 Copiar log</button>
           <button type="button" class="mini-icon-btn" id="btn-close-tap-hud">✕</button>
@@ -685,7 +755,7 @@ class SPenNotesLabApp {
         ${this.tapDebugLog.length === 0 ? "<span>Toca 3 veces la pantalla en Goma o Formas para ver cada evento en vivo...</span>" : this.tapDebugLog.map((l) => `<div>${l}</div>`).join("")}
       </div>`;
     hud.querySelector("#btn-copy-tap-log")?.addEventListener("click", async () => {
-      const txt = `S-Pen Lab v15 | tool=${this.canvasEngine.toolMode} | preset=${this.canvasEngine.tripleTapPreset}\n` + this.tapDebugLog.join("\n");
+      const txt = `S-Pen Lab v16 | tool=${this.canvasEngine.toolMode} | preset=${this.canvasEngine.tripleTapPreset}\n` + this.tapDebugLog.join("\n");
       try {
         await navigator.clipboard.writeText(txt);
         this.showToast("📋 Log de toques copiado — pégalo en el chat");

@@ -4,9 +4,9 @@
  * + Sin "Tachar para borrar" + Copia HD Auto-Encuadre para IA
  */
 
-import { StylusPhysicsEngine } from "./mecanicas/01-spen-fisica/spen-physics-engine.mjs?v=14";
-import { InfiniteVectorCanvas } from "./mecanicas/02-hoja-infinita/infinite-canvas.mjs?v=14";
-import { DEFAULT_FAVORITE_PRESETS, SEMANTIC_COLORS, getPenProfile } from "./mecanicas/03-motor-lapices/pen-engine.mjs?v=14";
+import { StylusPhysicsEngine } from "./mecanicas/01-spen-fisica/spen-physics-engine.mjs?v=15";
+import { InfiniteVectorCanvas } from "./mecanicas/02-hoja-infinita/infinite-canvas.mjs?v=15";
+import { DEFAULT_FAVORITE_PRESETS, SEMANTIC_COLORS, getPenProfile } from "./mecanicas/03-motor-lapices/pen-engine.mjs?v=15";
 import {
   HandSafeQuickPopup,
   bindDropdownPanelEvents,
@@ -15,15 +15,15 @@ import {
   renderEraserIllustrationSvg,
   renderPenIllustrationSvg,
   syncLiveSliderReadouts,
-} from "./mecanicas/04-popup-rapido-spen/hand-safe-popup.mjs?v=14";
+} from "./mecanicas/04-popup-rapido-spen/hand-safe-popup.mjs?v=15";
 import {
   LabNotebookStore,
   analyzeInkForAI,
   copyDataUrlToClipboard,
   renderVectorCropToDataUrl,
-} from "./mecanicas/05-recorte-ia-export/ai-ink-bridge.mjs?v=14";
-import { SPenWritingSimulator } from "./mecanicas/06-simulador-spen/spen-writing-simulator.mjs?v=14";
-import { CaptureAnnotateStudio } from "./mecanicas/11-captura-anotacion-ia/capture-studio.mjs?v=14";
+} from "./mecanicas/05-recorte-ia-export/ai-ink-bridge.mjs?v=15";
+import { SPenWritingSimulator } from "./mecanicas/06-simulador-spen/spen-writing-simulator.mjs?v=15";
+import { CaptureAnnotateStudio } from "./mecanicas/11-captura-anotacion-ia/capture-studio.mjs?v=15";
 
 const RING_CIRC = 131.95;
 const LS_PROFILES_KEY = "spen_lab_pen_profiles_v2";
@@ -68,7 +68,8 @@ class SPenNotesLabApp {
       zoomLocked: false,
       eraserSize: 14,
       eraseHighlighterOnly: false,
-      popupTriggerMode: "triple-tap",
+      popupTriggerMode: "off",
+      barrelAction: "popup",
       tripleTapPreset: "balanced",
       popupLayoutMode: "express",
       showAllPens: false,
@@ -76,7 +77,7 @@ class SPenNotesLabApp {
       lastPenId: "graphite-mid",
     });
 
-    // Migración suave v13: conserva tus favoritos propios guardados (fav_*) y actualiza los 4 base calibrados (Mina 0.6, Punta Fina 0.4, Pincel 1.4, Destacador)
+    // Migración suave v13: conserva tus favoritos propios guardados (fav_*) y actualiza los 4 base calibrados
     if (!this.sheetPrefs.v13Calibrated) {
       const customUserFavs = this.favorites.filter((f) => String(f.id || "").startsWith("fav_"));
       const freshDefaults = DEFAULT_FAVORITE_PRESETS.map((f) => ({ ...f }));
@@ -91,6 +92,14 @@ class SPenNotesLabApp {
       this.sheetPrefs.v13Calibrated = true;
       safeWriteJson(LS_FAVS_KEY, this.favorites);
       safeWriteJson(LS_PROFILES_KEY, this.penProfiles);
+      safeWriteJson(LS_SHEET_KEY, this.sheetPrefs);
+    }
+
+    // Migración suave v15: apaga los 3 golpes en pantalla por defecto para escritura 100% pura y fluida
+    if (!this.sheetPrefs.v15CleanFlow) {
+      this.sheetPrefs.popupTriggerMode = "off";
+      this.sheetPrefs.barrelAction = this.sheetPrefs.barrelAction || "popup";
+      this.sheetPrefs.v15CleanFlow = true;
       safeWriteJson(LS_SHEET_KEY, this.sheetPrefs);
     }
 
@@ -182,14 +191,20 @@ class SPenNotesLabApp {
         this.canvasEngine.zoomLocked = wasLocked;
         this.syncMenusState();
       },
-      onUpdateTrigger: ({ popupTriggerMode, handedness, tripleTapPreset, popupLayoutMode }) => {
+      onUpdateTrigger: ({ popupTriggerMode, barrelAction, handedness, tripleTapPreset, popupLayoutMode }) => {
         if (popupTriggerMode) {
           this.canvasEngine.popupTriggerMode = popupTriggerMode;
           this.canvasEngine.hoverPopupEnabled = popupTriggerMode === "hover-2s";
           this.sheetPrefs.popupTriggerMode = popupTriggerMode;
           if (this.canvasEngine.cancelHoverDwell) this.canvasEngine.cancelHoverDwell();
-          const labels = { "triple-tap": "3 toques universales (en todo)", "hover-2s": "Hover 2s sin tocar", off: "Solo menú superior" };
+          const labels = { off: "Apagada (solo menú arriba · escritura 100% pura)", "hover-2s": "Hover 2s sin tocar", "triple-tap": "3 toques (opcional)" };
           this.showToast(`Ventana emergente: ${labels[popupTriggerMode] || popupTriggerMode}`);
+        }
+        if (barrelAction) {
+          this.canvasEngine.barrelAction = barrelAction;
+          this.sheetPrefs.barrelAction = barrelAction;
+          const bLbl = { popup: "Ventana rápida", eraser: "Goma al mantener", off: "Desactivado" };
+          this.showToast(`Botón lateral S-Pen: ${bLbl[barrelAction] || barrelAction}`);
         }
         if (tripleTapPreset) {
           this.canvasEngine.tripleTapPreset = tripleTapPreset;
@@ -199,7 +214,7 @@ class SPenNotesLabApp {
         }
         if (popupLayoutMode) {
           this.sheetPrefs.popupLayoutMode = popupLayoutMode;
-          this.showToast(`Ventana 3 toques: ${popupLayoutMode === "express" ? "Express + Menú" : "Compacto"}`);
+          this.showToast(`Ventana emergente: ${popupLayoutMode === "express" ? "Express + Menú" : "Compacto"}`);
         }
         if (handedness) {
           this.spenEngine.setHandedness(handedness);
@@ -266,7 +281,8 @@ class SPenNotesLabApp {
         if (t.palmRejected) this.showToast(`✋ Palma rechazada (${t.reason})`);
       },
     });
-    this.canvasEngine.popupTriggerMode = this.sheetPrefs.popupTriggerMode || "triple-tap";
+    this.canvasEngine.popupTriggerMode = this.sheetPrefs.popupTriggerMode || "off";
+    this.canvasEngine.barrelAction = this.sheetPrefs.barrelAction || "popup";
     this.canvasEngine.tripleTapPreset = this.sheetPrefs.tripleTapPreset || "balanced";
     this.canvasEngine.hoverPopupEnabled = this.canvasEngine.popupTriggerMode === "hover-2s";
     this.canvasEngine.hoverDwellMs = 2000;
@@ -415,6 +431,7 @@ class SPenNotesLabApp {
       opacity: this.canvasEngine.customParams.opacity ?? prof.opacity ?? 0.98,
       straightLock: Boolean(this.canvasEngine.customParams.straightLock),
       popupTriggerMode: this.canvasEngine.popupTriggerMode,
+      barrelAction: this.canvasEngine.barrelAction || "popup",
       tripleTapPreset: this.canvasEngine.tripleTapPreset || "balanced",
       popupLayoutMode: this.sheetPrefs.popupLayoutMode || "express",
       showAllPens: Boolean(this.sheetPrefs.showAllPens),
@@ -658,7 +675,7 @@ class SPenNotesLabApp {
     hud.hidden = false;
     hud.innerHTML = `
       <div class="sim-3tap-head">
-        <strong>🔬 Diagnóstico 3x (v14 · ${this.canvasEngine.toolMode})</strong>
+        <strong>🔬 Diagnóstico 3x (v15 · ${this.canvasEngine.toolMode})</strong>
         <div class="qp2-head-actions">
           <button type="button" class="qp2-mini-pill is-save" id="btn-copy-tap-log">📋 Copiar log</button>
           <button type="button" class="mini-icon-btn" id="btn-close-tap-hud">✕</button>
@@ -668,7 +685,7 @@ class SPenNotesLabApp {
         ${this.tapDebugLog.length === 0 ? "<span>Toca 3 veces la pantalla en Goma o Formas para ver cada evento en vivo...</span>" : this.tapDebugLog.map((l) => `<div>${l}</div>`).join("")}
       </div>`;
     hud.querySelector("#btn-copy-tap-log")?.addEventListener("click", async () => {
-      const txt = `S-Pen Lab v14 | tool=${this.canvasEngine.toolMode} | preset=${this.canvasEngine.tripleTapPreset}\n` + this.tapDebugLog.join("\n");
+      const txt = `S-Pen Lab v15 | tool=${this.canvasEngine.toolMode} | preset=${this.canvasEngine.tripleTapPreset}\n` + this.tapDebugLog.join("\n");
       try {
         await navigator.clipboard.writeText(txt);
         this.showToast("📋 Log de toques copiado — pégalo en el chat");

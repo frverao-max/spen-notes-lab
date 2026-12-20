@@ -5585,10 +5585,10 @@ class InfiniteVectorCanvas {
     this.holdToSnap = true;
     this.scribbleToErase = false; // Eliminado definitivamente a petición del usuario
     this.penOnlyDraw = false; // When true: only pointerType==='pen' draws; touch always pans
-    this.barrelAction = "popup"; // "popup" | "eraser" | "pan"
+    this.barrelAction = "popup"; // "popup" | "eraser" | "off"
 
-    // Disparador Universal de Ventana Emergente (funciona con Lápiz, Goma, Formas, Lazo, Pan, Recorte — 0 efectos secundarios!)
-    this.popupTriggerMode = "triple-tap";
+    // Disparador de Ventana Emergente: apagado por defecto (0 interrupciones al escribir; opcional desde Hoja ▾ o botón lateral S-Pen)
+    this.popupTriggerMode = "off";
     this.tripleTapPreset = "balanced"; // "fast" | "balanced" | "relaxed"
     this.hoverPopupEnabled = false;
     this.hoverDwellMs = 2000;
@@ -6663,8 +6663,8 @@ class InfiniteVectorCanvas {
         }
       }
 
-      // Registro universal por pointerId (inmune a palma/toques secundarios y válido en TODOS los modos!)
-      if (e.button === 0 || isPen || e.pointerType === "touch") {
+      // Registro universal por pointerId SOLO cuando 3 toques está activado explícitamente (0 sobrecarga ni interferencia al escribir!)
+      if (this.popupTriggerMode === "triple-tap" && (e.button === 0 || isPen || e.pointerType === "touch")) {
         this._tapDownByPointer.set(e.pointerId, {
           pointerId: e.pointerId,
           x: e.clientX,
@@ -8061,7 +8061,8 @@ function buildDropdownPanelHtml(tab, st) {
   }
 
   if (tab === "sheet") {
-    const mode = st.popupTriggerMode || "triple-tap";
+    const mode = st.popupTriggerMode || "off";
+    const barrel = st.barrelAction || "popup";
     const sp = st.paperSpacing || 28;
     const op = st.paperOpacity || 1.0;
     const zPct = Math.round((st.zoom || 1) * 100);
@@ -8086,7 +8087,7 @@ function buildDropdownPanelHtml(tab, st) {
     return `
       <div class="qp2-dropdown qp2-dropdown-sheet">
         <div class="qp2-dd-head">
-          <strong>Hoja Infinita (→ ∞ · ↓ ∞) <small class="qp2-ver-tag">v14</small></strong>
+          <strong>Hoja Infinita (→ ∞ · ↓ ∞) <small class="qp2-ver-tag">v15</small></strong>
           <label class="qp2-inline-chk"><input data-chk="tap-debug" type="checkbox" ${st.tapDebugEnabled ? "checked" : ""} /> 🔬 Ver toques</label>
         </div>
         <div class="qp2-paper-grid qp2-paper-grid-7">
@@ -8120,13 +8121,21 @@ function buildDropdownPanelHtml(tab, st) {
         <div class="qp2-hover-row">
           <span class="qp2-trigger-lbl">Emergente:</span>
           <div class="qp2-seg">
-            <button type="button" class="${mode === "triple-tap" ? "is-selected" : ""}" data-trigger-mode="triple-tap">3 toques</button>
-            <button type="button" class="${mode === "hover-2s" ? "is-selected" : ""}" data-trigger-mode="hover-2s">Hover 2s</button>
             <button type="button" class="${mode === "off" ? "is-selected" : ""}" data-trigger-mode="off">Off</button>
+            <button type="button" class="${mode === "hover-2s" ? "is-selected" : ""}" data-trigger-mode="hover-2s">Hover 2s</button>
+            <button type="button" class="${mode === "triple-tap" ? "is-selected" : ""}" data-trigger-mode="triple-tap">3 toques</button>
           </div>
           <div class="qp2-seg">
             <button type="button" class="${st.handedness !== "left" ? "is-selected" : ""}" data-hand="right">Diestro</button>
             <button type="button" class="${st.handedness === "left" ? "is-selected" : ""}" data-hand="left">Zurdo</button>
+          </div>
+        </div>
+        <div class="qp2-hover-row">
+          <span class="qp2-trigger-lbl">Botón S-Pen:</span>
+          <div class="qp2-seg">
+            <button type="button" class="${barrel === "popup" ? "is-selected" : ""}" data-barrel-act="popup">Ventana</button>
+            <button type="button" class="${barrel === "eraser" ? "is-selected" : ""}" data-barrel-act="eraser">Goma</button>
+            <button type="button" class="${barrel === "off" ? "is-selected" : ""}" data-barrel-act="off">Off</button>
           </div>
         </div>
         ${
@@ -8148,7 +8157,7 @@ function buildDropdownPanelHtml(tab, st) {
         <div class="qp2-sheet-actions qp2-sheet-actions-4">
           <button type="button" class="qp2-act-btn is-teal" data-act="capture-annotate">📸 Anotar IA</button>
           <button type="button" class="qp2-act-btn" data-act="copy-ai">📋 Copiar</button>
-          <button type="button" class="qp2-act-btn is-sim" data-act="run-3tap-sim" title="Probar automáticamente la mecánica de 3 toques con el S-Pen simulado">▶ Test S-Pen</button>
+          <button type="button" class="qp2-act-btn is-sim" data-act="run-3tap-sim" title="Probar automáticamente la mecánica con el S-Pen simulado">▶ Test S-Pen</button>
           <button type="button" class="qp2-act-btn is-danger" data-act="clear-sheet">Limpiar</button>
         </div>
       </div>`;
@@ -8346,6 +8355,13 @@ function bindDropdownPanelEvents(container, cb = {}, onAutoClose = null, { autoC
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
       if (cb.onUpdateTrigger) cb.onUpdateTrigger({ popupTriggerMode: btn.dataset.triggerMode });
+    });
+  });
+
+  container.querySelectorAll("[data-barrel-act]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (cb.onUpdateTrigger) cb.onUpdateTrigger({ barrelAction: btn.dataset.barrelAct });
     });
   });
 
@@ -9796,6 +9812,7 @@ class SPenWritingSimulator {
       this.onAuditLog(`${pass ? "✓ PASS" : "✕ FAIL"} · ${id} ${name}: ${detail}`, pass ? "pass" : "warn");
     };
 
+    const prevTriggerMode = this.canvasEngine.popupTriggerMode;
     try {
       this.quickPopup.close();
       this.canvasEngine.clearAll();
@@ -9976,6 +9993,7 @@ class SPenWritingSimulator {
       const passed = results.filter((r) => r.pass).length;
       return { passed, total: results.length, results };
     } finally {
+      this.canvasEngine.popupTriggerMode = prevTriggerMode;
       this.hideVisual();
       this.running = false;
     }
@@ -11265,7 +11283,8 @@ class SPenNotesLabApp {
       zoomLocked: false,
       eraserSize: 14,
       eraseHighlighterOnly: false,
-      popupTriggerMode: "triple-tap",
+      popupTriggerMode: "off",
+      barrelAction: "popup",
       tripleTapPreset: "balanced",
       popupLayoutMode: "express",
       showAllPens: false,
@@ -11273,7 +11292,7 @@ class SPenNotesLabApp {
       lastPenId: "graphite-mid",
     });
 
-    // Migración suave v13: conserva tus favoritos propios guardados (fav_*) y actualiza los 4 base calibrados (Mina 0.6, Punta Fina 0.4, Pincel 1.4, Destacador)
+    // Migración suave v13: conserva tus favoritos propios guardados (fav_*) y actualiza los 4 base calibrados
     if (!this.sheetPrefs.v13Calibrated) {
       const customUserFavs = this.favorites.filter((f) => String(f.id || "").startsWith("fav_"));
       const freshDefaults = DEFAULT_FAVORITE_PRESETS.map((f) => ({ ...f }));
@@ -11288,6 +11307,14 @@ class SPenNotesLabApp {
       this.sheetPrefs.v13Calibrated = true;
       safeWriteJson(LS_FAVS_KEY, this.favorites);
       safeWriteJson(LS_PROFILES_KEY, this.penProfiles);
+      safeWriteJson(LS_SHEET_KEY, this.sheetPrefs);
+    }
+
+    // Migración suave v15: apaga los 3 golpes en pantalla por defecto para escritura 100% pura y fluida
+    if (!this.sheetPrefs.v15CleanFlow) {
+      this.sheetPrefs.popupTriggerMode = "off";
+      this.sheetPrefs.barrelAction = this.sheetPrefs.barrelAction || "popup";
+      this.sheetPrefs.v15CleanFlow = true;
       safeWriteJson(LS_SHEET_KEY, this.sheetPrefs);
     }
 
@@ -11379,14 +11406,20 @@ class SPenNotesLabApp {
         this.canvasEngine.zoomLocked = wasLocked;
         this.syncMenusState();
       },
-      onUpdateTrigger: ({ popupTriggerMode, handedness, tripleTapPreset, popupLayoutMode }) => {
+      onUpdateTrigger: ({ popupTriggerMode, barrelAction, handedness, tripleTapPreset, popupLayoutMode }) => {
         if (popupTriggerMode) {
           this.canvasEngine.popupTriggerMode = popupTriggerMode;
           this.canvasEngine.hoverPopupEnabled = popupTriggerMode === "hover-2s";
           this.sheetPrefs.popupTriggerMode = popupTriggerMode;
           if (this.canvasEngine.cancelHoverDwell) this.canvasEngine.cancelHoverDwell();
-          const labels = { "triple-tap": "3 toques universales (en todo)", "hover-2s": "Hover 2s sin tocar", off: "Solo menú superior" };
+          const labels = { off: "Apagada (solo menú arriba · escritura 100% pura)", "hover-2s": "Hover 2s sin tocar", "triple-tap": "3 toques (opcional)" };
           this.showToast(`Ventana emergente: ${labels[popupTriggerMode] || popupTriggerMode}`);
+        }
+        if (barrelAction) {
+          this.canvasEngine.barrelAction = barrelAction;
+          this.sheetPrefs.barrelAction = barrelAction;
+          const bLbl = { popup: "Ventana rápida", eraser: "Goma al mantener", off: "Desactivado" };
+          this.showToast(`Botón lateral S-Pen: ${bLbl[barrelAction] || barrelAction}`);
         }
         if (tripleTapPreset) {
           this.canvasEngine.tripleTapPreset = tripleTapPreset;
@@ -11396,7 +11429,7 @@ class SPenNotesLabApp {
         }
         if (popupLayoutMode) {
           this.sheetPrefs.popupLayoutMode = popupLayoutMode;
-          this.showToast(`Ventana 3 toques: ${popupLayoutMode === "express" ? "Express + Menú" : "Compacto"}`);
+          this.showToast(`Ventana emergente: ${popupLayoutMode === "express" ? "Express + Menú" : "Compacto"}`);
         }
         if (handedness) {
           this.spenEngine.setHandedness(handedness);
@@ -11463,7 +11496,8 @@ class SPenNotesLabApp {
         if (t.palmRejected) this.showToast(`✋ Palma rechazada (${t.reason})`);
       },
     });
-    this.canvasEngine.popupTriggerMode = this.sheetPrefs.popupTriggerMode || "triple-tap";
+    this.canvasEngine.popupTriggerMode = this.sheetPrefs.popupTriggerMode || "off";
+    this.canvasEngine.barrelAction = this.sheetPrefs.barrelAction || "popup";
     this.canvasEngine.tripleTapPreset = this.sheetPrefs.tripleTapPreset || "balanced";
     this.canvasEngine.hoverPopupEnabled = this.canvasEngine.popupTriggerMode === "hover-2s";
     this.canvasEngine.hoverDwellMs = 2000;
@@ -11612,6 +11646,7 @@ class SPenNotesLabApp {
       opacity: this.canvasEngine.customParams.opacity ?? prof.opacity ?? 0.98,
       straightLock: Boolean(this.canvasEngine.customParams.straightLock),
       popupTriggerMode: this.canvasEngine.popupTriggerMode,
+      barrelAction: this.canvasEngine.barrelAction || "popup",
       tripleTapPreset: this.canvasEngine.tripleTapPreset || "balanced",
       popupLayoutMode: this.sheetPrefs.popupLayoutMode || "express",
       showAllPens: Boolean(this.sheetPrefs.showAllPens),
@@ -11855,7 +11890,7 @@ class SPenNotesLabApp {
     hud.hidden = false;
     hud.innerHTML = `
       <div class="sim-3tap-head">
-        <strong>🔬 Diagnóstico 3x (v14 · ${this.canvasEngine.toolMode})</strong>
+        <strong>🔬 Diagnóstico 3x (v15 · ${this.canvasEngine.toolMode})</strong>
         <div class="qp2-head-actions">
           <button type="button" class="qp2-mini-pill is-save" id="btn-copy-tap-log">📋 Copiar log</button>
           <button type="button" class="mini-icon-btn" id="btn-close-tap-hud">✕</button>
@@ -11865,7 +11900,7 @@ class SPenNotesLabApp {
         ${this.tapDebugLog.length === 0 ? "<span>Toca 3 veces la pantalla en Goma o Formas para ver cada evento en vivo...</span>" : this.tapDebugLog.map((l) => `<div>${l}</div>`).join("")}
       </div>`;
     hud.querySelector("#btn-copy-tap-log")?.addEventListener("click", async () => {
-      const txt = `S-Pen Lab v14 | tool=${this.canvasEngine.toolMode} | preset=${this.canvasEngine.tripleTapPreset}\n` + this.tapDebugLog.join("\n");
+      const txt = `S-Pen Lab v15 | tool=${this.canvasEngine.toolMode} | preset=${this.canvasEngine.tripleTapPreset}\n` + this.tapDebugLog.join("\n");
       try {
         await navigator.clipboard.writeText(txt);
         this.showToast("📋 Log de toques copiado — pégalo en el chat");

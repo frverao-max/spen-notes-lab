@@ -21,10 +21,10 @@ import {
   getSemanticRoleForColor,
   renderVectorStroke,
   smoothWorldPoints,
-} from "../03-motor-lapices/pen-engine.mjs?v=14";
-import { isStylusBarrelPressed } from "../01-spen-fisica/spen-physics-engine.mjs?v=14";
-import { StudyTapeManager, LaserPointerManager } from "../08-cinta-estudio-y-laser/study-tools.mjs?v=14";
-import { PrecisionRuler } from "../09-regla-y-precision-concepts/precision-ruler.mjs?v=14";
+} from "../03-motor-lapices/pen-engine.mjs?v=15";
+import { isStylusBarrelPressed } from "../01-spen-fisica/spen-physics-engine.mjs?v=15";
+import { StudyTapeManager, LaserPointerManager } from "../08-cinta-estudio-y-laser/study-tools.mjs?v=15";
+import { PrecisionRuler } from "../09-regla-y-precision-concepts/precision-ruler.mjs?v=15";
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 
@@ -127,10 +127,10 @@ export class InfiniteVectorCanvas {
     this.holdToSnap = true;
     this.scribbleToErase = false; // Eliminado definitivamente a petición del usuario
     this.penOnlyDraw = false; // When true: only pointerType==='pen' draws; touch always pans
-    this.barrelAction = "popup"; // "popup" | "eraser" | "pan"
+    this.barrelAction = "popup"; // "popup" | "eraser" | "off"
 
-    // Disparador Universal de Ventana Emergente (funciona con Lápiz, Goma, Formas, Lazo, Pan, Recorte — 0 efectos secundarios!)
-    this.popupTriggerMode = "triple-tap";
+    // Disparador de Ventana Emergente: apagado por defecto (0 interrupciones al escribir; opcional desde Hoja ▾ o botón lateral S-Pen)
+    this.popupTriggerMode = "off";
     this.tripleTapPreset = "balanced"; // "fast" | "balanced" | "relaxed"
     this.hoverPopupEnabled = false;
     this.hoverDwellMs = 2000;
@@ -1205,8 +1205,8 @@ export class InfiniteVectorCanvas {
         }
       }
 
-      // Registro universal por pointerId (inmune a palma/toques secundarios y válido en TODOS los modos!)
-      if (e.button === 0 || isPen || e.pointerType === "touch") {
+      // Registro universal por pointerId SOLO cuando 3 toques está activado explícitamente (0 sobrecarga ni interferencia al escribir!)
+      if (this.popupTriggerMode === "triple-tap" && (e.button === 0 || isPen || e.pointerType === "touch")) {
         this._tapDownByPointer.set(e.pointerId, {
           pointerId: e.pointerId,
           x: e.clientX,

@@ -642,6 +642,7 @@ export class SPenWritingSimulator {
       this.onAuditLog(`${pass ? "✓ PASS" : "✕ FAIL"} · ${id} ${name}: ${detail}`, pass ? "pass" : "warn");
     };
 
+    const prevTriggerMode = this.canvasEngine.popupTriggerMode;
     try {
       this.quickPopup.close();
       this.canvasEngine.clearAll();
@@ -822,6 +823,7 @@ export class SPenWritingSimulator {
       const passed = results.filter((r) => r.pass).length;
       return { passed, total: results.length, results };
     } finally {
+      this.canvasEngine.popupTriggerMode = prevTriggerMode;
       this.hideVisual();
       this.running = false;
     }

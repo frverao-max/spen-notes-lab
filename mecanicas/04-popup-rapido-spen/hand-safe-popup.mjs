@@ -7,7 +7,7 @@
  * - Modo Hover 2s opcional desde Hoja ▾
  */
 
-import { CORE_PEN_IDS, PEN_CATALOG, SEMANTIC_COLORS, getPenProfile } from "../03-motor-lapices/pen-engine.mjs?v=14";
+import { CORE_PEN_IDS, PEN_CATALOG, SEMANTIC_COLORS, getPenProfile } from "../03-motor-lapices/pen-engine.mjs?v=15";
 
 const VISUAL_META = {
   "graphite-fine": { kind: "pencil", body: "#d6b27c", tip: "#8b929e", tag: "2H" },
@@ -377,7 +377,8 @@ export function buildDropdownPanelHtml(tab, st) {
   }
 
   if (tab === "sheet") {
-    const mode = st.popupTriggerMode || "triple-tap";
+    const mode = st.popupTriggerMode || "off";
+    const barrel = st.barrelAction || "popup";
     const sp = st.paperSpacing || 28;
     const op = st.paperOpacity || 1.0;
     const zPct = Math.round((st.zoom || 1) * 100);
@@ -402,7 +403,7 @@ export function buildDropdownPanelHtml(tab, st) {
     return `
       <div class="qp2-dropdown qp2-dropdown-sheet">
         <div class="qp2-dd-head">
-          <strong>Hoja Infinita (→ ∞ · ↓ ∞) <small class="qp2-ver-tag">v14</small></strong>
+          <strong>Hoja Infinita (→ ∞ · ↓ ∞) <small class="qp2-ver-tag">v15</small></strong>
           <label class="qp2-inline-chk"><input data-chk="tap-debug" type="checkbox" ${st.tapDebugEnabled ? "checked" : ""} /> 🔬 Ver toques</label>
         </div>
         <div class="qp2-paper-grid qp2-paper-grid-7">
@@ -436,13 +437,21 @@ export function buildDropdownPanelHtml(tab, st) {
         <div class="qp2-hover-row">
           <span class="qp2-trigger-lbl">Emergente:</span>
           <div class="qp2-seg">
-            <button type="button" class="${mode === "triple-tap" ? "is-selected" : ""}" data-trigger-mode="triple-tap">3 toques</button>
-            <button type="button" class="${mode === "hover-2s" ? "is-selected" : ""}" data-trigger-mode="hover-2s">Hover 2s</button>
             <button type="button" class="${mode === "off" ? "is-selected" : ""}" data-trigger-mode="off">Off</button>
+            <button type="button" class="${mode === "hover-2s" ? "is-selected" : ""}" data-trigger-mode="hover-2s">Hover 2s</button>
+            <button type="button" class="${mode === "triple-tap" ? "is-selected" : ""}" data-trigger-mode="triple-tap">3 toques</button>
           </div>
           <div class="qp2-seg">
             <button type="button" class="${st.handedness !== "left" ? "is-selected" : ""}" data-hand="right">Diestro</button>
             <button type="button" class="${st.handedness === "left" ? "is-selected" : ""}" data-hand="left">Zurdo</button>
+          </div>
+        </div>
+        <div class="qp2-hover-row">
+          <span class="qp2-trigger-lbl">Botón S-Pen:</span>
+          <div class="qp2-seg">
+            <button type="button" class="${barrel === "popup" ? "is-selected" : ""}" data-barrel-act="popup">Ventana</button>
+            <button type="button" class="${barrel === "eraser" ? "is-selected" : ""}" data-barrel-act="eraser">Goma</button>
+            <button type="button" class="${barrel === "off" ? "is-selected" : ""}" data-barrel-act="off">Off</button>
           </div>
         </div>
         ${
@@ -464,7 +473,7 @@ export function buildDropdownPanelHtml(tab, st) {
         <div class="qp2-sheet-actions qp2-sheet-actions-4">
           <button type="button" class="qp2-act-btn is-teal" data-act="capture-annotate">📸 Anotar IA</button>
           <button type="button" class="qp2-act-btn" data-act="copy-ai">📋 Copiar</button>
-          <button type="button" class="qp2-act-btn is-sim" data-act="run-3tap-sim" title="Probar automáticamente la mecánica de 3 toques con el S-Pen simulado">▶ Test S-Pen</button>
+          <button type="button" class="qp2-act-btn is-sim" data-act="run-3tap-sim" title="Probar automáticamente la mecánica con el S-Pen simulado">▶ Test S-Pen</button>
           <button type="button" class="qp2-act-btn is-danger" data-act="clear-sheet">Limpiar</button>
         </div>
       </div>`;
@@ -663,6 +672,13 @@ export function bindDropdownPanelEvents(container, cb = {}, onAutoClose = null, 
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
       if (cb.onUpdateTrigger) cb.onUpdateTrigger({ popupTriggerMode: btn.dataset.triggerMode });
+    });
+  });
+
+  container.querySelectorAll("[data-barrel-act]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (cb.onUpdateTrigger) cb.onUpdateTrigger({ barrelAction: btn.dataset.barrelAct });
     });
   });
 
